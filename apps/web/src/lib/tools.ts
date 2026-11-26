@@ -164,6 +164,7 @@ export const tools: Tool[] = [
     step: "Choose a target size, for example 2 MB.",
     keywords: ["reduce size", "shrink", "smaller", "2mb", "1mb", "optimize", "kb"],
     week: 6,
+    live: true,
     popular: true,
   },
   {
@@ -196,6 +197,7 @@ export const tools: Tool[] = [
     step: "Choose the language: Urdu, English or both.",
     keywords: ["text recognition", "extract text", "scan to text", "urdu", "copy text", "image to text"],
     week: 6,
+    live: true,
     popular: true,
   },
   {
@@ -212,6 +214,7 @@ export const tools: Tool[] = [
     step: "Wait a few seconds while we rebuild the layout.",
     keywords: ["docx", "doc", "editable", "convert", "word"],
     week: 6,
+    live: true,
     popular: true,
   },
   {
@@ -228,6 +231,7 @@ export const tools: Tool[] = [
     step: "Check the tables we found and pick the ones to keep.",
     keywords: ["xlsx", "spreadsheet", "csv", "bank statement", "table extraction", "excel"],
     week: 6,
+    live: true,
   },
   {
     slug: "document-scanner",

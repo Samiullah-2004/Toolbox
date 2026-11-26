@@ -19,8 +19,8 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 | 2 | PDF tools: merge, split, reorder and rotate, sign (Rust + WebAssembly) | Done |
 | 3 | Audio and video tools (ffmpeg.wasm) | Done |
 | 4 | Image tools, QR codes, screen and voice recorder, Jugaad Mode, preview screens for server tools | Done |
-| 5 | Database, temporary file storage, daily limits (Supabase, Upstash) | Next |
-| 6 | Python server: OCR, PDF to Word, tables | |
+| 5 | Database, temporary file storage, daily limits (Supabase, Upstash) | Waiting for accounts |
+| 6 | Python server: Compress PDF, OCR (Urdu and English), PDF to Word, PDF to Excel | Done |
 | 7 | Python server: scanner, redaction, speech to text | |
 | 8 | Deploy and launch | |
 
@@ -29,7 +29,7 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 - **Frontend:** Next.js 16, TypeScript, Tailwind CSS, shadcn/ui
 - **Browser tools:** Rust/WebAssembly (lopdf), ffmpeg.wasm (@ffmpeg/core), pdf.js, pdf-lib, dnd-kit, signature_pad,
   transformers.js + ONNX Runtime (background removal), heic-to, qrcode, MediaRecorder, Web Workers
-- **Backend:** Python, FastAPI, Tesseract, OpenCV, pdfplumber
+- **Backend:** Python, FastAPI, Tesseract (Urdu and English), PyMuPDF, pdf2docx, pdfplumber, openpyxl
 - **Data and hosting:** Supabase, Vercel, Render
 
 ## Project structure
@@ -37,12 +37,13 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 ```
 apps/
   web/          Next.js website
+  api/          Python server (FastAPI) for the heavier tools; see apps/api/README.md
 packages/
   pdf-wasm/     Rust PDF engine, compiled to WebAssembly
 docs/           HCI interaction plan
 ```
 
-The Python API is added in Week 6.
+The server tools need the Python server running too: see [apps/api/README.md](apps/api/README.md).
 
 ## How the PDF tools work
 

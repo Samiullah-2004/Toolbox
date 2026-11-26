@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google"
+import localFont from "next/font/local"
 import { Toaster } from "@/components/ui/sonner"
 import { BackToTop } from "@/components/layout/back-to-top"
 import { MotionProvider } from "@/components/motion/motion-provider"
@@ -8,19 +8,27 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { ThemeScript } from "@/components/layout/theme-script"
 import "./globals.css"
 
-const geistSans = Geist({
+// The fonts are part of the site (src/app/fonts, SIL Open Font License), so it never waits on a
+// font service: it builds and works offline, for example on a classroom network that drops.
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 })
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 })
 
-const bricolage = Bricolage_Grotesque({
+const bricolage = localFont({
+  src: "./fonts/BricolageGrotesque-Variable.woff2",
   variable: "--font-bricolage",
-  subsets: ["latin"],
+  weight: "200 800",
+  display: "swap",
 })
 
 export const metadata: Metadata = {

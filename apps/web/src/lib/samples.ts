@@ -13,7 +13,6 @@ export async function simulateWork(signal: AbortSignal, onProgress: (fraction: n
 }
 
 const encode = (text: string) => new TextEncoder().encode(text)
-const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
 /* ---------- PDF ---------- */
 
@@ -43,49 +42,6 @@ export async function samplePdf(lines: PdfLine[]) {
     y -= size * 1.9
   }
   return doc.save()
-}
-
-/* ---------- Word (.docx) ---------- */
-
-/** A real Word document: a title and paragraphs. A .docx is a ZIP of a few XML files. */
-export async function sampleDocx(title: string, paragraphs: string[]) {
-  const { zipSync } = await import("fflate")
-  const paragraph = (text: string, heading = false) =>
-    `<w:p>${heading ? '<w:pPr><w:pStyle w:val="Title"/></w:pPr>' : ""}<w:r>${heading ? "<w:rPr><w:b/><w:sz w:val=\"36\"/></w:rPr>" : ""}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(title, true)}${paragraphs.map((p) => paragraph(p)).join("")}</w:body></w:document>`
-  return zipSync({
-    "[Content_Types].xml": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
-    "_rels/.rels": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`),
-    "word/document.xml": encode(document),
-  })
-}
-
-/* ---------- Excel (.xlsx) ---------- */
-
-/** A real Excel sheet. Numbers are stored as numbers, everything else as text. */
-export async function sampleXlsx(rows: string[][]) {
-  const { zipSync } = await import("fflate")
-  const column = (i: number) => String.fromCharCode(65 + i)
-  const cell = (value: string, ref: string) =>
-    /^-?\d+(\.\d+)?$/.test(value)
-      ? `<c r="${ref}"><v>${value}</v></c>`
-      : `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`
-  const sheetRows = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => cell(value, `${column(c)}${r + 1}`)).join("")}</row>`).join("")
-  return zipSync({
-    "[Content_Types].xml": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`),
-    "_rels/.rels": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
-    "xl/workbook.xml": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Table 1" sheetId="1" r:id="rId1"/></sheets></workbook>`),
-    "xl/_rels/workbook.xml.rels": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`),
-    "xl/worksheets/sheet1.xml": encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`),
-  })
 }
 
 /* ---------- Subtitles (.srt) ---------- */

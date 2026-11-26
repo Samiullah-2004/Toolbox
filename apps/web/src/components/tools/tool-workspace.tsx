@@ -76,16 +76,16 @@ const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "qr-code": dynamic(() => import("@/components/tools/utility/qr-editor").then((mod) => mod.QrCodeWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "compress-pdf": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.CompressPdfWorkspace), {
+  "compress-pdf": dynamic(() => import("@/components/tools/server/server-editors").then((mod) => mod.CompressPdfWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "ocr": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.OcrWorkspace), {
+  "ocr": dynamic(() => import("@/components/tools/server/server-editors").then((mod) => mod.OcrWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "pdf-to-word": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.PdfToWordWorkspace), {
+  "pdf-to-word": dynamic(() => import("@/components/tools/server/server-editors").then((mod) => mod.PdfToWordWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "pdf-to-excel": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.PdfToExcelWorkspace), {
+  "pdf-to-excel": dynamic(() => import("@/components/tools/server/server-editors").then((mod) => mod.PdfToExcelWorkspace), {
     loading: WorkspaceLoading,
   }),
   "document-scanner": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.ScannerWorkspace), {

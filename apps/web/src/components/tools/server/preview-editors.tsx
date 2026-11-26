@@ -1,6 +1,6 @@
 "use client"
 
-// Screens for the tools whose server is built in Weeks 5-7. Every step works (choosing a file,
+// Screens for the tools whose server is built in Weeks 5 and 7. Every step works (choosing a file,
 // the settings, progress, Cancel, the result) so the tools can be tried and tested now. Nothing is
 // uploaded; at the end people get a clearly marked sample of the result, never their own file.
 
@@ -14,10 +14,8 @@ import { useToolSession } from "@/components/tools/tool-session"
 import { ActionButton, fileKey, WorkspaceFooter, type ResultView } from "@/components/tools/workspace-parts"
 import { FileThumb } from "@/components/upload/file-thumb"
 import { formatBytes } from "@/lib/format"
-import { sampleDocx, sampleName, samplePdf, sampleWav, sampleXlsx, simulateWork, srt, type Cue } from "@/lib/samples"
+import { sampleName, samplePdf, sampleWav, simulateWork, srt, type Cue } from "@/lib/samples"
 import { fileTypeLabel, type Tool } from "@/lib/tools"
-
-const MB = 1024 * 1024
 
 /** A sample job: waits like the real tool, then hands back an example result */
 function sampleJob(
@@ -35,7 +33,7 @@ function sampleJob(
 }
 
 /** The frame every preview tool shares: the choices, then the action. The page above says it is a preview. */
-function Shell({ tool, children, action }: { tool: Tool; children: React.ReactNode; action: React.ReactNode }) {
+export function Shell({ tool, children, action }: { tool: Tool; children: React.ReactNode; action: React.ReactNode }) {
   return (
     <>
       <div className="space-y-4 p-4 sm:p-6">{children}</div>
@@ -45,7 +43,7 @@ function Shell({ tool, children, action }: { tool: Tool; children: React.ReactNo
 }
 
 /** The chosen files, with a way to replace them or add more */
-function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, "tool" | "files" | "setFiles" | "chooseFiles">) {
+export function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, "tool" | "files" | "setFiles" | "chooseFiles">) {
   return (
     <div className="space-y-2">
       {files.map((file, i) => (
@@ -76,188 +74,6 @@ function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, "tool" 
         </Button>
       )}
     </div>
-  )
-}
-
-/* ---------- PDF and documents (Week 6) ---------- */
-
-function CompressPdfEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [targetMB, setTargetMB] = useState(2)
-  const alreadySmall = file.size <= targetMB * MB
-  const estimate = Math.min(targetMB * MB * 0.92, file.size * 0.45)
-
-  const run = () =>
-    onRun(
-      sampleJob(tool, `Shrinking to under ${targetMB} MB`, async () => ({
-        bytes: await samplePdf([
-          { text: "Sample result: Compress PDF", size: 20, bold: true },
-          { text: `Your file: ${file.name} (${formatBytes(file.size)})` },
-          { text: `You asked for: under ${targetMB} MB` },
-          { text: "The real tool keeps every page and all the text, and makes" },
-          { text: "the pictures inside smaller until the file fits." },
-        ]),
-        fileName: sampleName(file.name, `under ${targetMB} MB`, "pdf"),
-        type: "application/pdf",
-        summary: `Your ${formatBytes(file.size)} PDF would come out at about ${formatBytes(estimate)}, with every page kept.`,
-        view: {
-          kind: "facts",
-          title: "What the real tool will do",
-          items: [
-            { label: "Your file", value: formatBytes(file.size) },
-            { label: "Size you asked for", value: `under ${targetMB} MB` },
-            { label: "Expected result", value: `about ${formatBytes(estimate)}` },
-            { label: "Pages and text", value: "all kept" },
-          ],
-        },
-      }))
-    )
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready={!alreadySmall} onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <Files {...props} />
-      <ChoiceCards
-        name="pdf-target"
-        label="Make it smaller than"
-        value={targetMB}
-        onChange={setTargetMB}
-        className="grid-cols-2 sm:grid-cols-4"
-        choices={[
-          { value: 1, title: "1 MB", text: "Strict portals" },
-          { value: 2, title: "2 MB", text: "Most online forms" },
-          { value: 5, title: "5 MB", text: "Email attachment" },
-          { value: 10, title: "10 MB", text: "Light clean-up" },
-        ]}
-      />
-      {alreadySmall && <Notice tone="warning">This PDF is already under {targetMB} MB. Choose a smaller size.</Notice>}
-    </Shell>
-  )
-}
-
-const ocrSamples = {
-  urdu: "فیس واؤچر\nطالب علم کا نام: محمد علی\nرول نمبر: ۲۰۲۴-ایس ای-۰۴۱\nکل رقم: ۲۵,۰۰۰ روپے\nآخری تاریخ: ۱۵ نومبر",
-  english: "FEE CHALLAN\nStudent name: Muhammad Ali\nRoll number: 2024-SE-041\nTotal amount: Rs 25,000\nDue date: 15 November",
-}
-
-function OcrEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [language, setLanguage] = useState<"urdu" | "english" | "both">("both")
-  const text = language === "both" ? `${ocrSamples.urdu}\n\n${ocrSamples.english}` : ocrSamples[language]
-
-  const run = () =>
-    onRun(
-      sampleJob(tool, "Reading the text", async () => ({
-        bytes: new TextEncoder().encode(text),
-        fileName: sampleName(file.name, "text", "txt"),
-        type: "text/plain",
-        summary: "This is how the text from a scanned fee challan comes out. Copy it, or save it as a text file.",
-        view: { kind: "text", text },
-      }))
-    )
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <Files {...props} />
-      <ChoiceCards
-        name="ocr-language"
-        label="Language of the text"
-        value={language}
-        onChange={setLanguage}
-        className="grid-cols-3"
-        choices={[
-          { value: "urdu", title: "Urdu", text: "اردو" },
-          { value: "english", title: "English" },
-          { value: "both", title: "Both", text: "Mixed papers" },
-        ]}
-      />
-      <Notice>Clear, straight photos give the best results. Use Document Scanner first for a crooked phone photo.</Notice>
-    </Shell>
-  )
-}
-
-function PdfToWordEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [layout, setLayout] = useState<"keep" | "text">("keep")
-  const paragraphs = [
-    "Assignment 3: Human-Computer Interaction",
-    "This Word file shows how a PDF comes out once the server is ready: headings, paragraphs and lists you can edit.",
-    layout === "keep"
-      ? "With Keep the layout, columns, tables and pictures stay where they were in the PDF."
-      : "With Just the text, you get clean paragraphs that are easy to copy into your own document.",
-  ]
-
-  const run = () =>
-    onRun(
-      sampleJob(tool, "Rebuilding the layout", async () => ({
-        bytes: await sampleDocx("Sample result: PDF to Word", paragraphs),
-        fileName: sampleName(file.name, "Word", "docx"),
-        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        summary: "A Word file you can open and edit in Word, Google Docs or WPS.",
-        view: { kind: "text", text: paragraphs.join("\n\n") },
-      }))
-    )
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <Files {...props} />
-      <ChoiceCards
-        name="word-layout"
-        label="What to keep"
-        value={layout}
-        onChange={setLayout}
-        className="sm:grid-cols-2"
-        choices={[
-          { value: "keep", title: "Keep the layout", text: "Looks like the PDF: columns, tables, pictures" },
-          { value: "text", title: "Just the text", text: "Clean paragraphs, easy to edit" },
-        ]}
-      />
-    </Shell>
-  )
-}
-
-const marksTable = [
-  ["Roll no.", "Name", "Quiz", "Mid", "Final", "Total"],
-  ["041", "Muhammad Ali", "8", "21", "38", "67"],
-  ["042", "Ayesha Khan", "9", "24", "41", "74"],
-  ["043", "Hamza Riaz", "7", "19", "35", "61"],
-  ["044", "Fatima Noor", "10", "26", "44", "80"],
-]
-
-function PdfToExcelEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [sheets, setSheets] = useState<"one" | "each">("one")
-
-  const run = () =>
-    onRun(
-      sampleJob(tool, "Finding the tables", async () => ({
-        bytes: await sampleXlsx(marksTable),
-        fileName: sampleName(file.name, "tables", "xlsx"),
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        summary: "A marks sheet found in a PDF, as an Excel table with real numbers you can add up.",
-        view: { kind: "table", rows: marksTable },
-      }))
-    )
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <Files {...props} />
-      <ChoiceCards
-        name="excel-sheets"
-        label="If there are several tables"
-        value={sheets}
-        onChange={setSheets}
-        className="sm:grid-cols-2"
-        choices={[
-          { value: "one", title: "All in one sheet", text: "One under the other" },
-          { value: "each", title: "A sheet for each", text: "Easier to sort and filter" },
-        ]}
-      />
-      <Notice>After reading the PDF, the finished tool shows every table it found so you can pick the ones to keep.</Notice>
-    </Shell>
   )
 }
 
@@ -707,10 +523,6 @@ const preview = (Editor: React.ComponentType<EditorProps>) =>
     return <EditorWorkspace tool={tool} Editor={Editor} toJob={asJob} />
   }
 
-export const CompressPdfWorkspace = preview(CompressPdfEditor)
-export const OcrWorkspace = preview(OcrEditor)
-export const PdfToWordWorkspace = preview(PdfToWordEditor)
-export const PdfToExcelWorkspace = preview(PdfToExcelEditor)
 export const ScannerWorkspace = preview(ScannerEditor)
 export const RedactWorkspace = preview(RedactEditor)
 export const DetectWorkspace = preview(DetectEditor)
