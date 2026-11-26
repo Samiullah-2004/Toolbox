@@ -74,6 +74,11 @@ export default function PrivacyPage() {
             42 MB) and keeps it. Only the model travels; your photo stays on your device.
           </p>
           <p className="mt-3">
+            <span className="font-semibold text-foreground">Text to Speech.</span> The natural Urdu and English voices
+            are Microsoft&apos;s, so the text you type is sent to Microsoft&apos;s speech service to make the audio. Every
+            other server tool runs on Toolbox&apos;s own server only.
+          </p>
+          <p className="mt-3">
             <span className="font-semibold text-foreground">Hidden photo details.</span> When the image tools save a
             picture, they leave out its hidden details, like the camera and the place it was taken.
           </p>

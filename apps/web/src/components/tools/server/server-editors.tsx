@@ -20,7 +20,7 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 /** Says so before anyone uploads, if the server is down */
-function ServerStatus() {
+export function ServerStatus() {
   const status = useServerStatus()
   if (status !== "offline") return null
   return (

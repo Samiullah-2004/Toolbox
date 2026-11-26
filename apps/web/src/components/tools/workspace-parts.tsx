@@ -235,6 +235,10 @@ export interface ToolResult {
   view?: ResultView
   /** Set for tools still being built: the result is an example, not the person's own file */
   sample?: { week: number }
+  /** The file to pass on to the next tool, when it isn't the result itself (a report about a document passes on the document) */
+  handOff?: File
+  /** Tools to suggest next for this particular result (Document Type Detection picks them by type) */
+  next?: string[]
 }
 
 export type ResultView =
@@ -495,7 +499,7 @@ export function ResultPanel({
   useEffect(() => {
     if (finishedChain) leaveChain()
   }, [finishedChain])
-  const file = useMemo(() => new File([result.bytes as BlobPart], result.fileName, { type }), [result, type])
+  const file = useMemo(() => result.handOff ?? new File([result.bytes as BlobPart], result.fileName, { type }), [result, type])
   // only offer tools that work and that can open this result (a ZIP or the wrong kind of file would be turned away)
   const canTake = (slug: string | null | undefined): slug is string => {
     const next = slug ? getTool(slug) : undefined

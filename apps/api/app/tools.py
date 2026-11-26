@@ -102,18 +102,38 @@ def _line_text(line: Image.Image, lang: str) -> str:
     return " ".join(word for word, _ in words)
 
 
-def _read_image(image: Image.Image, language: str) -> str:
+def _prepare_tesseract():
     command = _find_tesseract()
     if not command or not ocr_ready():
         raise ToolError("The text reader isn't set up on the server yet. Please try again later.", 503)
     pytesseract.pytesseract.tesseract_cmd = command
-    # grey and a bit larger helps Tesseract with small phone-photo text
-    gray = image.convert("L")
-    if gray.width < 1500:
-        scale = 1500 / gray.width
-        gray = gray.resize((round(gray.width * scale), round(gray.height * scale)), Image.Resampling.LANCZOS)
     # Tesseract finds the language files through TESSDATA_PREFIX (a quoted --tessdata-dir breaks on Windows)
     os.environ["TESSDATA_PREFIX"] = str(TESSDATA)
+
+
+def _enlarged_gray(image: Image.Image) -> tuple[Image.Image, float]:
+    """Grey and at least 1500 px wide, which helps Tesseract with small phone-photo text. Returns the scale used."""
+    gray = image.convert("L")
+    if gray.width >= 1500:
+        return gray, 1.0
+    scale = 1500 / gray.width
+    return gray.resize((round(gray.width * scale), round(gray.height * scale)), Image.Resampling.LANCZOS), scale
+
+
+def ocr_words(image: Image.Image, lang: str = "eng"):
+    """Every word Tesseract reads, with its box in the original picture's pixels and its line"""
+    _prepare_tesseract()
+    gray, scale = _enlarged_gray(image)
+    data = pytesseract.image_to_data(gray, lang=lang, config="--psm 3", output_type=pytesseract.Output.DICT)
+    for i, word in enumerate(data["text"]):
+        if word.strip():
+            x, y, w, h = (data[key][i] / scale for key in ("left", "top", "width", "height"))
+            yield word, (x, y, x + w, y + h), (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+
+
+def _read_image(image: Image.Image, language: str) -> str:
+    _prepare_tesseract()
+    gray, _ = _enlarged_gray(image)
     lang = LANGUAGES[language]
 
     # 1. The whole page at once, which keeps columns and paragraphs in order

@@ -21,7 +21,7 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 | 4 | Image tools, QR codes, screen and voice recorder, Jugaad Mode, preview screens for server tools | Done |
 | 5 | Database, temporary file storage, daily limits (Supabase, Upstash) | Waiting for accounts |
 | 6 | Python server: Compress PDF, OCR (Urdu and English), PDF to Word, PDF to Excel | Done |
-| 7 | Python server: scanner, redaction, speech to text | |
+| 7 | Python server: Document Scanner, Auto-Redact, Document Type Detection, Noise Removal, Speech to Text, Subtitles, Translate Subtitles, Text to Speech | Done |
 | 8 | Deploy and launch | |
 
 ## Tech stack
@@ -29,7 +29,8 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 - **Frontend:** Next.js 16, TypeScript, Tailwind CSS, shadcn/ui
 - **Browser tools:** Rust/WebAssembly (lopdf), ffmpeg.wasm (@ffmpeg/core), pdf.js, pdf-lib, dnd-kit, signature_pad,
   transformers.js + ONNX Runtime (background removal), heic-to, qrcode, MediaRecorder, Web Workers
-- **Backend:** Python, FastAPI, Tesseract (Urdu and English), PyMuPDF, pdf2docx, pdfplumber, openpyxl
+- **Backend:** Python, FastAPI, Tesseract (Urdu and English), PyMuPDF, pdf2docx, pdfplumber, openpyxl, OpenCV,
+  Whisper (faster-whisper), Argos Translate models (CTranslate2), noisereduce, edge-tts
 - **Data and hosting:** Supabase, Vercel, Render
 
 ## Project structure

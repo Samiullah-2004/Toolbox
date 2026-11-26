@@ -88,28 +88,28 @@ const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "pdf-to-excel": dynamic(() => import("@/components/tools/server/server-editors").then((mod) => mod.PdfToExcelWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "document-scanner": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.ScannerWorkspace), {
+  "document-scanner": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.ScannerWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "redact": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.RedactWorkspace), {
+  "redact": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.RedactWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "detect-document": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.DetectWorkspace), {
+  "detect-document": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.DetectWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "noise-removal": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.NoiseWorkspace), {
+  "noise-removal": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.NoiseWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "speech-to-text": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.SpeechToTextWorkspace), {
+  "speech-to-text": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.SpeechToTextWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "subtitles": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.SubtitlesWorkspace), {
+  "subtitles": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.SubtitlesWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "translate-subtitles": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.TranslateWorkspace), {
+  "translate-subtitles": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.TranslateWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "text-to-speech": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.TextToSpeechWorkspace), {
+  "text-to-speech": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.TextToSpeechWorkspace), {
     loading: WorkspaceLoading,
   }),
   "share-link": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.ShareLinkWorkspace), {

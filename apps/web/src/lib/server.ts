@@ -27,13 +27,14 @@ export interface ServerReply {
  */
 export function callServer(
   path: string,
-  fields: Record<string, string | Blob>,
+  fields: Record<string, string | Blob | Blob[]>,
   signal: AbortSignal,
   onProgress: (fraction: number) => void
 ): Promise<ServerReply> {
   signal.throwIfAborted()
   const form = new FormData()
-  for (const [name, value] of Object.entries(fields)) form.append(name, value)
+  // a list (several photos) is sent as the same field repeated
+  for (const [name, value] of Object.entries(fields)) for (const item of Array.isArray(value) ? value : [value]) form.append(name, item)
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
@@ -88,6 +89,24 @@ export function callServer(
     )
     request.send(form)
   })
+}
+
+/** A quick question to the server (no file progress needed), answered in JSON */
+export async function askServer<T>(path: string, fields: Record<string, string | Blob>, signal?: AbortSignal): Promise<T> {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
+  let response: Response
+  try {
+    response = await fetch(`${SERVER_URL}${path}`, { method: "POST", body: form, signal })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error
+    throw new ServerError(OFFLINE)
+  }
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new ServerError(typeof body.detail === "string" ? body.detail : "Something went wrong on the server. Please try again.")
+  }
+  return body as T
 }
 
 /* ---------- Is the server up? (checked once, shared by every tool page) ---------- */

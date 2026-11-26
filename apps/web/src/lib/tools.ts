@@ -248,6 +248,7 @@ export const tools: Tool[] = [
     step: "Adjust the corners if the crop is not perfect.",
     keywords: ["scan", "camera", "photo to pdf", "crop", "cnic", "camscanner"],
     week: 7,
+    live: true,
   },
   {
     slug: "redact",
@@ -263,6 +264,7 @@ export const tools: Tool[] = [
     step: "Review what we found and choose what to hide.",
     keywords: ["hide", "privacy", "blackout", "censor", "cnic", "phone number", "iban"],
     week: 7,
+    live: true,
   },
   {
     slug: "detect-document",
@@ -278,6 +280,7 @@ export const tools: Tool[] = [
     step: "See the type we found, like CNIC, invoice or transcript.",
     keywords: ["classify", "identify", "what is this", "invoice", "transcript"],
     week: 7,
+    live: true,
   },
 
   // Video (Filmy)
@@ -478,6 +481,7 @@ export const tools: Tool[] = [
     step: "Choose how strong the clean-up should be.",
     keywords: ["denoise", "background noise", "clean audio", "hiss", "hum"],
     week: 7,
+    live: true,
   },
 
   // Speech & Subtitles (Bol)
@@ -495,6 +499,7 @@ export const tools: Tool[] = [
     step: "Choose the spoken language, or let us detect it.",
     keywords: ["transcribe", "transcription", "notes", "whisper", "dictation", "urdu"],
     week: 7,
+    live: true,
     popular: true,
   },
   {
@@ -511,6 +516,7 @@ export const tools: Tool[] = [
     step: "Check the lines and fix any word you want.",
     keywords: ["srt", "captions", "vtt", "subtitle generator"],
     week: 7,
+    live: true,
   },
   {
     slug: "translate-subtitles",
@@ -526,6 +532,7 @@ export const tools: Tool[] = [
     step: "Pick the language to translate into.",
     keywords: ["translate", "urdu", "english", "srt", "language"],
     week: 7,
+    live: true,
   },
   {
     slug: "text-to-speech",
@@ -542,6 +549,7 @@ export const tools: Tool[] = [
     step: "Pick a voice and the reading speed.",
     keywords: ["tts", "read aloud", "voice", "narration"],
     week: 7,
+    live: true,
   },
 
   // Image (Tasveer)
