@@ -12,6 +12,7 @@ changes every day and can't be turned back into the address.
 import hashlib
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -26,8 +27,12 @@ from app.files import ToolError
 PAKISTAN = timezone(timedelta(hours=5))  # the daily limit resets at midnight in Pakistan
 EXPIRY = {"1h": 3600, "1d": 86400, "7d": 7 * 86400}
 DAILY_JOBS = int(os.environ.get("TOOLBOX_DAILY_JOBS", "30"))
+# Share links keep files for days, so they have their own, smaller limits: per person per day, and in total
+DAILY_SHARES = int(os.environ.get("TOOLBOX_DAILY_SHARES", "5"))
+SHARE_SPACE = int(os.environ.get("TOOLBOX_SHARE_SPACE_MB", "800")) * 1024 * 1024  # Supabase's free plan has 1 GB
 LOCAL_SHARES = Path(os.environ.get("TOOLBOX_SHARE_DIR", Path(__file__).resolve().parent.parent / "shared"))
 _SECRET = os.environ.get("TOOLBOX_SECRET") or secrets.token_hex(16)  # set it on a real server, so counts survive restarts
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def today() -> str:
@@ -53,33 +58,49 @@ def _call(request: urllib.request.Request, timeout: float = 10):
         return error.code, error.read()
 
 
-# ---------- Counting: daily limits and usage numbers ----------
+# ---------- Counting: daily limits, usage numbers, one-download links ----------
 
 
 class MemoryCounter:
     def __init__(self):
-        self._counts: dict[str, tuple[int, float]] = {}
+        self._values: dict[str, tuple[object, float]] = {}
         self._lock = threading.Lock()
+
+    def _forget_old(self, now: float):
+        self._values = {k: v for k, v in self._values.items() if v[1] > now}
 
     def add(self, key: str, ttl: int) -> int:
         now = time.time()
         with self._lock:
-            # forget yesterday's numbers
-            self._counts = {k: v for k, v in self._counts.items() if v[1] > now}
-            count = self._counts.get(key, (0, now + ttl))[0] + 1
-            self._counts[key] = (count, now + ttl)
+            self._forget_old(now)
+            count = int(self._values.get(key, (0, 0))[0]) + 1
+            self._values[key] = (count, self._values.get(key, (0, now + ttl))[1])
             return count
 
     def get(self, key: str) -> int:
-        entry = self._counts.get(key)
-        return entry[0] if entry and entry[1] > time.time() else 0
+        entry = self._values.get(key)
+        return int(entry[0]) if entry and entry[1] > time.time() else 0
 
-    def keys(self, prefix: str) -> dict[str, int]:
-        return {k: self.get(k) for k in list(self._counts) if k.startswith(prefix) and self.get(k)}
+    def claim(self, key: str, ttl: int) -> bool:
+        """True only for the first caller: the same key can't be claimed twice"""
+        now = time.time()
+        with self._lock:
+            self._forget_old(now)
+            if key in self._values:
+                return False
+            self._values[key] = (1, now + ttl)
+            return True
+
+    def add_usage(self, day: str, tool: str, ttl: int) -> None:
+        self.add(f"usage:{day}:{tool}", ttl)
+
+    def usage(self, day: str) -> dict[str, int]:
+        prefix = f"usage:{day}:"
+        return {k[len(prefix):]: self.get(k) for k in list(self._values) if k.startswith(prefix) and self.get(k)}
 
 
 class UpstashCounter:
-    """Upstash's REST API: each command is one HTTPS request, so no Redis library is needed"""
+    """Upstash's REST API: each command list is one HTTPS request, so no Redis library is needed"""
 
     def __init__(self, url: str, token: str):
         self.url, self.token = url.rstrip("/"), token
@@ -91,7 +112,7 @@ class UpstashCounter:
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             method="POST",
         )
-        status, body = _call(request)
+        status, body = _call(request, timeout=5)
         if status != 200:
             raise RuntimeError(f"Upstash answered {status}")
         return [item.get("result") for item in json.loads(body)]
@@ -103,10 +124,17 @@ class UpstashCounter:
     def get(self, key: str) -> int:
         return int(self._run([["GET", key]])[0] or 0)
 
-    def keys(self, prefix: str) -> dict[str, int]:
-        names = self._run([["KEYS", f"{prefix}*"]])[0] or []
-        values = self._run([["MGET", *names]])[0] if names else []
-        return {name: int(value or 0) for name, value in zip(names, values)}
+    def claim(self, key: str, ttl: int) -> bool:
+        # SET ... NX is atomic across every server process: only one caller gets "OK"
+        return self._run([["SET", key, "1", "NX", "EX", str(ttl)]])[0] == "OK"
+
+    def add_usage(self, day: str, tool: str, ttl: int) -> None:
+        # one small hash per day, so reading the numbers never has to search the whole database
+        self._run([["HINCRBY", f"usage:{day}", tool, "1"], ["EXPIRE", f"usage:{day}", str(ttl), "NX"]])
+
+    def usage(self, day: str) -> dict[str, int]:
+        flat = self._run([["HGETALL", f"usage:{day}"]])[0] or []
+        return {flat[i]: int(flat[i + 1]) for i in range(0, len(flat), 2)}
 
 
 def _counter():
@@ -121,20 +149,12 @@ def jobs_left(address: str) -> int:
     try:
         return max(0, DAILY_JOBS - counter.get(f"jobs:{today()}:{visitor(address)}"))
     except Exception:
-        return DAILY_JOBS
+        return DAILY_JOBS  # if counting is down, the tools keep working
 
 
-def take_job(address: str, tool: str) -> None:
-    """Counts one server job; refuses it when today's free jobs are used up"""
-    day, ttl = today(), seconds_to_midnight()
-    try:
-        used = counter.add(f"jobs:{day}:{visitor(address)}", ttl)
-        counter.add(f"usage:{day}:{tool}", 8 * 86400)  # usage numbers are kept for a week
-    except Exception as error:
-        # if the counting service is down, the tools keep working
-        print(f"Counting failed: {error!r}")
-        return
-    if used > DAILY_JOBS:
+def check_job(address: str) -> None:
+    """Before a job: refuses it when today's free jobs are used up"""
+    if jobs_left(address) <= 0:
         raise ToolError(
             f"You've used today's {DAILY_JOBS} free server jobs. They start again at midnight (Pakistan time). "
             "Tools marked \"Stays on your device\" have no limit.",
@@ -142,13 +162,24 @@ def take_job(address: str, tool: str) -> None:
         )
 
 
+def count_job(address: str, tool: str) -> None:
+    """After a job worked: counts it. Never raises, because the person already has their result."""
+    day = today()
+    try:
+        counter.add(f"jobs:{day}:{visitor(address)}", seconds_to_midnight())
+        counter.add_usage(day, tool, 8 * 86400)  # usage numbers are kept for a week
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+
+
 def usage(day: str | None = None) -> dict:
     day = day or today()
+    if not DAY.match(day):
+        raise ToolError("Give the day as YYYY-MM-DD.")
     try:
-        counts = counter.keys(f"usage:{day}:")
+        tools = counter.usage(day)
     except Exception:
-        counts = {}
-    tools = {key.rsplit(":", 1)[1]: count for key, count in counts.items()}
+        tools = {}
     return {"day": day, "jobs": sum(tools.values()), "tools": dict(sorted(tools.items(), key=lambda kv: -kv[1]))}
 
 
@@ -161,10 +192,12 @@ class LocalShares:
 
     def put(self, key: str, data: bytes, info: dict) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / f"{key}.bin").write_bytes(data)
+        # details first: a file is never left without them, so the sweep can always find it
         self.save(key, info)
+        (self.folder / f"{key}.bin").write_bytes(data)
 
     def save(self, key: str, info: dict) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
         (self.folder / f"{key}.json").write_text(json.dumps(info), encoding="utf-8")
 
     def info(self, key: str) -> dict | None:
@@ -186,6 +219,8 @@ class LocalShares:
 class SupabaseShares:
     """Supabase Storage through its REST API, in a private bucket (only this server can read it)"""
 
+    PAGE = 1000
+
     def __init__(self, url: str, key: str, bucket: str):
         self.base = f"{url.rstrip('/')}/storage/v1"
         self.key, self.bucket = key, bucket
@@ -200,10 +235,11 @@ class SupabaseShares:
         return f"/object/{self.bucket}/{urllib.parse.quote(name)}"
 
     def put(self, key: str, data: bytes, info: dict) -> None:
+        self.save(key, info)
         status, _ = self._request("POST", self._object(f"{key}.bin"), data)
         if status not in (200, 201):
+            self.delete(key)
             raise ToolError("The link couldn't be made right now. Please try again in a minute.", 503)
-        self.save(key, info)
 
     def save(self, key: str, info: dict) -> None:
         self._request("POST", self._object(f"{key}.json"), json.dumps(info).encode(), "application/json")
@@ -221,11 +257,18 @@ class SupabaseShares:
         self._request("DELETE", f"/object/{self.bucket}", body, "application/json")
 
     def all_keys(self) -> list[str]:
-        body = json.dumps({"prefix": "", "limit": 1000}).encode()
-        status, answer = self._request("POST", f"/object/list/{self.bucket}", body, "application/json")
-        if status != 200:
-            return []
-        return [item["name"][:-5] for item in json.loads(answer) if item["name"].endswith(".json")]
+        """Every link, a page of names at a time (Supabase lists at most 1,000 at once)"""
+        keys, offset = [], 0
+        while True:
+            body = json.dumps({"prefix": "", "limit": self.PAGE, "offset": offset}).encode()
+            status, answer = self._request("POST", f"/object/list/{self.bucket}", body, "application/json")
+            if status != 200:
+                return keys
+            page = json.loads(answer)
+            keys += [item["name"][:-5] for item in page if item["name"].endswith(".json")]
+            if len(page) < self.PAGE:
+                return keys
+            offset += self.PAGE
 
 
 def _shares():
@@ -236,7 +279,8 @@ def _shares():
 
 
 shares = _shares()
-_share_lock = threading.Lock()  # one-download links: two people pressing at once get the file only once
+_share_lock = threading.Lock()
+_space = {"used": None}  # bytes kept by live links; worked out by the sweep, kept up to date in between
 
 
 def _clean_name(name: str) -> str:
@@ -244,9 +288,26 @@ def _clean_name(name: str) -> str:
     return name[:120] or "file"
 
 
-def create_share(data: bytes, name: str, kind: str, expiry: str, once: bool) -> dict:
+def space_used() -> int:
+    if _space["used"] is None:
+        sweep()
+    return _space["used"] or 0
+
+
+def create_share(data: bytes, name: str, kind: str, expiry: str, once: bool, address: str = "") -> dict:
     if expiry not in EXPIRY:
         raise ToolError("Choose when the link should stop working.")
+    made_today = f"shares:{today()}:{visitor(address)}"
+    try:
+        if counter.get(made_today) >= DAILY_SHARES:
+            raise ToolError(f"You can make {DAILY_SHARES} share links a day. They start again at midnight (Pakistan time).", 429)
+    except ToolError:
+        raise
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+    if space_used() + len(data) > SHARE_SPACE:
+        raise ToolError("Share links are full right now. Please try again in a few hours.", 507)
+
     key = secrets.token_urlsafe(12)  # 16 characters: impossible to guess
     info = {
         "name": _clean_name(name),
@@ -257,6 +318,11 @@ def create_share(data: bytes, name: str, kind: str, expiry: str, once: bool) -> 
         "downloads": 0,
     }
     shares.put(key, data, info)
+    _space["used"] = space_used() + len(data)
+    try:
+        counter.add(made_today, seconds_to_midnight())
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
     return {"id": key, **public(info)}
 
 
@@ -264,14 +330,24 @@ def public(info: dict) -> dict:
     return {key: info[key] for key in ("name", "type", "size", "expires", "once")}
 
 
-def _live(key: str) -> dict:
+def _check_key(key: str) -> None:
     if not key.replace("-", "").replace("_", "").isalnum() or len(key) > 32:
         raise ToolError("This link isn't right. Check that it was copied in full.", 404)
+
+
+def _forget(key: str, info: dict | None = None) -> None:
+    shares.delete(key)
+    if info and _space["used"] is not None:
+        _space["used"] = max(0, _space["used"] - info["size"])
+
+
+def _live(key: str) -> dict:
+    _check_key(key)
     info = shares.info(key)
     if info is None:
         raise ToolError("This link has stopped working, or it was never made. Ask for a new one.", 404)
     if info["expires"] <= time.time() or (info["once"] and info["downloads"] > 0):
-        shares.delete(key)
+        _forget(key, info)
         raise ToolError("This link has stopped working. Ask for a new one.", 410)
     return info
 
@@ -280,30 +356,44 @@ def share_info(key: str) -> dict:
     return public(_live(key))
 
 
+def _first_download(key: str) -> bool:
+    """One-download links: only one request ever gets the file, even with several server processes"""
+    try:
+        return counter.claim(f"once:{key}", EXPIRY["7d"] + 3600)
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+        return True  # the lock below still protects this process
+
+
 def share_download(key: str) -> tuple[bytes, dict]:
     with _share_lock:
         info = _live(key)
+        if info["once"] and not _first_download(key):
+            raise ToolError("This link has stopped working. Ask for a new one.", 410)
         data = shares.data(key)
         if data is None:
-            shares.delete(key)
+            _forget(key, info)
             raise ToolError("This link has stopped working. Ask for a new one.", 410)
         info["downloads"] += 1
         if info["once"]:
-            shares.delete(key)  # used once: gone for good
+            _forget(key, info)  # used once: gone for good
         else:
             shares.save(key, info)
     return data, info
 
 
 def sweep() -> int:
-    """Deletes every shared file whose time is up (run now and then)"""
-    removed = 0
+    """Deletes every shared file whose time is up, and works out how much space the rest take"""
+    removed, used = 0, 0
     for key in shares.all_keys():
         try:
             info = shares.info(key)
             if info is None or info["expires"] <= time.time():
                 shares.delete(key)
                 removed += 1
+            else:
+                used += info["size"]
         except Exception as error:
             print(f"Sweep skipped {key}: {error!r}")
+    _space["used"] = used
     return removed

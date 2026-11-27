@@ -5,7 +5,10 @@ except a Temporary Share Link's file, which is kept until the time the person ch
 Run it with:  .venv/Scripts/uvicorn app.main:app --port 8000
 """
 
+import asyncio
 import os
+import time
+from urllib.parse import quote
 
 # numpy (used by pdf2docx) reserves memory for every CPU thread, which can fail on small servers;
 # its work here is light, so one thread is plenty. Must be set before numpy loads.
@@ -49,22 +52,29 @@ async def unexpected_error(_: Request, error: Exception):
 
 
 def address(request: Request) -> str:
-    """Who is asking, for the daily limit. Behind a host's proxy (Render, Fly) the real address is the
-    last one the proxy added to X-Forwarded-For; earlier ones can be made up by anyone."""
-    if os.environ.get("TOOLBOX_BEHIND_PROXY") == "1":
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if forwarded:
-            return forwarded.split(",")[-1].strip()
+    """Who is asking, for the daily limit. Behind a host's proxies the connection comes from the proxy,
+    so the real address must be read from a header, and only from one the host itself sets:
+    - TOOLBOX_CLIENT_IP_HEADER: a header the host's proxy writes, like cf-connecting-ip or true-client-ip
+    - TOOLBOX_PROXY_HOPS: how many proxies add themselves to X-Forwarded-For; the address that many places
+      from the end is the visitor's (earlier entries can be made up by anyone)
+    /health shows the address the server sees, to check this after deploying."""
+    header = os.environ.get("TOOLBOX_CLIENT_IP_HEADER", "").strip().lower()
+    if header and (value := request.headers.get(header, "").strip()):
+        return value
+    hops = int(os.environ.get("TOOLBOX_PROXY_HOPS") or os.environ.get("TOOLBOX_BEHIND_PROXY") or 0)
+    forwarded = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+    if hops > 0 and forwarded:
+        return forwarded[-min(hops, len(forwarded))]
     return request.client.host if request.client else "unknown"
 
 
-async def job(request: Request):
-    """Every server job counts towards the free daily limit, but only when it works"""
+def job(request: Request):
+    """Every server job counts towards the free daily limit, but only when it works. A plain (not async)
+    function, so FastAPI runs it in a worker thread and a slow Upstash answer never holds up other requests."""
     who = address(request)
-    if store.jobs_left(who) <= 0:
-        store.take_job(who, "refused")  # raises the friendly "come back tomorrow" message
-    yield
-    store.take_job(who, request.url.path.strip("/").replace("/", "-"))
+    store.check_job(who)  # refuses with the friendly "come back tomorrow" message
+    yield  # the job runs; if it fails, the code below is skipped and nothing is counted
+    store.count_job(who, request.url.path.strip("/").replace("/", "-"))
 
 
 counted = [Depends(job)]
@@ -75,6 +85,8 @@ def health(request: Request):
     return {
         "ok": True,
         "jobs_left": store.jobs_left(address(request)),
+        # your own address as the server sees it (shown only to you), to check the proxy settings after deploying
+        "your_address": address(request),
         "daily_jobs": store.DAILY_JOBS,
         "storage": type(store.shares).__name__,
         "counting": type(store.counter).__name__,
@@ -212,35 +224,36 @@ async def speak(text: str = Form(...), voice: Literal["ur-female", "ur-male", "e
 # ---------- Week 5: Temporary Share Link and usage numbers ----------
 
 _last_sweep = 0.0
+_sweeping: set[asyncio.Future] = set()  # keeps the running sweep alive until it finishes
 
 
-async def _sweep_now_and_then():
-    """Expired shared files are deleted at least every 10 minutes while the server is in use"""
+def _sweep_now_and_then():
+    """Expired shared files are deleted at least every 10 minutes while the server is in use. The sweep
+    runs in the background: with Supabase it makes one request per link, and nobody should wait for that."""
     global _last_sweep
-    import time
-
-    if time.time() - _last_sweep > 600:
+    if time.time() - _last_sweep > 600 and not _sweeping:
         _last_sweep = time.time()
-        await run_in_threadpool(store.sweep)
+        future = asyncio.get_running_loop().run_in_executor(None, store.sweep)
+        _sweeping.add(future)
+        future.add_done_callback(_sweeping.discard)
 
 
 @app.post("/share", dependencies=counted)
-async def share(file: UploadFile = File(...), expiry: Literal["1h", "1d", "7d"] = Form("1d"), once: bool = Form(False)):
-    await _sweep_now_and_then()
+async def share(request: Request, file: UploadFile = File(...), expiry: Literal["1h", "1d", "7d"] = Form("1d"), once: bool = Form(False)):
+    _sweep_now_and_then()
     data = await read_upload(file)
-    return await run_in_threadpool(store.create_share, data, file.filename or "file", file.content_type or "", expiry, once)
+    return await run_in_threadpool(store.create_share, data, file.filename or "file", file.content_type or "", expiry, once, address(request))
 
 
 @app.get("/share/{key}")
 async def share_info(key: str):
-    await _sweep_now_and_then()
+    _sweep_now_and_then()
     return await run_in_threadpool(store.share_info, key)
 
 
 @app.get("/share/{key}/file")
 async def share_file(key: str):
     data, info = await run_in_threadpool(store.share_download, key)
-    from urllib.parse import quote
 
     return Response(
         data,

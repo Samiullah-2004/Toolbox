@@ -5,7 +5,7 @@ Toolbox is two parts:
 | Part | Where | What it costs |
 | --- | --- | --- |
 | Website (`apps/web`) | [Vercel](https://vercel.com), Hobby plan | Free |
-| Server (`apps/api`) | [Render](https://render.com), Docker web service | Free plan runs the PDF tools; Starter or bigger for speech |
+| Server (`apps/api`) | [Render](https://render.com), Docker web service | Free plan runs every tool except speech; Standard (2 GB) for speech |
 | Share Link files | [Supabase](https://supabase.com) Storage | Free plan (1 GB) |
 | Daily limits, usage numbers | [Upstash](https://upstash.com) Redis | Free plan |
 
@@ -46,6 +46,11 @@ No tables are needed: each shared file is stored next to a small file with its n
 
 Without these models the three tools say so politely; every other tool works.
 
+### More than one server
+
+Daily limits and one-download links stay correct across several server processes or instances only
+with Upstash set up (in memory, each process keeps its own counts).
+
 ## 4. Vercel (the website)
 
 1. **Add New > Project**, pick this repository, and set **Root Directory** to `apps/web`.
@@ -54,9 +59,15 @@ Without these models the three tools say so politely; every other tool works.
 
 ## 5. Check it
 
+- **Visitors' addresses (do this first).** Open `https://<server>/health` on your laptop and on your
+  phone's mobile data. `"your_address"` must be your own address each time (compare with any "what is my
+  IP" site), and different on the two. If both show the same address, the server sees Render's proxy
+  instead of the visitor, and everyone would share one daily limit: in Render, change
+  `TOOLBOX_CLIENT_IP_HEADER` (try `cf-connecting-ip`) or `TOOLBOX_PROXY_HOPS` (try `2`) and check again.
 - `/tools/compress-pdf`: compress a PDF (the server answers).
 - `/tools/share-link`: make a link, open it in a private window, download.
-- Make 31 server jobs in a day: the 31st says the free jobs start again at midnight.
+- Make 31 server jobs in a day: the 31st says the free jobs start again at midnight. A 6th share link
+  in a day says the same.
 - `https://<server>/usage`: how many jobs each tool ran today.
 
 ## Running the server in Docker on your own computer

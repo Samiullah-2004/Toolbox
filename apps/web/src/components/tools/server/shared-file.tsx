@@ -85,7 +85,7 @@ export function SharedFile() {
       </p>
       <p className="mt-4 flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm">
         <Timer className="size-4 text-primary" aria-hidden="true" />
-        {used ? "That was its only download. The link has now stopped working." : `Works until ${whenText(info.expires)}${info.once ? ", for one download" : ""}`}
+        {used ? "Your download has started. This link works only once, so keep the file safe." : `Works until ${whenText(info.expires)}${info.once ? ", for one download" : ""}`}
       </p>
       {!used && (
         <Button asChild size="lg" className="group mt-8">

@@ -76,7 +76,7 @@ export default function PrivacyPage() {
           <p className="mt-3">
             <span className="font-semibold text-foreground">Temporary Share Link.</span> Your file is kept until the
             link stops working (after 1 hour, 1 day, 7 days or one download, as you choose), then deleted. Anyone
-            with the link can download it.
+            with the link can download it. Each person can make 5 links a day.
           </p>
           <p className="mt-3">
             <span className="font-semibold text-foreground">The cut-out model.</span> Remove Background and Passport

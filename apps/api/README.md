@@ -8,7 +8,7 @@ The Python server for the tools that need more power than a browser has:
 Files are handled in memory, or in a temporary folder that is removed straight away. Nothing is stored,
 except a Temporary Share Link's file, which is deleted when its link stops working.
 Limits: 10 MB, 20 pages and 15 minutes of sound per file; 5,000 characters for Text to Speech;
-30 server jobs per person per day.
+30 server jobs and 5 share links per person per day, and 800 MB for all shared files.
 
 ## Set up (once)
 
