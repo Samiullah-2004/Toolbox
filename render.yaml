@@ -12,10 +12,10 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      # how to find each visitor's real address behind Render's proxies; check /health's "your_address"
-      # after deploying (docs/DEPLOY.md, step 5) and change these if it isn't your own address
-      - key: TOOLBOX_CLIENT_IP_HEADER
-        value: true-client-ip
+      # how to find each visitor's real address behind Render's proxy: the address its proxy adds last to
+      # X-Forwarded-For. Check /health's "your_address" after deploying (docs/DEPLOY.md, step 5).
+      # TOOLBOX_CLIENT_IP_HEADER is left unset on purpose: anyone can send such a header, so it is only
+      # safe if the host always replaces it, and that must be checked first
       - key: TOOLBOX_PROXY_HOPS
         value: "1"
       - key: TOOLBOX_DAILY_JOBS

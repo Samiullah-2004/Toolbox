@@ -49,7 +49,9 @@ Without these models the three tools say so politely; every other tool works.
 ### More than one server
 
 Daily limits and one-download links stay correct across several server processes or instances only
-with Upstash set up (in memory, each process keeps its own counts).
+with Upstash set up (in memory, each process keeps its own counts). The 800 MB space limit for shared
+files is always worked out by each process on its own, so with N processes set `TOOLBOX_SHARE_SPACE_MB`
+to about 800 / N to stay inside Supabase's free 1 GB.
 
 ## 4. Vercel (the website)
 
@@ -62,8 +64,18 @@ with Upstash set up (in memory, each process keeps its own counts).
 - **Visitors' addresses (do this first).** Open `https://<server>/health` on your laptop and on your
   phone's mobile data. `"your_address"` must be your own address each time (compare with any "what is my
   IP" site), and different on the two. If both show the same address, the server sees Render's proxy
-  instead of the visitor, and everyone would share one daily limit: in Render, change
-  `TOOLBOX_CLIENT_IP_HEADER` (try `cf-connecting-ip`) or `TOOLBOX_PROXY_HOPS` (try `2`) and check again.
+  instead of the visitor, and everyone would share one daily limit: change `TOOLBOX_PROXY_HOPS` in Render
+  (try `2`) and check again.
+- **Made-up addresses must not work.** Run these two; both must still show your own address:
+
+  ```bash
+  curl -H "X-Forwarded-For: 1.2.3.4" https://<server>/health
+  curl -H "True-Client-IP: 1.2.3.4" -H "CF-Connecting-IP: 1.2.3.4" https://<server>/health
+  ```
+
+  If `1.2.3.4` appears, anyone could skip the daily limits: lower `TOOLBOX_PROXY_HOPS`. Only set
+  `TOOLBOX_CLIENT_IP_HEADER` if the second command shows your own address with that header set, which
+  proves the host replaces it.
 - `/tools/compress-pdf`: compress a PDF (the server answers).
 - `/tools/share-link`: make a link, open it in a private window, download.
 - Make 31 server jobs in a day: the 31st says the free jobs start again at midnight. A 6th share link

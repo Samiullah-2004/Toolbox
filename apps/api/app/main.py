@@ -2,7 +2,7 @@
 
 Files are handled in memory (or a temporary folder that is removed at once) and are never stored,
 except a Temporary Share Link's file, which is kept until the time the person chose (store.py).
-Run it with:  .venv/Scripts/uvicorn app.main:app --port 8000
+Run it with:  .venv/Scripts/uvicorn app.main:app --port 8000 --no-proxy-headers
 """
 
 import asyncio
@@ -61,20 +61,38 @@ def address(request: Request) -> str:
     header = os.environ.get("TOOLBOX_CLIENT_IP_HEADER", "").strip().lower()
     if header and (value := request.headers.get(header, "").strip()):
         return value
-    hops = int(os.environ.get("TOOLBOX_PROXY_HOPS") or os.environ.get("TOOLBOX_BEHIND_PROXY") or 0)
+    hops = _proxy_hops()
     forwarded = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
     if hops > 0 and forwarded:
         return forwarded[-min(hops, len(forwarded))]
     return request.client.host if request.client else "unknown"
 
 
+def _proxy_hops() -> int:
+    """TOOLBOX_PROXY_HOPS as a number. A typo must not break every tool: it counts as 0 and the log says so."""
+    raw = (os.environ.get("TOOLBOX_PROXY_HOPS") or os.environ.get("TOOLBOX_BEHIND_PROXY") or "0").strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        if raw not in _warned:
+            _warned.add(raw)
+            print(f"TOOLBOX_PROXY_HOPS should be a whole number, not {raw!r}; using 0")
+        return 0
+
+
+_warned: set[str] = set()
+
+
 def job(request: Request):
     """Every server job counts towards the free daily limit, but only when it works. A plain (not async)
     function, so FastAPI runs it in a worker thread and a slow Upstash answer never holds up other requests."""
-    who = address(request)
-    store.check_job(who)  # refuses with the friendly "come back tomorrow" message
-    yield  # the job runs; if it fails, the code below is skipped and nothing is counted
-    store.count_job(who, request.url.path.strip("/").replace("/", "-"))
+    taken = store.take_job(address(request))  # refuses with the friendly "come back tomorrow" message
+    try:
+        yield
+    except Exception:
+        store.give_back(taken)  # the job failed: it doesn't count
+        raise
+    store.job_done(request.url.path.strip("/").replace("/", "-"))
 
 
 counted = [Depends(job)]
@@ -233,7 +251,7 @@ def _sweep_now_and_then():
     global _last_sweep
     if time.time() - _last_sweep > 600 and not _sweeping:
         _last_sweep = time.time()
-        future = asyncio.get_running_loop().run_in_executor(None, store.sweep)
+        future = asyncio.get_running_loop().run_in_executor(None, store.sweep_safely)
         _sweeping.add(future)
         future.add_done_callback(_sweeping.discard)
 

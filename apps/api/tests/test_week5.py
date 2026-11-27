@@ -118,14 +118,14 @@ def test_upstash_requests(monkeypatch):
 
         sent.append((request.full_url, request.headers.get("Authorization"), json.loads(request.data)))
         commands = json.loads(request.data)
-        return 200, json.dumps([{"result": 3 if c[0] == "INCR" else 1} for c in commands]).encode()
+        return 200, json.dumps([{"result": 3 if c[0] == "INCRBY" else 1} for c in commands]).encode()
 
     monkeypatch.setattr(store, "_call", fake)
     upstash = store.UpstashCounter("https://example.upstash.io/", "token-123")
     assert upstash.add("jobs:x", 60) == 3
     url, auth, commands = sent[0]
     assert url == "https://example.upstash.io/pipeline" and auth == "Bearer token-123"
-    assert commands == [["INCR", "jobs:x"], ["EXPIRE", "jobs:x", "60", "NX"]]
+    assert commands == [["INCRBY", "jobs:x", "1"], ["EXPIRE", "jobs:x", "60", "NX"]]
 
 
 def test_supabase_requests(monkeypatch):
@@ -165,14 +165,51 @@ def test_address_settings(monkeypatch, settings, headers, seen):
     assert client.get("/health", headers=headers).json()["your_address"] == seen
 
 
-def test_counting_after_a_job_never_fails(monkeypatch):
-    """Two jobs passed the check together; counting the second one goes over the limit but must not raise"""
+def test_jobs_at_the_same_moment_cant_pass_the_limit(monkeypatch):
+    """20 requests at once from one person: exactly the free number get through"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(store, "DAILY_JOBS", 5)
+    monkeypatch.setattr(store, "counter", store.MemoryCounter())
+
+    def one(_):
+        try:
+            store.take_job("198.51.100.3")
+            return True
+        except store.ToolError:
+            return False
+
+    with ThreadPoolExecutor(20) as pool:
+        assert sum(pool.map(one, range(20))) == 5
+    assert store.jobs_left("198.51.100.3") == 0
+
+
+def test_shares_at_the_same_moment_cant_pass_the_limit(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(store, "DAILY_SHARES", 5)
+    monkeypatch.setattr(store, "counter", store.MemoryCounter())
+    with ThreadPoolExecutor(20) as pool:
+        codes = list(pool.map(lambda _: share().status_code, range(20)))
+    assert codes.count(200) == 5 and codes.count(429) == 15
+
+
+def test_a_failed_job_gives_its_place_back(monkeypatch):
     monkeypatch.setattr(store, "DAILY_JOBS", 1)
     monkeypatch.setattr(store, "counter", store.MemoryCounter())
-    store.count_job("198.51.100.3", "share")
-    store.count_job("198.51.100.3", "share")
-    with pytest.raises(store.ToolError):
-        store.check_job("198.51.100.3")
+    assert share(data=b"").status_code == 422  # fails inside the job
+    assert client.get("/health").json()["jobs_left"] == 1
+    # a share link that couldn't be stored gives back both the job and the day's link
+    monkeypatch.setattr(store.shares, "put", lambda *a: (_ for _ in ()).throw(store.ToolError("down", 503)))
+    assert share().status_code == 503
+    assert client.get("/health").json()["jobs_left"] == 1
+    assert store.counter.get(f"shares:{store.today()}:{store.visitor('testclient')}") == 0
+
+
+def test_a_typo_in_proxy_hops_breaks_nothing(monkeypatch):
+    monkeypatch.setenv("TOOLBOX_PROXY_HOPS", "2,")
+    response = client.get("/health", headers={"x-forwarded-for": "198.51.100.1"})
+    assert response.status_code == 200 and response.json()["your_address"] == "testclient"
 
 
 def test_daily_share_links_are_limited(monkeypatch):
@@ -184,7 +221,7 @@ def test_daily_share_links_are_limited(monkeypatch):
 
 def test_share_space_is_limited(monkeypatch):
     monkeypatch.setattr(store, "SHARE_SPACE", 30)
-    monkeypatch.setattr(store, "_space", {"used": None})
+    monkeypatch.setattr(store, "_space", {"used": None, "since": 0, "failed_at": 0.0})
     for key in store.shares.all_keys():
         store.shares.delete(key)
     assert share(data=b"x" * 20).status_code == 200
@@ -207,9 +244,100 @@ def test_one_download_is_claimed_once(monkeypatch):
     """Even if two processes both read the link before either deleted it, only one gets the file"""
     monkeypatch.setattr(store, "counter", store.MemoryCounter())
     made = share(once="true").json()
-    assert store._first_download(made["id"]) is True
-    assert store._first_download(made["id"]) is False
+    assert store._claim_download(made["id"]) is True
+    assert store._claim_download(made["id"]) is False
     assert client.get(f"/share/{made['id']}/file").status_code == 410
+
+
+def test_a_failed_one_download_can_be_tried_again(monkeypatch):
+    """The file couldn't be fetched (a timeout): the link must still work on the next try"""
+    monkeypatch.setattr(store, "counter", store.MemoryCounter())
+    made = share(once="true").json()
+    real = store.shares.data
+    monkeypatch.setattr(store.shares, "data", lambda key: (_ for _ in ()).throw(TimeoutError("slow")))
+    assert TestClient(app, raise_server_exceptions=False).get(f"/share/{made['id']}/file").status_code == 500
+    monkeypatch.setattr(store.shares, "data", real)
+    retry = client.get(f"/share/{made['id']}/file")
+    assert retry.status_code == 200 and retry.content == b"hello class"
+    assert client.get(f"/share/{made['id']}/file").status_code in (404, 410)
+
+
+def test_a_failed_listing_keeps_the_space_count(monkeypatch):
+    """A listing error must not make the space used look smaller (or zero)"""
+    monkeypatch.setattr(store, "_space", {"used": 700, "since": 0, "failed_at": 0.0})
+
+    def broken():
+        raise store.ListingFailed("Supabase answered 500")
+
+    monkeypatch.setattr(store.shares, "all_keys", broken)
+    assert store.sweep_safely() == 0 and store._space["used"] == 700
+
+
+def test_unreachable_storage_doesnt_break_sharing_or_retry_every_time(monkeypatch):
+    calls = []
+
+    def broken():
+        calls.append(1)
+        raise OSError("network down")
+
+    monkeypatch.setattr(store, "_space", {"used": None, "since": 0, "failed_at": 0.0})
+    monkeypatch.setattr(store.shares, "all_keys", broken)
+    assert share().status_code == 200 and share().status_code == 200
+    assert len(calls) == 1  # one failed sweep, then a pause before trying again
+
+
+def test_links_made_during_a_sweep_stay_counted(monkeypatch):
+    monkeypatch.setattr(store, "_space", {"used": 0, "since": 0, "failed_at": 0.0})
+    real = store.shares.all_keys
+
+    def slow_listing():
+        keys = real()
+        store._reserve_space(500)  # a link made after the list was read
+        return keys
+
+    monkeypatch.setattr(store.shares, "all_keys", slow_listing)
+    store.sweep()
+    assert store._space["used"] >= 500
+
+
+def test_first_share_waits_for_the_running_sweep_instead_of_starting_another(monkeypatch):
+    import threading
+
+    monkeypatch.setattr(store, "_space", {"used": None, "since": 0, "failed_at": 0.0})
+    listings = []
+    real = store.shares.all_keys
+    gate = threading.Event()
+
+    def counted_listing():
+        listings.append(1)
+        gate.wait(2)
+        return real()
+
+    monkeypatch.setattr(store.shares, "all_keys", counted_listing)
+    background = threading.Thread(target=store.sweep_safely)
+    background.start()
+    while not listings:
+        pass
+    gate.set()
+    assert store.space_used() is not None
+    background.join()
+    assert len(listings) == 1
+
+
+def test_supabase_never_uploads_a_file_without_its_details(monkeypatch):
+    sent = []
+
+    def fake(request, timeout=10):
+        sent.append((request.get_method(), request.full_url.rsplit("/", 1)[1]))
+        if request.full_url.endswith(".json") and request.get_method() == "POST":
+            return 500, b"{}"
+        return 200, b"{}"
+
+    monkeypatch.setattr(store, "_call", fake)
+    supabase = store.SupabaseShares("https://abc.supabase.co", "key", "shares")
+    with pytest.raises(store.ToolError):
+        supabase.put("abc", b"data", {"size": 4})
+    assert not any(name.endswith(".bin") and method == "POST" for method, name in sent)
 
 
 def test_supabase_lists_every_page(monkeypatch):

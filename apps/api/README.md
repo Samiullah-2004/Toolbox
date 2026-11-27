@@ -31,9 +31,12 @@ and run `get_models.py` again to install them.
 ## Run
 
 ```bash
-.venv/Scripts/python -m uvicorn app.main:app --port 8000
-.venv/Scripts/python -m uvicorn app.main:app --port 8000 --env-file .env   # with settings (see .env.example)
+.venv/Scripts/python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+.venv/Scripts/python -m uvicorn app.main:app --port 8000 --no-proxy-headers --env-file .env   # with settings (see .env.example)
 ```
+
+`--no-proxy-headers` stops Uvicorn from trusting `X-Forwarded-For` by itself; the server decides who is
+asking (for the daily limit) with its own settings, `TOOLBOX_PROXY_HOPS` and `TOOLBOX_CLIENT_IP_HEADER`.
 
 Every setting is optional. With `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, shared files go to a private
 Supabase Storage bucket; with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, daily limits and usage

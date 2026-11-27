@@ -32,5 +32,6 @@ RUN useradd --create-home toolbox && mkdir -p /app/shared && chown -R toolbox /a
 USER toolbox
 
 EXPOSE 8000
-# hosts like Render say which port to use in $PORT
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# hosts like Render say which port to use in $PORT. --no-proxy-headers: Uvicorn must not rewrite the
+# visitor's address from X-Forwarded-For; app/main.py's address() decides that, using TOOLBOX_PROXY_HOPS
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]

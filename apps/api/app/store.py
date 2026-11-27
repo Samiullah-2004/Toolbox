@@ -69,11 +69,11 @@ class MemoryCounter:
     def _forget_old(self, now: float):
         self._values = {k: v for k, v in self._values.items() if v[1] > now}
 
-    def add(self, key: str, ttl: int) -> int:
+    def add(self, key: str, ttl: int, by: int = 1) -> int:
         now = time.time()
         with self._lock:
             self._forget_old(now)
-            count = int(self._values.get(key, (0, 0))[0]) + 1
+            count = int(self._values.get(key, (0, 0))[0]) + by
             self._values[key] = (count, self._values.get(key, (0, now + ttl))[1])
             return count
 
@@ -90,6 +90,10 @@ class MemoryCounter:
                 return False
             self._values[key] = (1, now + ttl)
             return True
+
+    def release(self, key: str) -> None:
+        with self._lock:
+            self._values.pop(key, None)
 
     def add_usage(self, day: str, tool: str, ttl: int) -> None:
         self.add(f"usage:{day}:{tool}", ttl)
@@ -117,8 +121,8 @@ class UpstashCounter:
             raise RuntimeError(f"Upstash answered {status}")
         return [item.get("result") for item in json.loads(body)]
 
-    def add(self, key: str, ttl: int) -> int:
-        count, _ = self._run([["INCR", key], ["EXPIRE", key, str(ttl), "NX"]])
+    def add(self, key: str, ttl: int, by: int = 1) -> int:
+        count, _ = self._run([["INCRBY", key, str(by)], ["EXPIRE", key, str(ttl), "NX"]])
         return int(count)
 
     def get(self, key: str) -> int:
@@ -127,6 +131,9 @@ class UpstashCounter:
     def claim(self, key: str, ttl: int) -> bool:
         # SET ... NX is atomic across every server process: only one caller gets "OK"
         return self._run([["SET", key, "1", "NX", "EX", str(ttl)]])[0] == "OK"
+
+    def release(self, key: str) -> None:
+        self._run([["DEL", key]])
 
     def add_usage(self, day: str, tool: str, ttl: int) -> None:
         # one small hash per day, so reading the numbers never has to search the whole database
@@ -145,29 +152,51 @@ def _counter():
 counter = _counter()
 
 
+def _jobs_key(address: str) -> str:
+    return f"jobs:{today()}:{visitor(address)}"
+
+
 def jobs_left(address: str) -> int:
     try:
-        return max(0, DAILY_JOBS - counter.get(f"jobs:{today()}:{visitor(address)}"))
+        return max(0, DAILY_JOBS - counter.get(_jobs_key(address)))
     except Exception:
         return DAILY_JOBS  # if counting is down, the tools keep working
 
 
-def check_job(address: str) -> None:
-    """Before a job: refuses it when today's free jobs are used up"""
-    if jobs_left(address) <= 0:
+def take_job(address: str) -> str | None:
+    """Before a job: takes one of today's free jobs, or refuses when they are used up. Counting and checking
+    are one step (INCR), so many requests sent at once can't all slip under the limit. Returns the key to
+    give the job back with if it fails, or None when counting is down (the tools keep working)."""
+    key = _jobs_key(address)
+    try:
+        used = counter.add(key, seconds_to_midnight())
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+        return None
+    if used > DAILY_JOBS:
+        give_back(key)
         raise ToolError(
             f"You've used today's {DAILY_JOBS} free server jobs. They start again at midnight (Pakistan time). "
             "Tools marked \"Stays on your device\" have no limit.",
             429,
         )
+    return key
 
 
-def count_job(address: str, tool: str) -> None:
-    """After a job worked: counts it. Never raises, because the person already has their result."""
-    day = today()
+def give_back(key: str | None) -> None:
+    """A job that didn't work (or a link that wasn't made) doesn't count. Never raises."""
+    if key is None:
+        return
     try:
-        counter.add(f"jobs:{day}:{visitor(address)}", seconds_to_midnight())
-        counter.add_usage(day, tool, 8 * 86400)  # usage numbers are kept for a week
+        counter.add(key, seconds_to_midnight(), by=-1)
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+
+
+def job_done(tool: str) -> None:
+    """After a job worked: adds it to the usage numbers. Never raises: the person already has their result."""
+    try:
+        counter.add_usage(today(), tool, 8 * 86400)  # usage numbers are kept for a week
     except Exception as error:
         print(f"Counting failed: {error!r}")
 
@@ -184,6 +213,10 @@ def usage(day: str | None = None) -> dict:
 
 
 # ---------- Shared files ----------
+
+
+class ListingFailed(Exception):
+    """The list of links couldn't be read in full, so totals worked out from it would be wrong"""
 
 
 class LocalShares:
@@ -235,6 +268,8 @@ class SupabaseShares:
         return f"/object/{self.bucket}/{urllib.parse.quote(name)}"
 
     def put(self, key: str, data: bytes, info: dict) -> None:
+        # details first, and the file goes up only if they were saved: a file without details would
+        # never be found by the sweep, and would stay in the bucket for good
         self.save(key, info)
         status, _ = self._request("POST", self._object(f"{key}.bin"), data)
         if status not in (200, 201):
@@ -242,7 +277,9 @@ class SupabaseShares:
             raise ToolError("The link couldn't be made right now. Please try again in a minute.", 503)
 
     def save(self, key: str, info: dict) -> None:
-        self._request("POST", self._object(f"{key}.json"), json.dumps(info).encode(), "application/json")
+        status, _ = self._request("POST", self._object(f"{key}.json"), json.dumps(info).encode(), "application/json")
+        if status not in (200, 201):
+            raise ToolError("The link couldn't be made right now. Please try again in a minute.", 503)
 
     def info(self, key: str) -> dict | None:
         status, body = self._request("GET", self._object(f"{key}.json"))
@@ -257,13 +294,14 @@ class SupabaseShares:
         self._request("DELETE", f"/object/{self.bucket}", body, "application/json")
 
     def all_keys(self) -> list[str]:
-        """Every link, a page of names at a time (Supabase lists at most 1,000 at once)"""
+        """Every link, a page of names at a time (Supabase lists at most 1,000 at once). Raises ListingFailed
+        rather than give a partial list, because a partial list would make the space used look smaller."""
         keys, offset = [], 0
         while True:
             body = json.dumps({"prefix": "", "limit": self.PAGE, "offset": offset}).encode()
             status, answer = self._request("POST", f"/object/list/{self.bucket}", body, "application/json")
             if status != 200:
-                return keys
+                raise ListingFailed(f"Supabase answered {status}")
             page = json.loads(answer)
             keys += [item["name"][:-5] for item in page if item["name"].endswith(".json")]
             if len(page) < self.PAGE:
@@ -280,7 +318,14 @@ def _shares():
 
 shares = _shares()
 _share_lock = threading.Lock()
-_space = {"used": None}  # bytes kept by live links; worked out by the sweep, kept up to date in between
+
+# Space taken by live links. The sweep works it out from the full list; links made while a sweep runs are
+# added on top ("since"), so a slow sweep can't wipe them out. One lock guards both.
+# It is kept per server process: with several processes, each one checks the limit on its own (DEPLOY.md).
+_space = {"used": None, "since": 0, "failed_at": 0.0}
+_space_lock = threading.Lock()
+_sweep_lock = threading.Lock()  # one sweep at a time; a share that needs the total waits for it
+RETRY_AFTER = 60  # after a failed sweep, don't make every share wait for another one straight away
 
 
 def _clean_name(name: str) -> str:
@@ -288,25 +333,50 @@ def _clean_name(name: str) -> str:
     return name[:120] or "file"
 
 
-def space_used() -> int:
-    if _space["used"] is None:
-        sweep()
-    return _space["used"] or 0
+def space_used() -> int | None:
+    """Bytes kept by live links, or None when it can't be worked out right now (storage unreachable)"""
+    if _space["used"] is None and time.time() - _space["failed_at"] > RETRY_AFTER:
+        sweep_safely(only_if_unknown=True)  # waits for a sweep already running, and uses its answer
+    return _space["used"]
+
+
+def _reserve_space(size: int) -> None:
+    with _space_lock:
+        used = _space["used"]
+        if used is not None and used + size > SHARE_SPACE:
+            raise ToolError("Share links are full right now. Please try again in a few hours.", 507)
+        if used is not None:
+            _space["used"] = used + size
+        _space["since"] += size
+
+
+def _free_space(size: int) -> None:
+    with _space_lock:
+        if _space["used"] is not None:
+            _space["used"] = max(0, _space["used"] - size)
 
 
 def create_share(data: bytes, name: str, kind: str, expiry: str, once: bool, address: str = "") -> dict:
     if expiry not in EXPIRY:
         raise ToolError("Choose when the link should stop working.")
-    made_today = f"shares:{today()}:{visitor(address)}"
+
+    # today's links: counted and checked in one step, so links made at the same moment can't slip past
+    made_today: str | None = f"shares:{today()}:{visitor(address)}"
     try:
-        if counter.get(made_today) >= DAILY_SHARES:
-            raise ToolError(f"You can make {DAILY_SHARES} share links a day. They start again at midnight (Pakistan time).", 429)
-    except ToolError:
-        raise
+        made = counter.add(made_today, seconds_to_midnight())
     except Exception as error:
         print(f"Counting failed: {error!r}")
-    if space_used() + len(data) > SHARE_SPACE:
-        raise ToolError("Share links are full right now. Please try again in a few hours.", 507)
+        made_today, made = None, 0
+    if made > DAILY_SHARES:
+        give_back(made_today)
+        raise ToolError(f"You can make {DAILY_SHARES} share links a day. They start again at midnight (Pakistan time).", 429)
+
+    try:
+        space_used()
+        _reserve_space(len(data))
+    except ToolError:
+        give_back(made_today)
+        raise
 
     key = secrets.token_urlsafe(12)  # 16 characters: impossible to guess
     info = {
@@ -317,12 +387,13 @@ def create_share(data: bytes, name: str, kind: str, expiry: str, once: bool, add
         "once": once,
         "downloads": 0,
     }
-    shares.put(key, data, info)
-    _space["used"] = space_used() + len(data)
     try:
-        counter.add(made_today, seconds_to_midnight())
-    except Exception as error:
-        print(f"Counting failed: {error!r}")
+        shares.put(key, data, info)
+    except Exception:
+        # nothing was kept: give back the space and today's link
+        _free_space(len(data))
+        give_back(made_today)
+        raise
     return {"id": key, **public(info)}
 
 
@@ -337,8 +408,8 @@ def _check_key(key: str) -> None:
 
 def _forget(key: str, info: dict | None = None) -> None:
     shares.delete(key)
-    if info and _space["used"] is not None:
-        _space["used"] = max(0, _space["used"] - info["size"])
+    if info:
+        _free_space(info["size"])
 
 
 def _live(key: str) -> dict:
@@ -356,7 +427,7 @@ def share_info(key: str) -> dict:
     return public(_live(key))
 
 
-def _first_download(key: str) -> bool:
+def _claim_download(key: str) -> bool:
     """One-download links: only one request ever gets the file, even with several server processes"""
     try:
         return counter.claim(f"once:{key}", EXPIRY["7d"] + 3600)
@@ -365,12 +436,25 @@ def _first_download(key: str) -> bool:
         return True  # the lock below still protects this process
 
 
+def _release_download(key: str) -> None:
+    try:
+        counter.release(f"once:{key}")
+    except Exception as error:
+        print(f"Counting failed: {error!r}")
+
+
 def share_download(key: str) -> tuple[bytes, dict]:
     with _share_lock:
         info = _live(key)
-        if info["once"] and not _first_download(key):
+        if info["once"] and not _claim_download(key):
             raise ToolError("This link has stopped working. Ask for a new one.", 410)
-        data = shares.data(key)
+        try:
+            data = shares.data(key)
+        except Exception:
+            # the file couldn't be fetched this time (a timeout): the link must still work on the next try
+            if info["once"]:
+                _release_download(key)
+            raise
         if data is None:
             _forget(key, info)
             raise ToolError("This link has stopped working. Ask for a new one.", 410)
@@ -378,22 +462,46 @@ def share_download(key: str) -> tuple[bytes, dict]:
         if info["once"]:
             _forget(key, info)  # used once: gone for good
         else:
-            shares.save(key, info)
+            try:
+                shares.save(key, info)  # only a count; the download goes ahead even if it can't be saved
+            except Exception as error:
+                print(f"Download count not saved: {error!r}")
     return data, info
 
 
-def sweep() -> int:
-    """Deletes every shared file whose time is up, and works out how much space the rest take"""
-    removed, used = 0, 0
-    for key in shares.all_keys():
-        try:
-            info = shares.info(key)
-            if info is None or info["expires"] <= time.time():
-                shares.delete(key)
-                removed += 1
-            else:
-                used += info["size"]
-        except Exception as error:
-            print(f"Sweep skipped {key}: {error!r}")
-    _space["used"] = used
-    return removed
+def sweep(only_if_unknown: bool = False) -> int:
+    """Deletes every shared file whose time is up, and works out how much space the rest take.
+    Raises ListingFailed (and changes nothing) if the full list of links can't be read."""
+    with _sweep_lock:
+        if only_if_unknown and _space["used"] is not None:
+            return 0  # another sweep finished while this one waited
+        with _space_lock:
+            _space["since"] = 0
+        keys = shares.all_keys()
+        removed, used = 0, 0
+        for key in keys:
+            try:
+                info = shares.info(key)
+                if info is None or info["expires"] <= time.time():
+                    shares.delete(key)
+                    removed += 1
+                else:
+                    used += info["size"]
+            except Exception as error:
+                print(f"Sweep skipped {key}: {error!r}")
+        with _space_lock:
+            # links made during the sweep may be missing from its list: add them on top. If one was
+            # listed too, it is counted twice until the next sweep, which errs on the safe side.
+            _space["used"] = used + _space["since"]
+            _space["since"] = 0
+        return removed
+
+
+def sweep_safely(only_if_unknown: bool = False) -> int:
+    """The sweep for background use and for space_used: never raises, says what went wrong in the log"""
+    try:
+        return sweep(only_if_unknown)
+    except Exception as error:
+        _space["failed_at"] = time.time()
+        print(f"Sweep failed, will try again later: {error!r}")
+        return 0
