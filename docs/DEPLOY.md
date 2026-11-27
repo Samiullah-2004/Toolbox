@@ -1,0 +1,67 @@
+# Putting Toolbox online
+
+Toolbox is two parts:
+
+| Part | Where | What it costs |
+| --- | --- | --- |
+| Website (`apps/web`) | [Vercel](https://vercel.com), Hobby plan | Free |
+| Server (`apps/api`) | [Render](https://render.com), Docker web service | Free plan runs the PDF tools; Starter or bigger for speech |
+| Share Link files | [Supabase](https://supabase.com) Storage | Free plan (1 GB) |
+| Daily limits, usage numbers | [Upstash](https://upstash.com) Redis | Free plan |
+
+Supabase and Upstash are optional. Without them the server keeps shared files in a local folder and the
+counts in memory, which is fine on your own computer, but a host like Render wipes both when it restarts.
+
+## 1. Supabase (shared files)
+
+1. Create a project.
+2. **Storage > New bucket**, name it `shares`, and leave **Public bucket** off. Only the server reads it.
+3. **Project Settings > API**: copy the **Project URL** and the **service_role** key. The service key
+   stays on the server; it must never go into the website.
+
+No tables are needed: each shared file is stored next to a small file with its name and expiry time.
+
+## 2. Upstash (daily limits)
+
+1. Create a Redis database (pick the region nearest your Render server).
+2. On its page, under **REST API**, copy the URL and the token.
+
+## 3. Render (the server)
+
+1. **New > Blueprint**, pick this repository. Render reads `render.yaml`.
+2. Fill in the settings it asks for:
+   - `TOOLBOX_ORIGINS`: the website's address (step 4), for example `https://toolbox.vercel.app`
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+3. Wait for the build (Tesseract and the Urdu and English OCR models are installed inside it), then open
+   `https://<your-service>.onrender.com/health`. It should say `"ok": true`, `"ocr": true`,
+   `"storage": "SupabaseShares"` and `"counting": "UpstashCounter"`.
+
+### Speech and translation models
+
+- **Speech to Text and Subtitles** need the Whisper model and about 1.5 GB of memory. Add a build
+  argument `WITH_SPEECH=1` in Render (Settings > Docker) on a plan with at least 2 GB.
+- **Translate Subtitles** needs the four Argos models, which must be downloaded in a browser (see
+  `apps/api/README.md`). Put them on a Render disk mounted at `/app/models`, or build the image on your
+  computer with the models copied in.
+
+Without these models the three tools say so politely; every other tool works.
+
+## 4. Vercel (the website)
+
+1. **Add New > Project**, pick this repository, and set **Root Directory** to `apps/web`.
+2. Add the setting `NEXT_PUBLIC_TOOLBOX_API` = the Render address from step 3.
+3. Deploy. Then put the Vercel address into Render's `TOOLBOX_ORIGINS` if you haven't yet.
+
+## 5. Check it
+
+- `/tools/compress-pdf`: compress a PDF (the server answers).
+- `/tools/share-link`: make a link, open it in a private window, download.
+- Make 31 server jobs in a day: the 31st says the free jobs start again at midnight.
+- `https://<server>/usage`: how many jobs each tool ran today.
+
+## Running the server in Docker on your own computer
+
+```bash
+docker build -t toolbox-api apps/api
+docker run -p 8000:8000 --env-file apps/api/.env toolbox-api
+```

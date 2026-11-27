@@ -11,3 +11,10 @@ export function formatBytes(bytes: number) {
   if (unit === 0) return `${value} B`
   return `${value < 9.95 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
 }
+
+/** A time in seconds since 1970 as "Friday 28 November, 3:45 pm", in the person's own time zone */
+export function whenText(seconds: number) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }).format(
+    new Date(seconds * 1000)
+  )
+}

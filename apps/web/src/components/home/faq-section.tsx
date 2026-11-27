@@ -5,7 +5,7 @@ import { SectionHeading } from "@/components/section-heading"
 const faqs = [
   {
     q: "Is Toolbox really free?",
-    a: "Yes. Every tool is free, with no watermark on your files. Tools that use our server have a daily limit so the free server stays fast for everyone.",
+    a: "Yes. Every tool is free, with no watermark on your files. Tools that use our server have a daily limit (30 jobs a day) so the free server stays fast for everyone.",
   },
   {
     q: "Do you keep my files?",

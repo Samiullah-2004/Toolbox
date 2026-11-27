@@ -1,0 +1,30 @@
+# Render blueprint for the Toolbox server (apps/api). In Render: New > Blueprint, and pick this repository.
+# The website goes on Vercel (see docs/DEPLOY.md). Secrets are typed into Render's dashboard, never here.
+services:
+  - type: web
+    name: toolbox-api
+    runtime: docker
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    plan: starter # the free plan's 512 MB is enough for the PDF tools, not for Whisper
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: TOOLBOX_BEHIND_PROXY
+        value: "1"
+      - key: TOOLBOX_DAILY_JOBS
+        value: "30"
+      - key: TOOLBOX_SECRET
+        generateValue: true
+      - key: TOOLBOX_ORIGINS
+        sync: false # the website's address, for example https://toolbox.vercel.app
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: shares
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

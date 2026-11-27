@@ -1,12 +1,14 @@
 # Toolbox server
 
 The Python server for the tools that need more power than a browser has:
-**Compress PDF**, **OCR (Urdu and English)**, **PDF to Word** and **PDF to Excel** (Week 6), and
+**Temporary Share Link** and the daily limits (Week 5), **Compress PDF**, **OCR (Urdu and English)**, **PDF to Word** and **PDF to Excel** (Week 6), and
 **Document Scanner**, **Auto-Redact**, **Document Type Detection**, **Noise Removal**, **Speech to Text**,
 **Subtitles**, **Translate Subtitles** and **Text to Speech** (Week 7).
 
-Files are handled in memory, or in a temporary folder that is removed straight away. Nothing is stored.
-Limits: 10 MB, 20 pages and 15 minutes of sound per file; 5,000 characters for Text to Speech.
+Files are handled in memory, or in a temporary folder that is removed straight away. Nothing is stored,
+except a Temporary Share Link's file, which is deleted when its link stops working.
+Limits: 10 MB, 20 pages and 15 minutes of sound per file; 5,000 characters for Text to Speech;
+30 server jobs per person per day.
 
 ## Set up (once)
 
@@ -30,7 +32,14 @@ and run `get_models.py` again to install them.
 
 ```bash
 .venv/Scripts/python -m uvicorn app.main:app --port 8000
+.venv/Scripts/python -m uvicorn app.main:app --port 8000 --env-file .env   # with settings (see .env.example)
 ```
+
+Every setting is optional. With `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, shared files go to a private
+Supabase Storage bucket; with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, daily limits and usage
+numbers go to Upstash Redis. Without them, shared files stay in `apps/api/shared` and counts in memory.
+`/health` says which is in use, and `/usage` shows how many jobs each tool ran today.
+To put the server online, see [docs/DEPLOY.md](../../docs/DEPLOY.md).
 
 The website talks to `http://localhost:8000` (set `NEXT_PUBLIC_TOOLBOX_API` to change it). Interactive API
 docs are at http://localhost:8000/docs. If the server is off, the tools say so before anyone uploads.
@@ -45,6 +54,8 @@ docs are at http://localhost:8000/docs. If the server is off, the tools say so b
 
 | Tool | How |
 | --- | --- |
+| Temporary Share Link | The file is kept (Supabase Storage or a local folder) with its expiry time under a 16-character random name. Expired files are deleted at least every 10 minutes; a one-download link deletes its file as soon as it is used. |
+| Daily limits | Each job that works counts once (Upstash Redis or memory), under a code made from the visitor's address and a secret that changes daily. Lookups such as finding a photo's corners are free. |
 | Compress PDF | PyMuPDF makes the pictures inside smaller in steps, from gentle to strong, and keeps the first result that fits the size you chose. Text and pages are untouched. |
 | OCR | Tesseract with the `tessdata_best` Urdu and English models. Urdu is read page by page, and any line the page mode skips is read again on its own, which Tesseract handles much better for right-to-left text. |
 | PDF to Word | pdf2docx rebuilds the layout; "Just the text" writes clean paragraphs with python-docx. |

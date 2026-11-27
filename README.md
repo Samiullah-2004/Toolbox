@@ -11,7 +11,7 @@ Everything is free, with no sign-up or login. Most tools run inside the browser,
 
 ## Status
 
-Built in 8 weekly steps. Each tool page shows the week it ships in.
+Built in 8 weekly steps. All 35 tools work.
 
 | Week | Focus | Status |
 | --- | --- | --- |
@@ -19,10 +19,10 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
 | 2 | PDF tools: merge, split, reorder and rotate, sign (Rust + WebAssembly) | Done |
 | 3 | Audio and video tools (ffmpeg.wasm) | Done |
 | 4 | Image tools, QR codes, screen and voice recorder, Jugaad Mode, preview screens for server tools | Done |
-| 5 | Database, temporary file storage, daily limits (Supabase, Upstash) | Waiting for accounts |
+| 5 | Temporary Share Link, daily limits, usage numbers (Supabase Storage, Upstash Redis, with local fallbacks) | Done |
 | 6 | Python server: Compress PDF, OCR (Urdu and English), PDF to Word, PDF to Excel | Done |
 | 7 | Python server: Document Scanner, Auto-Redact, Document Type Detection, Noise Removal, Speech to Text, Subtitles, Translate Subtitles, Text to Speech | Done |
-| 8 | Deploy and launch | |
+| 8 | Deploy and launch (Vercel, Render, Docker) | Ready: see [docs/DEPLOY.md](docs/DEPLOY.md) |
 
 ## Tech stack
 
@@ -31,7 +31,8 @@ Built in 8 weekly steps. Each tool page shows the week it ships in.
   transformers.js + ONNX Runtime (background removal), heic-to, qrcode, MediaRecorder, Web Workers
 - **Backend:** Python, FastAPI, Tesseract (Urdu and English), PyMuPDF, pdf2docx, pdfplumber, openpyxl, OpenCV,
   Whisper (faster-whisper), Argos Translate models (CTranslate2), noisereduce, edge-tts
-- **Data and hosting:** Supabase, Vercel, Render
+- **Data and hosting:** Supabase Storage (shared files), Upstash Redis (daily limits), Vercel (website),
+  Render with Docker (server)
 
 ## Project structure
 
@@ -41,7 +42,7 @@ apps/
   api/          Python server (FastAPI) for the heavier tools; see apps/api/README.md
 packages/
   pdf-wasm/     Rust PDF engine, compiled to WebAssembly
-docs/           HCI interaction plan
+docs/           HCI interaction plan, DEPLOY.md (putting it online)
 ```
 
 The server tools need the Python server running too: see [apps/api/README.md](apps/api/README.md).
@@ -70,12 +71,13 @@ model (about 42 MB) downloads once from Hugging Face and the browser keeps it. P
 RMBG-1.4 is free for non-commercial use, which suits this university project; a commercial version of
 Toolbox would need a licence from BRIA or a different model.
 
-## Preview tools
+## Share links and daily limits
 
-The 13 tools that need a server (Weeks 5-7), like OCR, PDF to Word and Speech to Text, already have
-their real screens: choosing a file, the settings, progress with Cancel, and the result. Until their
-server is built, they finish with a clearly marked sample (a real Word, Excel, PDF, SRT or audio
-file) instead of the person's own file, and nothing is uploaded.
+**Temporary Share Link** keeps a file on the server for 1 hour, 1 day or 7 days (or one download), and
+gives a link that opens a download page. Server tools are free up to 30 jobs per person per day, counted
+with a scrambled code that changes daily, so no addresses are stored. Shared files go to Supabase Storage
+and counts to Upstash Redis when their keys are set; without them the server uses a local folder and
+memory, so everything also works offline on one computer.
 
 ## Jugaad Mode
 

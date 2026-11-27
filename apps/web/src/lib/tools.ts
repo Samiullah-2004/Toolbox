@@ -673,6 +673,7 @@ export const tools: Tool[] = [
     step: "Choose when the link should expire.",
     keywords: ["share", "link", "send", "transfer", "expire"],
     week: 5,
+    live: true,
   },
   {
     slug: "qr-code",
@@ -828,6 +829,8 @@ export function maxFileSizeMB(tool: Tool) {
 }
 
 export const SERVER_PAGE_LIMIT = 20
+/** Free server jobs per person per day (the server's TOOLBOX_DAILY_JOBS); browser tools have no limit */
+export const DAILY_SERVER_JOBS = 30
 
 export function hasPageLimit(tool: Tool) {
   return tool.runsOn === "server" && !!tool.kinds?.includes("pdf")

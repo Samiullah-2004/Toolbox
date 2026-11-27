@@ -1,6 +1,7 @@
 """The Toolbox server: the tools that need more power than a browser has.
 
-Files are handled in memory (or a temporary folder that is removed at once) and are never stored.
+Files are handled in memory (or a temporary folder that is removed at once) and are never stored,
+except a Temporary Share Link's file, which is kept until the time the person chose (store.py).
 Run it with:  .venv/Scripts/uvicorn app.main:app --port 8000
 """
 
@@ -12,15 +13,15 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from typing import Literal  # noqa: E402
 
-from fastapi import FastAPI, File, Form, Request, UploadFile  # noqa: E402
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile  # noqa: E402
 from fastapi.concurrency import run_in_threadpool  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 
 from app.files import MAX_BYTES, MAX_PAGES, ToolError, read_upload  # noqa: E402
-from app import documents, speech, tools  # noqa: E402
+from app import documents, speech, store, tools  # noqa: E402
 
-app = FastAPI(title="Toolbox server", version="0.6.0", docs_url="/docs")
+app = FastAPI(title="Toolbox server", version="0.8.0", docs_url="/docs")
 
 # The website may run on these addresses; more can be added with TOOLBOX_ORIGINS="https://a,https://b"
 origins = ["http://localhost:3000", "http://localhost:3100", "http://127.0.0.1:3000", "http://127.0.0.1:3100"]
@@ -47,10 +48,36 @@ async def unexpected_error(_: Request, error: Exception):
     return JSONResponse({"detail": "Something went wrong on the server. Please try again."}, status_code=500)
 
 
+def address(request: Request) -> str:
+    """Who is asking, for the daily limit. Behind a host's proxy (Render, Fly) the real address is the
+    last one the proxy added to X-Forwarded-For; earlier ones can be made up by anyone."""
+    if os.environ.get("TOOLBOX_BEHIND_PROXY") == "1":
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+async def job(request: Request):
+    """Every server job counts towards the free daily limit, but only when it works"""
+    who = address(request)
+    if store.jobs_left(who) <= 0:
+        store.take_job(who, "refused")  # raises the friendly "come back tomorrow" message
+    yield
+    store.take_job(who, request.url.path.strip("/").replace("/", "-"))
+
+
+counted = [Depends(job)]
+
+
 @app.get("/health")
-def health():
+def health(request: Request):
     return {
         "ok": True,
+        "jobs_left": store.jobs_left(address(request)),
+        "daily_jobs": store.DAILY_JOBS,
+        "storage": type(store.shares).__name__,
+        "counting": type(store.counter).__name__,
         "ocr": tools.ocr_ready(),
         "speech": speech.speech_ready(),
         "translation": speech.translation_ready(),
@@ -64,7 +91,7 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-@app.post("/compress-pdf")
+@app.post("/compress-pdf", dependencies=counted)
 async def compress_pdf(file: UploadFile = File(...), target_mb: float = Form(...)):
     if not 0.1 <= target_mb <= 100:
         raise ToolError("Choose a size between 0.1 MB and 100 MB.")
@@ -73,21 +100,21 @@ async def compress_pdf(file: UploadFile = File(...), target_mb: float = Form(...
     return Response(result.data, media_type=PDF, headers={"X-Pages": str(result.pages), "X-Fits": "1" if result.fits else "0"})
 
 
-@app.post("/ocr")
+@app.post("/ocr", dependencies=counted)
 async def ocr(file: UploadFile = File(...), language: Literal["urdu", "english", "both"] = Form("both")):
     data = await read_upload(file)
     result = await run_in_threadpool(tools.ocr, data, language)
     return {"text": result.text, "pages": result.pages}
 
 
-@app.post("/pdf-to-word")
+@app.post("/pdf-to-word", dependencies=counted)
 async def pdf_to_word(file: UploadFile = File(...), layout: Literal["keep", "text"] = Form("keep")):
     data = await read_upload(file)
     result = await run_in_threadpool(tools.pdf_to_word, data, layout == "keep")
     return Response(result, media_type=DOCX)
 
 
-@app.post("/pdf-to-excel")
+@app.post("/pdf-to-excel", dependencies=counted)
 async def pdf_to_excel(file: UploadFile = File(...), sheets: Literal["one", "each"] = Form("one")):
     data = await read_upload(file)
     result = await run_in_threadpool(tools.pdf_to_excel, data, sheets == "one")
@@ -103,7 +130,7 @@ async def scan_corners(file: UploadFile = File(...)):
     return await run_in_threadpool(documents.find_corners, data)
 
 
-@app.post("/scan")
+@app.post("/scan", dependencies=counted)
 async def scan(files: list[UploadFile] = File(...), corners: str | None = Form(None), look: Literal["colour", "grey", "bw"] = Form("bw")):
     documents.check_photo_count(len(files))  # before reading 20+ photos into memory
     datas = [await read_upload(file) for file in files]
@@ -126,7 +153,7 @@ async def redact_find(file: UploadFile = File(...), kinds: str = Form(KINDS)):
     return {"items": [{"kind": item.kind, "label": documents.LABELS[item.kind], "text": documents.mask(item.text), "page": item.page} for item in found]}
 
 
-@app.post("/redact")
+@app.post("/redact", dependencies=counted)
 async def redact(file: UploadFile = File(...), kinds: str = Form(...)):
     # required: hiding nothing by mistake, or everything by default, would both be wrong
     data = await read_upload(file)
@@ -134,7 +161,7 @@ async def redact(file: UploadFile = File(...), kinds: str = Form(...)):
     return Response(result, media_type=media_type, headers={"X-Hidden": str(hidden)})
 
 
-@app.post("/detect")
+@app.post("/detect", dependencies=counted)
 async def detect(file: UploadFile = File(...)):
     data = await read_upload(file)
     return await run_in_threadpool(documents.detect, data)
@@ -143,21 +170,21 @@ async def detect(file: UploadFile = File(...)):
 # ---------- Week 7: speech and sound ----------
 
 
-@app.post("/noise")
+@app.post("/noise", dependencies=counted)
 async def noise(file: UploadFile = File(...), strength: Literal["light", "medium", "strong"] = Form("medium")):
     data = await read_upload(file)
     result, media_type = await run_in_threadpool(speech.remove_noise, data, strength)
     return Response(result, media_type=media_type)
 
 
-@app.post("/transcribe")
+@app.post("/transcribe", dependencies=counted)
 async def transcribe(file: UploadFile = File(...), language: Literal["auto", "urdu", "english"] = Form("auto"), times: bool = Form(True)):
     data = await read_upload(file)
     segments, found = await run_in_threadpool(speech.transcribe, data, language)
     return {"text": speech.transcript_text(segments, times), "language": found, "seconds": round(segments[-1].end)}
 
 
-@app.post("/subtitles")
+@app.post("/subtitles", dependencies=counted)
 async def subtitles(file: UploadFile = File(...), language: Literal["auto", "urdu", "english"] = Form("auto"), length: Literal["short", "normal"] = Form("short")):
     data = await read_upload(file)
     segments, _ = await run_in_threadpool(speech.transcribe, data, language)
@@ -165,7 +192,7 @@ async def subtitles(file: UploadFile = File(...), language: Literal["auto", "urd
     return Response(speech.srt(cues).encode("utf-8"), media_type="application/x-subrip", headers={"X-Cues": str(len(cues))})
 
 
-@app.post("/translate-subtitles")
+@app.post("/translate-subtitles", dependencies=counted)
 async def translate_subtitles(file: UploadFile = File(...), target: Literal["urdu", "english", "arabic"] = Form("urdu")):
     data = await read_upload(file)
     cues = speech.read_subtitles(data)
@@ -176,7 +203,58 @@ async def translate_subtitles(file: UploadFile = File(...), target: Literal["urd
     return Response(body.encode("utf-8"), media_type="application/x-subrip", headers={"X-Cues": str(len(cues)), "X-From": source})
 
 
-@app.post("/speak")
+@app.post("/speak", dependencies=counted)
 async def speak(text: str = Form(...), voice: Literal["ur-female", "ur-male", "en-female", "en-male"] = Form("ur-female"), speed: float = Form(1.0)):
     result = await run_in_threadpool(speech.speak, text, voice, speed)
     return Response(result, media_type="audio/mpeg")
+
+
+# ---------- Week 5: Temporary Share Link and usage numbers ----------
+
+_last_sweep = 0.0
+
+
+async def _sweep_now_and_then():
+    """Expired shared files are deleted at least every 10 minutes while the server is in use"""
+    global _last_sweep
+    import time
+
+    if time.time() - _last_sweep > 600:
+        _last_sweep = time.time()
+        await run_in_threadpool(store.sweep)
+
+
+@app.post("/share", dependencies=counted)
+async def share(file: UploadFile = File(...), expiry: Literal["1h", "1d", "7d"] = Form("1d"), once: bool = Form(False)):
+    await _sweep_now_and_then()
+    data = await read_upload(file)
+    return await run_in_threadpool(store.create_share, data, file.filename or "file", file.content_type or "", expiry, once)
+
+
+@app.get("/share/{key}")
+async def share_info(key: str):
+    await _sweep_now_and_then()
+    return await run_in_threadpool(store.share_info, key)
+
+
+@app.get("/share/{key}/file")
+async def share_file(key: str):
+    data, info = await run_in_threadpool(store.share_download, key)
+    from urllib.parse import quote
+
+    return Response(
+        data,
+        media_type=info["type"],
+        headers={
+            "Content-Disposition": f"attachment; filename=\"file\"; filename*=UTF-8''{quote(info['name'])}",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.get("/usage")
+def usage(day: str | None = None):
+    """How many jobs ran each day, per tool: no files, names or addresses"""
+    return store.usage(day)
+

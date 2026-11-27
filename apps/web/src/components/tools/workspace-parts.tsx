@@ -240,8 +240,6 @@ export interface ToolResult {
   summary: string
   /** What to show on screen, for results the browser can't preview by itself (text, tables, subtitles) */
   view?: ResultView
-  /** Set for tools still being built: the result is an example, not the person's own file */
-  sample?: { week: number }
   /** The file to pass on to the next tool, when it isn't the result itself (a report about a document passes on the document) */
   handOff?: File
   /** Tools to suggest next for this particular result (Document Type Detection picks them by type) */
@@ -512,10 +510,10 @@ export function ResultPanel({
     const next = slug ? getTool(slug) : undefined
     return !!next?.live && acceptsFile(next, file)
   }
-  const chainNext = !result.sample && canTake(step?.next) ? getTool(step.next)! : null
+  const chainNext = canTake(step?.next) ? getTool(step.next)! : null
   // the chain goes on, but this result can't: say why, instead of a button that leads nowhere
-  const chainStuck = !result.sample && step?.next && !chainNext && getTool(step.next)?.live ? getTool(step.next)! : null
-  const others = result.sample ? [] : nextTools.filter((slug) => slug !== chainNext?.slug && canTake(slug))
+  const chainStuck = step?.next && !chainNext && getTool(step.next)?.live ? getTool(step.next)! : null
+  const others = nextTools.filter((slug) => slug !== chainNext?.slug && canTake(slug))
 
   const sendTo = (slug: string) => {
     handOffFiles(slug, [file])
@@ -532,13 +530,8 @@ export function ResultPanel({
         <LiveMascot className="w-32" />
       </m.div>
       <p className="mt-3 font-heading text-2xl font-bold">
-        {finishedChain ? "All done. Jugaad complete!" : result.sample ? "Here is what you will get" : "Your file is ready. Chai time!"}
+        {finishedChain ? "All done. Jugaad complete!" : "Your file is ready. Chai time!"}
       </p>
-      {result.sample && (
-        <p className="mt-2 rounded-full bg-warning/15 px-3 py-1 text-xs font-medium">
-          Sample result &middot; the real tool arrives in Week {result.sample.week}
-        </p>
-      )}
       <p className="mt-1 text-sm text-muted-foreground">{result.summary}</p>
       {finishedChain && (
         <p className="mt-2 flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
@@ -597,7 +590,7 @@ export function ResultPanel({
           onClick={() => downloadBytes(result.bytes, result.fileName, type)}
         >
           <Download className="transition-transform group-hover:translate-y-0.5" />
-          {result.sample ? "Download sample" : "Download"}
+          Download
         </Button>
         <Button size="lg" variant="outline" onClick={onStartOver}>
           <RotateCcw />

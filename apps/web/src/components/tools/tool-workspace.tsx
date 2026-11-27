@@ -7,8 +7,7 @@ function WorkspaceLoading() {
   return <div className="h-96 animate-pulse rounded-3xl border bg-card" aria-busy="true" aria-label="Loading tool" />
 }
 
-// Every tool has its own workspace, loaded only on its own page. Tools whose server is built
-// later (Weeks 5-7) get their real screens now, with a sample result (see server/preview-editors.tsx).
+// Every tool has its own workspace, loaded only on its own page.
 const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "merge-pdf": dynamic(() => import("@/components/tools/pdf/merge-workspace").then((mod) => mod.MergeWorkspace), {
     loading: WorkspaceLoading,
@@ -112,7 +111,7 @@ const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "text-to-speech": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.TextToSpeechWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "share-link": dynamic(() => import("@/components/tools/server/preview-editors").then((mod) => mod.ShareLinkWorkspace), {
+  "share-link": dynamic(() => import("@/components/tools/server/share-editor").then((mod) => mod.ShareLinkWorkspace), {
     loading: WorkspaceLoading,
   }),
 }

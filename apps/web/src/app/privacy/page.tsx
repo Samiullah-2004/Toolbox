@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { CloudUpload, EyeOff, Lock, Timer } from "lucide-react"
 import { PrivacyBadge } from "@/components/tools/privacy-badge"
-import { tools } from "@/lib/tools"
+import { DAILY_SERVER_JOBS, tools } from "@/lib/tools"
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -26,12 +26,12 @@ const points = [
   {
     icon: Timer,
     title: "Deleted after 1 hour",
-    text: "Files sent to our server are deleted on their own after 1 hour, whether you download the result or not.",
+    text: "Files sent to our server are deleted on their own after 1 hour, whether you download the result or not. A Temporary Share Link keeps its file only until the link stops working.",
   },
   {
     icon: EyeOff,
     title: "We never look inside",
-    text: "We don't read, keep, share or log the contents of your files. We only keep basic usage numbers, like how many jobs ran today.",
+    text: "We don't read, keep, share or log the contents of your files. We only keep basic usage numbers, like how many jobs each tool ran today.",
   },
 ]
 
@@ -67,6 +67,16 @@ export default function PrivacyPage() {
           <p>
             <span className="font-semibold text-foreground">No accounts, no login.</span> Toolbox never asks for
             your name, email or password, so there is no personal data for us to store.
+          </p>
+          <p className="mt-3">
+            <span className="font-semibold text-foreground">The daily limit.</span> To keep the free server fast for
+            everyone, each person gets {DAILY_SERVER_JOBS} server jobs a day. We count them with a scrambled code made
+            from your internet address that changes every day; the address itself is never saved.
+          </p>
+          <p className="mt-3">
+            <span className="font-semibold text-foreground">Temporary Share Link.</span> Your file is kept until the
+            link stops working (after 1 hour, 1 day, 7 days or one download, as you choose), then deleted. Anyone
+            with the link can download it.
           </p>
           <p className="mt-3">
             <span className="font-semibold text-foreground">The cut-out model.</span> Remove Background and Passport

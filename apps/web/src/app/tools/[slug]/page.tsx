@@ -29,6 +29,7 @@ import {
   getTool,
   hasPageLimit,
   maxFileSizeMB,
+  DAILY_SERVER_JOBS,
   relatedTools,
   SERVER_PAGE_LIMIT,
   tools,
@@ -132,11 +133,8 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
             <div className="flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-3 pr-4 sm:gap-4">
               <LiveMascot mood="working" className="w-16 shrink-0 sm:w-20" label="Mistri at work" />
               <div>
-                <p className="font-semibold">Preview: Mistri is still building this tool</p>
-                <p className="text-sm text-muted-foreground">
-                  The real work arrives in Week {tool.week}. You can try every step now and get a sample result.
-                  Nothing is uploaded.
-                </p>
+                <p className="font-semibold">Mistri is still building this tool</p>
+                <p className="text-sm text-muted-foreground">It arrives in Week {tool.week}. Please check back soon.</p>
               </div>
             </div>
           )}
@@ -226,22 +224,26 @@ function howToSteps(tool: Tool) {
 
 function PrivacyCard({ tool }: { tool: Tool }) {
   const onDevice = tool.runsOn === "browser"
+  const sharing = tool.slug === "share-link"
   const Icon = onDevice ? Lock : CloudUpload
   return (
     <div className={cn("rounded-3xl border p-5", onDevice ? "bg-success/[0.06]" : "bg-teal/[0.06]")}>
       <p className={cn("flex items-center gap-2 text-sm font-semibold", onDevice ? "text-success" : "text-teal")}>
         <Icon className="size-4" aria-hidden="true" />
-        {onDevice ? "Your file stays on your device" : "Deleted after 1 hour"}
+        {onDevice ? "Your file stays on your device" : sharing ? "Deleted when the link stops working" : "Deleted after 1 hour"}
       </p>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {onDevice
           ? "This tool runs inside your browser. Nothing is uploaded, so not even we can see your file."
-          : "This tool needs our server. Your file is sent over a secure connection, used only for this job and deleted on its own after 1 hour."}
+          : sharing
+            ? "Your file is kept on our server only until the link stops working (up to 7 days, or after one download), then deleted. Anyone with the link can download it."
+            : "This tool needs our server. Your file is sent over a secure connection, used only for this job and deleted on its own after 1 hour."}
       </p>
       {tool.input === "files" && (
         <p className="mt-3 text-xs text-muted-foreground">
           Limit: {maxFileSizeMB(tool)} MB per file
           {hasPageLimit(tool) && `, ${SERVER_PAGE_LIMIT} pages`}.
+          {!onDevice && ` Free: ${DAILY_SERVER_JOBS} server jobs a day.`}
         </p>
       )}
     </div>
