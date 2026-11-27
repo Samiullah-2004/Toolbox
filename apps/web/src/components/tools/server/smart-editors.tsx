@@ -30,6 +30,13 @@ function readSrt(text: string) {
   }))
 }
 
+/** "Invoice" -> "an invoice", "CNIC" -> "a CNIC" (short forms keep their capitals) */
+function documentPhrase(label: string) {
+  const acronym = /^[A-Z]{2}/.test(label)
+  const word = acronym ? label : label[0].toLowerCase() + label.slice(1)
+  return `${!acronym && /^[aeiou]/.test(word) ? "an" : "a"} ${word}`
+}
+
 /* ---------- Document Scanner ---------- */
 
 /** One photo with the paper's four corners, which can be dragged (or moved with the keyboard) */
@@ -93,19 +100,34 @@ function ScannerEditor(props: EditorProps) {
   const [look, setLook] = useState<"bw" | "grey" | "colour">("bw")
   const [corners, setCorners] = useState(() => new Map<File, { corners: Point[]; found: boolean } | "error">())
 
-  // find the paper in each new photo
+  // find the paper in each new photo: one request per photo, cancelled only when that photo is removed
+  const asking = useRef(new Map<File, AbortController>())
   useEffect(() => {
-    const controller = new AbortController()
+    for (const [file, controller] of asking.current) {
+      if (!files.includes(file)) {
+        controller.abort()
+        asking.current.delete(file)
+      }
+    }
     for (const file of files) {
-      if (corners.has(file)) continue
+      if (asking.current.has(file)) continue
+      const controller = new AbortController()
+      asking.current.set(file, controller)
       askServer<{ found: boolean; corners: Point[] }>("/scan/corners", { file }, controller.signal)
-        .then((answer) => setCorners((map) => new Map(map).set(file, answer)))
-        .catch((error) => {
-          if (!(error instanceof DOMException)) setCorners((map) => new Map(map).set(file, "error"))
+        // keep corners the person already has (after the page was hidden and shown again)
+        .then((answer) => setCorners((map) => (typeof map.get(file) === "object" ? map : new Map(map).set(file, answer))))
+        .catch(() => {
+          if (!controller.signal.aborted) setCorners((map) => new Map(map).set(file, "error"))
         })
     }
-    return () => controller.abort()
-  }, [files, corners])
+  }, [files])
+  useEffect(() => {
+    const requests = asking.current
+    return () => {
+      for (const controller of requests.values()) controller.abort()
+      requests.clear()
+    }
+  }, [])
 
   const ready = files.length > 0 && files.every((file) => corners.get(file) && corners.get(file) !== "error")
 
@@ -197,16 +219,20 @@ interface FoundItem {
 function RedactEditor(props: EditorProps) {
   const { tool, files, onRun } = props
   const file = files[0]
-  const [found, setFound] = useState<FoundItem[] | "error" | null>(null)
-  const [hide, setHide] = useState<Set<string> | null>(null)
+  // both belong to one file, so a replaced file never shows (or uses) the last file's findings
+  const [answer, setAnswer] = useState<{ file: File; found: FoundItem[] | "error" } | null>(null)
+  const [choice, setChoice] = useState<{ file: File; hide: Set<string> } | null>(null)
+  const found = answer?.file === file ? answer.found : null
+  const hide = choice?.file === file ? choice.hide : null
+  const setHide = (next: Set<string>) => setChoice({ file, hide: next })
 
   // look for private details as soon as the file is chosen, so the person can review them
   useEffect(() => {
     const controller = new AbortController()
     askServer<{ items: FoundItem[] }>("/redact/find", { file, kinds: KINDS.map((k) => k.id).join(",") }, controller.signal)
-      .then((answer) => setFound(answer.items))
-      .catch((error) => {
-        if (!(error instanceof DOMException)) setFound("error")
+      .then((reply) => setAnswer({ file, found: reply.items }))
+      .catch(() => {
+        if (!controller.signal.aborted) setAnswer({ file, found: "error" })
       })
     return () => controller.abort()
   }, [file])
@@ -315,7 +341,7 @@ function DetectEditor(props: EditorProps) {
           bytes: new TextEncoder().encode(report),
           fileName: outputName(file.name, "type", "txt"),
           type: "text/plain",
-          summary: found.type === "unknown" ? "This doesn't look like a document type Toolbox knows yet." : `This looks like a ${found.label.toLowerCase()}. Good next steps are below.`,
+          summary: found.type === "unknown" ? "This doesn't look like a document type Toolbox knows yet." : `This looks like ${documentPhrase(found.label)}. Good next steps are below.`,
           view: {
             kind: "facts",
             title: found.label,
@@ -404,7 +430,7 @@ function SpeechToTextEditor(props: EditorProps) {
       run: async (signal, onProgress) => {
         const reply = await callServer("/transcribe", { file, language, times: String(times) }, signal, onProgress)
         const { text, language: heard, seconds } = JSON.parse(new TextDecoder().decode(reply.bytes)) as { text: string; language: string; seconds: number }
-        const languageName = { ur: "Urdu", en: "English" }[heard] ?? heard
+        const languageName = { ur: "Urdu", en: "English" }[heard] ?? "speech"
         return {
           bytes: new TextEncoder().encode(text),
           fileName: outputName(file.name, "transcript", "txt"),

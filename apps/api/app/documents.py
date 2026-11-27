@@ -53,6 +53,10 @@ def _straighten(image: np.ndarray, corners: list[list[float]]) -> np.ndarray:
     tl, tr, br, bl = points
     out_w = int(max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl)))
     out_h = int(max(np.linalg.norm(bl - tl), np.linalg.norm(br - tr)))
+    # corners dragged together, onto one line, or crossed over would make an empty or twisted page
+    area = cv2.contourArea(points)
+    if min(out_w, out_h) < 40 or area < 0.02 * width * height or not cv2.isContourConvex(points):
+        raise ToolError("The corners are too close together or crossed over. Drag each one to a corner of the paper.")
     target = np.array([[0, 0], [out_w - 1, 0], [out_w - 1, out_h - 1], [0, out_h - 1]], dtype=np.float32)
     return cv2.warpPerspective(image, cv2.getPerspectiveTransform(points, target), (out_w, out_h))
 
@@ -74,13 +78,20 @@ def _clean(page: np.ndarray, look: str) -> np.ndarray:
     return cv2.adaptiveThreshold(flat, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 12)
 
 
+MAX_PHOTOS = 20
+
+
+def check_photo_count(count: int) -> None:
+    if count > MAX_PHOTOS:
+        raise ToolError(f"Scan up to {MAX_PHOTOS} photos at a time.")
+
+
 def scan(files: list[bytes], corners: list[list[list[float]] | None], look: str) -> bytes:
     if look not in ("colour", "grey", "bw"):
         raise ToolError("Choose colour, grey or black and white.")
     if not files:
         raise ToolError("Choose at least one photo.")
-    if len(files) > 20:
-        raise ToolError("Scan up to 20 photos at a time.")
+    check_photo_count(len(files))
     doc = pymupdf.open()
     for data, chosen in zip(files, corners):
         if is_pdf(data):
@@ -103,12 +114,18 @@ def parse_corners(raw: str | None, count: int) -> list[list[list[float]] | None]
         return [None] * count
     try:
         corners = json.loads(raw)
-        assert isinstance(corners, list) and len(corners) == count
-        for item in corners:
-            assert item is None or (len(item) == 4 and all(len(p) == 2 and all(0 <= v <= 1 for v in p) for p in item))
-        return corners
-    except (ValueError, AssertionError) as error:
+    except ValueError as error:
         raise ToolError("The corners couldn't be read. Try again.") from error
+
+    def is_number(v) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1
+
+    def is_quad(item) -> bool:
+        return isinstance(item, list) and len(item) == 4 and all(isinstance(p, list) and len(p) == 2 and all(is_number(v) for v in p) for p in item)
+
+    if not (isinstance(corners, list) and len(corners) == count and all(item is None or is_quad(item) for item in corners)):
+        raise ToolError("The corners couldn't be read. Try again.")
+    return corners
 
 
 # ---------- Auto-Redact ----------
@@ -173,8 +190,22 @@ def _image_lines(image: Image.Image):
 
 
 def _page_image(page: pymupdf.Page) -> Image.Image:
-    pixmap = page.get_pixmap(dpi=200)
+    pixmap = page.get_pixmap(dpi=PAGE_DPI)
     return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+
+
+PAGE_DPI = 200
+
+
+def _has_pictures(page: pymupdf.Page) -> bool:
+    """Pictures big enough to hold readable details (a pasted CNIC photo, a scan under a typed heading)"""
+    page_area = abs(page.rect)
+    return any(abs(pymupdf.Rect(info["bbox"]) & page.rect) > 0.02 * page_area for info in page.get_image_info())
+
+
+def _overlaps(box: tuple, others: list[Found]) -> bool:
+    rect = pymupdf.Rect(box)
+    return any(rect.intersects(pymupdf.Rect(other)) for item in others for other in item.boxes)
 
 
 def find_private(data: bytes, kinds: set[str]) -> list[Found]:
@@ -182,10 +213,18 @@ def find_private(data: bytes, kinds: set[str]) -> list[Found]:
         doc = open_pdf(data)
         found = []
         for number, page in enumerate(doc, start=1):
-            if page.get_text().strip():
-                found += _find_in_lines(list(_pdf_lines(page)), number, kinds)
-            else:
+            if not page.get_text().strip():
                 found += _find_in_lines(list(_image_lines(_page_image(page))), number, kinds)
+                continue
+            in_text = _find_in_lines(list(_pdf_lines(page)), number, kinds)
+            found += in_text
+            if _has_pictures(page):
+                # details inside the page's pictures, read with OCR; their boxes move from pixels to page points
+                scale = 72 / PAGE_DPI
+                for item in _find_in_lines(list(_image_lines(_page_image(page))), number, kinds):
+                    item.boxes = [tuple(v * scale for v in box) for box in item.boxes]
+                    if not any(_overlaps(box, in_text) for box in item.boxes):  # already found in the text
+                        found.append(item)
         return found
     return _find_in_lines(list(_image_lines(open_image(data))), 1, kinds)
 
@@ -205,8 +244,9 @@ def redact(data: bytes, kinds: set[str]) -> tuple[bytes, str, int]:
                 for item in mine:
                     for box in item.boxes:
                         page.add_redact_annot(pymupdf.Rect(box).irect, fill=(0, 0, 0))
-                # removes the text underneath, not just covers it, so it can't be copied back out
-                page.apply_redactions()
+                # removes the text underneath, not just covers it, so it can't be copied back out;
+                # picture pixels under a box are wiped too, for details found inside pictures
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS)
             else:
                 # a scanned page: black boxes drawn into the picture itself, then the page is rebuilt
                 image = _page_image(page)

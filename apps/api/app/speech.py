@@ -3,6 +3,7 @@
 import asyncio
 import io
 import re
+import threading
 import wave
 from dataclasses import dataclass
 from functools import lru_cache
@@ -14,6 +15,8 @@ from app.files import ToolError
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
 MAX_SECONDS = 15 * 60  # longer recordings would keep a small server busy for too long
+# Requests run in worker threads; without this lock, two first requests at once would each load a model (Whisper is about 1 GB)
+_loading = threading.Lock()
 
 # ---------- Reading and writing sound ----------
 
@@ -110,9 +113,14 @@ def remove_noise(data: bytes, strength: str) -> tuple[bytes, str]:
 LANGUAGES = {"auto": None, "urdu": "ur", "english": "en"}
 
 
-@lru_cache(maxsize=1)
 def whisper():
     """Whisper "small", loaded once and kept (int8 on the CPU needs about 1 GB)"""
+    with _loading:
+        return _whisper()
+
+
+@lru_cache(maxsize=1)
+def _whisper():
     from faster_whisper import WhisperModel
 
     folder = MODELS / "whisper-small"
@@ -136,7 +144,12 @@ def transcribe(data: bytes, language: str) -> tuple[list[Segment], str]:
     if language not in LANGUAGES:
         raise ToolError("Choose a language, or let Toolbox find it.")
     samples = decode(data, 16000)
-    segments, info = whisper().transcribe(samples, language=LANGUAGES[language], vad_filter=True, beam_size=5)
+    model = whisper()
+    segments, info = model.transcribe(samples, language=LANGUAGES[language], vad_filter=True, beam_size=5)
+    # Spoken Urdu sounds like Hindi (and Punjabi), and "auto" often picks Hindi and writes Devanagari;
+    # Toolbox is for Urdu, so read it again as Urdu (segments are only decoded when read)
+    if LANGUAGES[language] is None and info.language in ("hi", "pa"):
+        segments, info = model.transcribe(samples, language="ur", vad_filter=True, beam_size=5)
     result = [Segment(s.start, s.end, s.text.strip()) for s in segments if s.text.strip()]
     if not result:
         raise ToolError("No speech was heard in this recording.")
@@ -184,17 +197,27 @@ def srt(segments: list[Segment]) -> str:
 
 # ---------- Translate Subtitles (Argos models, run with CTranslate2) ----------
 
-CUE = re.compile(r"(\d{1,2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{3})[^\n]*\n(.*?)(?=\n\s*\n|\Z)", re.S)
+# VTT often leaves out the hours (00:05.120); SRT always has them (00:00:05,120)
+TIME = r"(?:\d{1,2}:)?\d{1,2}:\d{2}[,.]\d{3}"
+CUE = re.compile(rf"({TIME})\s*-->\s*({TIME})[^\n]*\n(.*?)(?=\n\s*\n|\Z)", re.S)
+
+
+def srt_time(time: str) -> str:
+    """VTT and loose SRT times (05.120, 0:00:05.120) to the strict SRT form, 00:00:05,120"""
+    clock_part, ms = re.split(r"[,.]", time)
+    parts = [int(n) for n in clock_part.split(":")]
+    h, m, s = [0] * (3 - len(parts)) + parts
+    return f"{h:02}:{m:02}:{s:02},{ms}"
 
 
 def read_subtitles(data: bytes) -> list[tuple[str, str, str]]:
-    """SRT or VTT to (start, end, text); times are kept exactly as they were"""
+    """SRT or VTT to (start, end, text); times are kept, written the strict SRT way"""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = data.decode("cp1252", errors="replace")
     text = text.replace("\r\n", "\n")
-    cues = [(a.replace(".", ","), b.replace(".", ","), " ".join(body.split("\n")).strip()) for a, b, body in CUE.findall(text)]
+    cues = [(srt_time(a), srt_time(b), " ".join(body.split("\n")).strip()) for a, b, body in CUE.findall(text)]
     if not cues:
         raise ToolError("No subtitles were found in this file. Use an SRT or VTT subtitle file.")
     return cues
@@ -209,8 +232,13 @@ def source_language(texts: list[str]) -> str:
     return "ur" if re.search(r"[ٹڈڑںےہکگی]", sample) else "ar"
 
 
-@lru_cache(maxsize=4)
 def _translator(pair: str):
+    with _loading:
+        return _load_translator(pair)
+
+
+@lru_cache(maxsize=4)
+def _load_translator(pair: str):
     import ctranslate2
     import sentencepiece
 

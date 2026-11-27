@@ -27,6 +27,8 @@ export interface Tool {
   input: InputMode
   kinds?: FileKind[]
   multiple?: boolean
+  /** Most files the tool takes at once (the server refuses more) */
+  maxFiles?: number
   actionLabel: string
   /** Label and placeholder for tools that take typed text instead of files */
   textLabel?: string
@@ -244,6 +246,7 @@ export const tools: Tool[] = [
     input: "files",
     kinds: ["image"],
     multiple: true,
+    maxFiles: 20,
     actionLabel: "Scan document",
     step: "Adjust the corners if the crop is not perfect.",
     keywords: ["scan", "camera", "photo to pdf", "crop", "cnic", "camscanner"],

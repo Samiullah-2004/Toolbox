@@ -105,6 +105,7 @@ async def scan_corners(file: UploadFile = File(...)):
 
 @app.post("/scan")
 async def scan(files: list[UploadFile] = File(...), corners: str | None = Form(None), look: Literal["colour", "grey", "bw"] = Form("bw")):
+    documents.check_photo_count(len(files))  # before reading 20+ photos into memory
     datas = [await read_upload(file) for file in files]
     result = await run_in_threadpool(documents.scan, datas, documents.parse_corners(corners, len(datas)), look)
     return Response(result, media_type=PDF, headers={"X-Pages": str(len(datas))})

@@ -72,7 +72,14 @@ export function useToolFiles(tool: Tool) {
     }
     if (!accepted.length) return
     setFinished(false)
-    setFiles((current) => (tool.multiple ? [...(replace ? [] : current), ...accepted] : [accepted[0]]))
+    if (!tool.multiple) return setFiles([accepted[0]])
+    const next = [...(replace ? [] : files), ...accepted]
+    if (tool.maxFiles && next.length > tool.maxFiles) {
+      toast.error(`${tool.name} takes up to ${tool.maxFiles} files at a time`, {
+        description: `The first ${tool.maxFiles} were kept.`,
+      })
+    }
+    setFiles(tool.maxFiles ? next.slice(0, tool.maxFiles) : next)
   }
 
   // Files handed over from another page (the home page's "Not sure which tool?", or another

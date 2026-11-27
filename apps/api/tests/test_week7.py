@@ -155,9 +155,23 @@ def test_scanner_uses_adjusted_corners_and_many_photos():
     assert 0.9 < doc[1].rect.height / doc[1].rect.width < 1.05
 
 
-def test_scanner_bad_corners():
-    response = client.post("/scan", files=[("files", ("a.png", paper_photo()))], data={"corners": "[[1,2]]"})
-    assert response.status_code == 422
+@pytest.mark.parametrize("corners", ["[[1,2]]", "[[1,2,3,4]]", '[[[0,0],[1,0],[1,1],["a",1]]]', "[[[0,0],[1,0],[1,1],[true,1]]]", "not json"])
+def test_scanner_bad_corners(corners):
+    response = client.post("/scan", files=[("files", ("a.png", paper_photo()))], data={"corners": corners})
+    assert response.status_code == 422 and "corners" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("corners", ["[[[0.5,0.5],[0.5,0.5],[0.5,0.5],[0.5,0.5]]]", "[[[0,0],[1,1],[1,0],[0,1]]]", "[[[0,0],[1,0],[1,0.01],[0,0.01]]]"])
+def test_scanner_corners_together_or_crossed(corners):
+    """Dragged into one spot, crossed over, or flattened onto a line: a clear message, not a crash"""
+    response = client.post("/scan", files=[("files", ("a.png", paper_photo()))], data={"corners": corners})
+    assert response.status_code == 422 and "Drag each one" in response.json()["detail"]
+
+
+def test_scanner_too_many_photos():
+    photo = png(Image.new("RGB", (40, 40), "white"))
+    response = client.post("/scan", files=[("files", (f"{i}.png", photo)) for i in range(21)])
+    assert response.status_code == 422 and "20" in response.json()["detail"]
 
 
 # ---------- Auto-Redact ----------
@@ -183,6 +197,26 @@ def test_redact_removes_text_for_good():
 def test_redact_photo():
     response = post("/redact", private_image(), "cnic.png", kinds="cnic")
     assert response.status_code == 200 and response.headers["content-type"] == "image/png"
+    from app.tools import ocr
+
+    text = ocr(response.content, "english").text
+    assert "35202" not in text and "0300" in text
+
+
+@needs_ocr
+def test_redact_finds_details_inside_a_picture_on_a_text_page():
+    """A typed heading over a pasted photo of a CNIC: the number in the photo is found and wiped too"""
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 60), "Applicant documents", fontsize=16)
+    page.insert_image(pymupdf.Rect(72, 90, 523, 225), stream=private_image())
+    pdf = doc.tobytes()
+    items = post("/redact/find", pdf, "documents.pdf").json()["items"]
+    assert {"cnic", "phone"} <= {item["kind"] for item in items}
+    response = post("/redact", pdf, "documents.pdf", kinds="cnic")
+    assert response.status_code == 200
+    out = pymupdf.open(stream=response.content, filetype="pdf")
+    assert "Applicant documents" in out[0].get_text()
     from app.tools import ocr
 
     text = ocr(response.content, "english").text
@@ -284,6 +318,14 @@ def test_translate_same_language():
     if not translation_ready():
         pytest.skip("translation models are not installed")
     assert post("/translate-subtitles", SUBTITLES.encode(), "class.srt", target="english").status_code == 422
+
+
+def test_reading_vtt_and_loose_srt_times():
+    from app.speech import read_subtitles
+
+    vtt = b"WEBVTT\n\n00:05.120 --> 00:07.900 align:start\nHello\nclass\n\n1:02:03.004 --> 1:02:04.000\nBye\n"
+    assert read_subtitles(vtt) == [("00:00:05,120", "00:00:07,900", "Hello class"), ("01:02:03,004", "01:02:04,000", "Bye")]
+    assert read_subtitles(b"1\r\n0:00:01,000 --> 0:00:03,000\r\nHi\r\n")[0][:2] == ("00:00:01,000", "00:00:03,000")
 
 
 def test_translate_not_subtitles():
