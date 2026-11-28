@@ -23,8 +23,24 @@ from fastapi.responses import JSONResponse, Response  # noqa: E402
 
 from app.files import MAX_BYTES, MAX_PAGES, ToolError, read_upload  # noqa: E402
 from app import documents, speech, store, tools  # noqa: E402
+from app.guard import SecurityHeaders, UploadLimit  # noqa: E402
 
 app = FastAPI(title="Toolbox server", version="0.8.0", docs_url="/docs")
+
+# Added before CORS so they sit inside it: their answers still carry CORS headers, so the website can
+# read the message ("That upload is too big") instead of seeing a blocked request.
+FORM_ROOM = 1024 * 1024  # the form's own text and settings, around the file
+
+
+def _upload_limit(path: str) -> tuple[int, str]:
+    mb = MAX_BYTES // (1024 * 1024)
+    if path == "/scan":
+        return documents.MAX_PHOTOS * MAX_BYTES + FORM_ROOM, f"Scan up to {documents.MAX_PHOTOS} photos at a time, each under {mb} MB."
+    return MAX_BYTES + FORM_ROOM, f"Files for server tools must be under {mb} MB. Try Compress PDF or Compress Image first."
+
+
+app.add_middleware(UploadLimit, limit_for=_upload_limit)
+app.add_middleware(SecurityHeaders)
 
 # The website may run on these addresses; more can be added with TOOLBOX_ORIGINS="https://a,https://b"
 origins = ["http://localhost:3000", "http://localhost:3100", "http://127.0.0.1:3000", "http://127.0.0.1:3100"]

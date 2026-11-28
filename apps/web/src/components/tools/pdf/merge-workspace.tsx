@@ -27,6 +27,7 @@ import {
   ActionButton,
   FileDropzone,
   fileKey,
+  JobFailure,
   ResultPanel,
   useToolFiles,
   useToolJob,
@@ -44,7 +45,7 @@ import type { Tool } from "@/lib/tools"
 /** Merge PDF: join several PDFs into one, in the order the user arranges them */
 export function MergeWorkspace({ tool }: { tool: Tool }) {
   const { files, setFiles, dragging, fileInput, chooseFiles, removeAt } = useToolFiles(tool)
-  const { state, run, cancel, reset } = useToolJob()
+  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
   const infoOf = usePdfInfo(files)
 
   const sensors = useSensors(
@@ -90,6 +91,9 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       <DropOverlay active={dragging && state.status === "idle"} title="Drop to add PDFs" description="They'll be added to the end of the list." />
 
+      {state.status === "idle" && state.failure && (
+        <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
           <WorkingPanel key="working" label={`Joining ${files.length} files`} progress={state.progress} onCancel={cancel} />
@@ -163,7 +167,11 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
               Clear
             </Button>
           )}
-          <ActionButton ready={ready} onClick={merge}>
+          <ActionButton
+            ready={ready}
+            onClick={merge}
+            hint={files.length < 2 ? "Add at least 2 PDFs to join them" : stillReading ? "Reading your files..." : hasProblem ? "Remove or replace the file with a problem" : undefined}
+          >
             {tool.actionLabel}
           </ActionButton>
         </WorkspaceFooter>

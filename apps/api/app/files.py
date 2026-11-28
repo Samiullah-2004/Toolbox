@@ -8,6 +8,13 @@ from PIL import Image, ImageOps
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 20
+# A small file can still describe a gigantic picture or page ("decompression bomb"); opening it would need
+# gigabytes of memory. 60 megapixels is more than any phone camera takes.
+MAX_PIXELS = 60_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+# Pages are drawn at up to 300 dpi for OCR and redaction; a page bigger than an A1 poster (about 4 million
+# square points) would become a picture of over 60 megapixels.
+MAX_PAGE_AREA = 4_500_000
 
 
 class ToolError(Exception):
@@ -45,13 +52,22 @@ def open_pdf(data: bytes) -> pymupdf.Document:
         raise ToolError("This PDF has no pages.")
     if doc.page_count > MAX_PAGES:
         raise ToolError(f"This PDF has {doc.page_count} pages. Server tools take up to {MAX_PAGES} pages; use Split PDF first.")
+    for number, page in enumerate(doc, start=1):
+        if page.rect.width * page.rect.height > MAX_PAGE_AREA:
+            raise ToolError(f"Page {number} of this PDF is bigger than an A1 poster, which is too big for server tools.")
     return doc
 
 
 def open_image(data: bytes) -> Image.Image:
     """Opens a photo the right way up (phones store some photos sideways)"""
     try:
-        image = Image.open(io.BytesIO(data))
+        image = Image.open(io.BytesIO(data))  # reads only the header, so the size is known before decoding
+    except Exception as error:
+        raise ToolError("This picture can't be read. Use a JPG, PNG or WebP image.") from error
+    width, height = image.size
+    if width * height > MAX_PIXELS:
+        raise ToolError(f"This picture is {width} x {height} pixels, too big for server tools. Make it smaller with Resize Image first.", 413)
+    try:
         image.load()
     except Exception as error:
         raise ToolError("This picture can't be read. Use a JPG, PNG or WebP image.") from error

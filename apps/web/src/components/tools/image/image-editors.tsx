@@ -241,7 +241,11 @@ function CompressEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorPro
     <Shell
       tool={tool}
       action={
-        <ActionButton ready={files.length > 0 && targetKB >= 5 && !alreadySmall} onClick={run}>
+        <ActionButton
+          ready={files.length > 0 && targetKB >= 5 && !alreadySmall}
+          onClick={run}
+          hint={targetKB < 5 ? "Choose at least 5 KB" : alreadySmall ? `Already under ${targetKB} KB` : undefined}
+        >
           {tool.actionLabel}
         </ActionButton>
       }

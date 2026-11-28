@@ -12,6 +12,7 @@ import {
   ActionButton,
   FileDropzone,
   fileKey,
+  JobFailure,
   ResultPanel,
   useToolFiles,
   useToolJob,
@@ -29,7 +30,7 @@ import type { Tool } from "@/lib/tools"
 /** Sign PDF: draw a signature and place it anywhere on any page */
 export function SignWorkspace({ tool }: { tool: Tool }) {
   const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
-  const { state, run, cancel, reset } = useToolJob()
+  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
   const infoOf = usePdfInfo(files)
   const file = files[0]
   const info = file ? infoOf(file) : null
@@ -43,6 +44,9 @@ export function SignWorkspace({ tool }: { tool: Tool }) {
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       <DropOverlay active={dragging && state.status === "idle"} title="Drop a PDF to sign" description="It replaces the current file." />
 
+      {state.status === "idle" && state.failure && (
+        <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
           <WorkingPanel key="working" label="Adding your signature" progress={state.progress} onCancel={cancel} />
@@ -82,7 +86,7 @@ export function SignWorkspace({ tool }: { tool: Tool }) {
                 </Button>
               </p>
             ) : (
-              <div className="h-96 animate-pulse rounded-2xl bg-muted" aria-busy="true" aria-label="Reading the PDF" />
+              <div className="h-96 animate-pulse rounded-2xl bg-muted" role="status" aria-busy="true" aria-label="Reading the PDF" />
             )}
           </m.div>
         )}

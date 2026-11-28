@@ -70,6 +70,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <noscript>
+          <p className="bg-warning/20 px-4 py-3 text-center text-sm">
+            Toolbox&apos;s tools need JavaScript, which is turned off in this browser. Turn it on in your browser&apos;s
+            settings to use them; you can still read every page.
+          </p>
+        </noscript>
         <MotionProvider>
           <SiteHeader />
           {children}

@@ -2,6 +2,7 @@
 // its answers into results or friendly errors. A job can be cancelled with an AbortSignal.
 
 import { PDF_ERROR, type PageRef } from "@/lib/pdf/pdf-wasm"
+import { FriendlyError } from "@/lib/errors"
 
 export type { PageRef }
 
@@ -15,7 +16,7 @@ export type EngineResponse =
   | { id: number; ok: false; code: number; doc: number; message?: string }
 
 /** An error the user can understand, plus which file it is about (if any) */
-export class PdfEngineError extends Error {
+export class PdfEngineError extends FriendlyError {
   constructor(
     message: string,
     readonly fileIndex: number = -1

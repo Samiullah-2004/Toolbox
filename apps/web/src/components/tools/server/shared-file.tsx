@@ -11,6 +11,7 @@ import { Download, LayoutGrid, Loader2, Timer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LiveMascot } from "@/components/brand/live-mascot"
 import { formatBytes, whenText } from "@/lib/format"
+import { fileKindLabel } from "@/lib/text"
 import { SERVER_URL } from "@/lib/server"
 
 interface Info {
@@ -22,12 +23,6 @@ interface Info {
 }
 
 type State = { status: "loading" } | { status: "ready"; info: Info } | { status: "gone"; message: string } | { status: "used"; info: Info }
-
-/** "notes.txt" -> "TXT file" (the server's file type, like text/plain, means little to people) */
-function kindOf(name: string) {
-  const extension = /\.([a-z0-9]{1,5})$/i.exec(name)?.[1]
-  return extension ? `${extension.toUpperCase()} file` : "File"
-}
 
 const OFFLINE = "The Toolbox server can't be reached right now. Check your internet, or try again in a minute."
 
@@ -81,7 +76,7 @@ export function SharedFile() {
       <p className="mt-6 text-sm font-semibold tracking-wide text-primary uppercase">Someone shared a file with you</p>
       <h1 className="mt-2 max-w-full text-3xl font-extrabold break-words sm:text-4xl">{info.name}</h1>
       <p className="mt-2 text-muted-foreground">
-        {formatBytes(info.size)} &middot; {kindOf(info.name)}
+        {formatBytes(info.size)} &middot; {fileKindLabel(info.name)}
       </p>
       <p className="mt-4 flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm">
         <Timer className="size-4 text-primary" aria-hidden="true" />

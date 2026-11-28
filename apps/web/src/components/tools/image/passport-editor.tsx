@@ -332,7 +332,7 @@ function PassportEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
         <Button variant="ghost" size="lg" onClick={chooseFiles}>
           Another photo
         </Button>
-        <ActionButton ready={!!info} onClick={run}>
+        <ActionButton ready={!!info} onClick={run} hint={info ? undefined : "Reading your photo..."}>
           {tool.actionLabel}
         </ActionButton>
       </WorkspaceFooter>

@@ -7,6 +7,7 @@
 // Input files are mounted, not copied: ffmpeg reads them straight from the user's disk,
 // so even a 500 MB video does not need 500 MB of memory first.
 
+import { FriendlyError } from "@/lib/errors"
 /** Messages between this file and workers/ffmpeg.worker.ts */
 export interface WorkerRequest {
   id: number
@@ -25,7 +26,7 @@ export interface MediaOutput {
 }
 
 /** An error whose message is safe to show to the user as it is */
-export class MediaError extends Error {
+export class MediaError extends FriendlyError {
   constructor(message: string) {
     super(message)
     this.name = "MediaError"

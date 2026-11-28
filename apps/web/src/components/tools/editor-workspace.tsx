@@ -5,6 +5,7 @@ import { AnimatePresence, m } from "motion/react"
 import {
   fileKey,
   FileDropzone,
+  JobFailure,
   ResultPanel,
   useToolFiles,
   useToolJob,
@@ -54,7 +55,7 @@ export function EditorWorkspace<Plan>({
   const { setText } = useToolSession()
   // bumped by Start over, so a tool without a file (QR code, recorder) also starts with a fresh form
   const [round, setRound] = useState(0)
-  const { state, run, cancel, reset } = useToolJob()
+  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
   const [working, setWorking] = useState("Working on your file")
   const editorBox = useRef<HTMLDivElement>(null)
   const takesFiles = tool.input === "files"
@@ -120,6 +121,9 @@ export function EditorWorkspace<Plan>({
       {/* Kept in place, only hidden, while a job runs. If the person cancels, every choice they made is still there. */}
       {hasInput && (
         <div ref={editorBox} hidden={!showEditor}>
+          {state.status === "idle" && state.failure && (
+            <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+          )}
           {/* keyed by file, so choosing a different file starts with fresh settings */}
           <m.div
             key={tool.multiple || !file ? `editor-${round}` : fileKey(file)}

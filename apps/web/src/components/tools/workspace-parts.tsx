@@ -3,10 +3,10 @@
 // Building blocks shared by every tool workspace: getting files in, showing progress,
 // and handing the result back to the user.
 
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { m } from "motion/react"
-import { ArrowRight, Check, CloudUpload, Copy, Download, FolderOpen, Lock, RotateCcw, Workflow, X } from "lucide-react"
+import { ArrowRight, Check, CloudUpload, Copy, Download, FolderOpen, Lock, RotateCcw, TriangleAlert, Workflow, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -20,6 +20,7 @@ import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { useWindowFileDrop } from "@/hooks/use-window-file-drop"
 import { categoryStyles } from "@/lib/category-styles"
 import { downloadBytes } from "@/lib/download"
+import { friendlyError } from "@/lib/errors"
 import { handOffFiles, receiveHandoffs } from "@/lib/file-handoff"
 import { formatBytes } from "@/lib/format"
 import { leaveChain, useChainStep } from "@/lib/jugaad-store"
@@ -54,8 +55,9 @@ export function useToolFiles(tool: Tool) {
 
   const addFiles = (incoming: File[], { replace = false } = {}) => {
     const wrongType = incoming.filter((f) => !acceptsFile(tool, f))
+    const empty = incoming.filter((f) => acceptsFile(tool, f) && f.size === 0)
     const tooBig = incoming.filter((f) => acceptsFile(tool, f) && f.size > maxMB * 1024 * 1024)
-    const accepted = incoming.filter((f) => !wrongType.includes(f) && !tooBig.includes(f))
+    const accepted = incoming.filter((f) => !wrongType.includes(f) && !empty.includes(f) && !tooBig.includes(f))
 
     if (wrongType.length) {
       toast.error(
@@ -64,6 +66,11 @@ export function useToolFiles(tool: Tool) {
           : `${wrongType.length} files can't be used here`,
         { description: `${tool.name} accepts: ${acceptLabel(tool)}.` }
       )
+    }
+    if (empty.length) {
+      toast.error(empty.length === 1 ? `"${empty[0].name}" is empty` : `${empty.length} files are empty`, {
+        description: "There is nothing inside to work with. Check that the file saved or downloaded properly, then choose it again.",
+      })
     }
     if (tooBig.length) {
       toast.error(tooBig.length === 1 ? `"${tooBig[0].name}" is too large` : `${tooBig.length} files are too large`, {
@@ -195,9 +202,11 @@ export function WorkspaceFooter({ tool, children }: { tool: Tool; children: Reac
         )}
         {tool.runsOn === "browser"
           ? "Runs in your browser. Your files never leave this device."
-          : tool.live
-            ? "Uploaded securely and deleted after 1 hour."
-            : "Preview: nothing is uploaded yet. The finished tool deletes files after 1 hour."}
+          : tool.slug === "share-link"
+            ? "Uploaded securely and deleted when the link stops working."
+            : tool.live
+              ? "Uploaded securely and deleted after 1 hour."
+              : "Preview: nothing is uploaded yet. The finished tool deletes files after 1 hour."}
       </p>
       <div className="flex gap-2">{children}</div>
     </div>
@@ -209,24 +218,36 @@ export function ActionButton({
   ready,
   onClick,
   children,
+  hint,
 }: {
   ready: boolean
   onClick: () => void
   children: React.ReactNode
+  /** Why the button can't be pressed yet ("Choose at least one kind of detail"), shown while it is disabled */
+  hint?: string
 }) {
+  const hintId = useId()
+  const showHint = !ready && !!hint
   return (
-    <m.div
-      key={ready ? "ready" : "idle"}
-      initial={ready ? { scale: 0.9 } : false}
-      animate={{ scale: 1 }}
-      transition={{ type: "spring", stiffness: 500, damping: 14 }}
-      className="flex flex-1 sm:flex-none"
-    >
-      <Button size="lg" onClick={onClick} disabled={!ready} className="group w-full">
-        {children}
-        <ArrowRight className="transition-transform group-hover:translate-x-1" />
-      </Button>
-    </m.div>
+    <div className="flex flex-1 flex-col gap-1 sm:flex-none">
+      <m.div
+        key={ready ? "ready" : "idle"}
+        initial={ready ? { scale: 0.9 } : false}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 500, damping: 14 }}
+        className="flex"
+      >
+        <Button size="lg" onClick={onClick} disabled={!ready} aria-describedby={showHint ? hintId : undefined} className="group w-full">
+          {children}
+          <ArrowRight className="transition-transform group-hover:translate-x-1" />
+        </Button>
+      </m.div>
+      {showHint && (
+        <p id={hintId} className="max-w-64 text-center text-xs text-muted-foreground sm:text-right">
+          {hint}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -254,7 +275,8 @@ export type ResultView =
   | { kind: "link"; url: string; note: string }
 
 type JobState =
-  | { status: "idle" }
+  /** failure: what went wrong last time, in plain words, until the person tries again or dismisses it */
+  | { status: "idle"; failure?: string }
   | { status: "working"; progress: number | null }
   | { status: "done"; result: ToolResult }
 
@@ -288,9 +310,21 @@ export function useToolJob() {
     else pending.current = next
   }
 
-  const run = async (
-    work: (signal: AbortSignal, onProgress: (fraction: number) => void) => Promise<ToolResult>
-  ) => {
+  // closing or reloading the tab in the middle of a job would throw the work away: the browser asks first
+  // (moving to another page of the site is fine, the job carries on there)
+  const busy = state.status === "working"
+  useEffect(() => {
+    if (!busy) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [busy])
+
+  type Work = (signal: AbortSignal, onProgress: (fraction: number) => void) => Promise<ToolResult>
+  const lastWork = useRef<Work | null>(null)
+
+  const run = async (work: Work) => {
+    lastWork.current = work
     controller.current = new AbortController()
     update({ status: "working", progress: null })
     try {
@@ -298,26 +332,60 @@ export function useToolJob() {
       update({ status: "done", result })
       setFinished(true)
     } catch (error) {
-      update({ status: "idle" })
       if (error instanceof DOMException && error.name === "AbortError") {
+        update({ status: "idle" })
         toast("Stopped", { description: "Nothing was changed. Your files are still here." })
         return
       }
-      toast.error("Oops, the toolbox got stuck", {
-        description: error instanceof Error ? error.message : "Please try again.",
-      })
+      // the details stay in the console for whoever is fixing it; the person gets plain words
+      console.error(error)
+      update({ status: "idle", failure: friendlyError(error) })
     }
   }
 
   return {
     state,
     run,
+    /** The last job again, with the same settings (after a dropped connection, for example) */
+    retry: () => lastWork.current && run(lastWork.current),
+    dismissFailure: () => setState({ status: "idle" }),
     cancel: () => controller.current?.abort(),
     reset: () => {
       setState({ status: "idle" })
       setFinished(false)
     },
   }
+}
+
+/**
+ * What went wrong, shown where the person is working (not a toast that disappears), with a way to
+ * try again. Read out by screen readers as soon as it appears.
+ */
+export function JobFailure({ message, onRetry, onDismiss }: { message: string; onRetry: () => void; onDismiss: () => void }) {
+  const bringIntoView = useBringIntoView<HTMLDivElement>()
+  return (
+    <m.div
+      ref={bringIntoView}
+      {...swapPreset}
+      role="alert"
+      className="mx-4 mt-4 flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 sm:mx-6 sm:flex-row sm:items-start"
+    >
+      <TriangleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">That didn&apos;t work</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{message}</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Button size="sm" onClick={onRetry}>
+          <RotateCcw />
+          Try again
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDismiss} aria-label="Close this message">
+          <X />
+        </Button>
+      </div>
+    </m.div>
+  )
 }
 
 /** Shown while a job runs: Mistri at work, progress, and a way to stop */
@@ -337,7 +405,14 @@ export function WorkingPanel({ label, progress, onCancel }: { label: string; pro
         <p className="font-heading text-xl font-semibold">Mistri is working on it...</p>
         <p className="mt-1 text-sm text-muted-foreground">{label}</p>
       </div>
-      <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress === null ? undefined : Math.round(progress * 100)}
+        className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+      >
         {progress === null ? (
           // no exact progress: a bar that sweeps back and forth
           <m.div
@@ -349,6 +424,12 @@ export function WorkingPanel({ label, progress, onCancel }: { label: string; pro
           <m.div className="h-full rounded-full bg-primary" animate={{ width: `${Math.round(progress * 100)}%` }} />
         )}
       </div>
+      {progress !== null && progress < 1 && (
+        // a number as well as the bar: on a slow connection people can see it is still moving
+        <p className="-mt-2 text-xs text-muted-foreground tabular-nums" aria-hidden="true">
+          {Math.round(progress * 100)}%
+        </p>
+      )}
       <Button variant="ghost" onClick={onCancel}>
         <X />
         Cancel
@@ -366,7 +447,12 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
       variant="outline"
       size="sm"
       onClick={async () => {
-        await navigator.clipboard.writeText(text)
+        try {
+          await navigator.clipboard.writeText(text)
+        } catch {
+          toast.error("Couldn't copy", { description: "Your browser didn't allow copying. Select the text and copy it yourself." })
+          return
+        }
         setCopied(true)
         setTimeout(() => setCopied(false), 1600)
       }}
@@ -520,6 +606,15 @@ export function ResultPanel({
     router.push(`/tools/${slug}`)
   }
 
+  // feedback that the download happened, and a check before throwing away a result that wasn't saved
+  const [downloaded, setDownloaded] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const download = () => {
+    downloadBytes(result.bytes, result.fileName, type)
+    setDownloaded(true)
+    setConfirming(false)
+  }
+
   return (
     <m.div ref={bringIntoView} key="done" {...swapPreset} className="flex flex-col items-center px-4 py-8 text-center sm:px-6">
       <m.div
@@ -582,21 +677,52 @@ export function ResultPanel({
         </p>
       )}
 
-      <div className="mt-5 flex w-full max-w-md flex-col gap-2 sm:flex-row">
-        <Button
-          size="lg"
-          variant={chainNext ? "outline" : "default"}
-          className="group flex-1"
-          onClick={() => downloadBytes(result.bytes, result.fileName, type)}
+      {confirming ? (
+        <div
+          role="alertdialog"
+          aria-labelledby="start-over-question"
+          aria-describedby="start-over-detail"
+          className="mt-5 w-full max-w-md rounded-2xl border border-warning/40 bg-warning/10 p-3 text-left"
         >
-          <Download className="transition-transform group-hover:translate-y-0.5" />
-          Download
-        </Button>
-        <Button size="lg" variant="outline" onClick={onStartOver}>
-          <RotateCcw />
-          Start over
-        </Button>
-      </div>
+          <p id="start-over-question" className="text-sm font-semibold">
+            Start over without downloading?
+          </p>
+          <p id="start-over-detail" className="text-xs text-muted-foreground">
+            Your result isn&apos;t saved anywhere else, so it will be lost.
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Button className="flex-1" onClick={download} autoFocus>
+              <Download />
+              Download first
+            </Button>
+            <Button variant="outline" onClick={onStartOver}>
+              Yes, start over
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-5 flex w-full max-w-md flex-col gap-2 sm:flex-row">
+          <Button size="lg" variant={chainNext ? "outline" : "default"} className="group flex-1" onClick={download}>
+            {downloaded ? <Check /> : <Download className="transition-transform group-hover:translate-y-0.5" />}
+            {downloaded ? "Download again" : "Download"}
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            // a share link lives on the server, so starting over loses nothing
+            onClick={() => (downloaded || result.view?.kind === "link" ? onStartOver() : setConfirming(true))}
+          >
+            <RotateCcw />
+            Start over
+          </Button>
+        </div>
+      )}
+      <p role="status" className="mt-2 min-h-4 text-xs text-muted-foreground">
+        {downloaded && `Saved as "${result.fileName}". Look in your Downloads folder.`}
+      </p>
 
       {others.length > 0 && (
         <div className="mt-8 w-full max-w-md border-t pt-5">

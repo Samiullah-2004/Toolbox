@@ -13,7 +13,7 @@ export default function SharedFilePage() {
   return (
     <main id="main" className="flex flex-1 items-center">
       <div className="container-page flex flex-col items-center py-16 text-center sm:py-24">
-        <Suspense fallback={<div className="h-72 w-full max-w-md animate-pulse rounded-3xl border bg-card" aria-busy="true" aria-label="Loading" />}>
+        <Suspense fallback={<div className="h-72 w-full max-w-md animate-pulse rounded-3xl border bg-card" role="status" aria-busy="true" aria-label="Loading" />}>
           <SharedFile />
         </Suspense>
       </div>

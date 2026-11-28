@@ -341,7 +341,7 @@ function FramesEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
     <Shell
       tool={tool}
       action={
-        <ActionButton ready={duration !== null && !tooMany} onClick={run}>
+        <ActionButton ready={duration !== null && !tooMany} onClick={run} hint={duration === null ? "Reading the video..." : tooMany ? "Choose fewer pictures" : undefined}>
           {mode === "moment" ? "Save this picture" : tool.actionLabel}
         </ActionButton>
       }

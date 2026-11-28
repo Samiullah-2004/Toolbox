@@ -138,7 +138,7 @@ async function CategoryContent({ params }: { params: PageProps<"/category/[id]">
 function CategorySkeleton() {
   const block = "animate-pulse rounded-lg bg-muted"
   return (
-    <div aria-busy="true" aria-label="Loading tools">
+    <div role="status" aria-busy="true" aria-label="Loading tools">
       <section className="border-b">
         <div className="container-page py-6 sm:py-10">
           <div className={cn(block, "h-4 w-56")} />

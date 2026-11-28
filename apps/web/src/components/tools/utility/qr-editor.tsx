@@ -247,7 +247,7 @@ function QrEditor({ tool, onRun }: EditorProps) {
         </div>
       </div>
       <WorkspaceFooter tool={tool}>
-        <ActionButton ready={ready} onClick={run}>
+        <ActionButton ready={ready} onClick={run} hint={!content ? "Type a link or some text first" : shown?.error ? "Make the text shorter" : undefined}>
           {format === "svg" ? "Make SVG" : tool.actionLabel}
         </ActionButton>
       </WorkspaceFooter>

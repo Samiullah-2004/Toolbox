@@ -415,3 +415,13 @@ html body[data-scroll-locked] {
     animation: none;
   }
 }
+
+/*
+ * A clear keyboard focus mark on everything that can be focused (WCAG 2.4.7 focus visible, and 1.4.11:
+ * at least 3:1 against the page). The soft glow some controls add stays as well; this solid line is
+ * what makes it easy to see on both themes. Only for the keyboard: mouse clicks don't show it.
+ */
+:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px;
+}

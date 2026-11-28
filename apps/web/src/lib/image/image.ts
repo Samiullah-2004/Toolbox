@@ -1,6 +1,7 @@
 // Image tools in the browser: resize and re-encode pictures in a Web Worker.
 // Re-encoding also drops the photo's hidden details (camera, date, GPS location).
 
+import { FriendlyError } from "@/lib/errors"
 export type ImageType = "image/jpeg" | "image/png" | "image/webp"
 
 export interface ImageRequest {
@@ -39,7 +40,7 @@ export interface ImageResult {
 }
 
 /** An error whose message is safe to show to the user as it is */
-export class ImageError extends Error {
+export class ImageError extends FriendlyError {
   constructor(message: string) {
     super(message)
     this.name = "ImageError"

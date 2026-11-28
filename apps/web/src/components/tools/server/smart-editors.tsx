@@ -16,26 +16,11 @@ import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { outputName } from "@/lib/download"
 import { formatBytes } from "@/lib/format"
 import { askServer, callServer, ServerError } from "@/lib/server"
+import { documentPhrase, readSrt } from "@/lib/text"
 import type { Tool } from "@/lib/tools"
 
 type Point = [number, number]
 const SRT = "application/x-subrip"
-
-/** "1\n00:00:01,000 --> 00:00:03,000\nHello" into cues for the result preview */
-function readSrt(text: string) {
-  return [...text.matchAll(/(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})\n([\s\S]*?)(?=\n\n|\n*$)/g)].map((m) => ({
-    start: m[1].slice(0, 8),
-    end: m[2].slice(0, 8),
-    text: m[3].trim(),
-  }))
-}
-
-/** "Invoice" -> "an invoice", "CNIC" -> "a CNIC" (short forms keep their capitals) */
-function documentPhrase(label: string) {
-  const acronym = /^[A-Z]{2}/.test(label)
-  const word = acronym ? label : label[0].toLowerCase() + label.slice(1)
-  return `${!acronym && /^[aeiou]/.test(word) ? "an" : "a"} ${word}`
-}
 
 /* ---------- Document Scanner ---------- */
 
@@ -151,7 +136,13 @@ function ScannerEditor(props: EditorProps) {
     })
 
   return (
-    <Shell tool={tool} action={<ActionButton ready={ready} onClick={run}>{tool.actionLabel}</ActionButton>}>
+    <Shell tool={tool} action={<ActionButton
+          ready={ready}
+          onClick={run}
+          hint={files.some((file) => corners.get(file) === "error") ? "Remove the photo that couldn't be read" : "Finding the paper in your photos..."}
+        >
+          {tool.actionLabel}
+        </ActionButton>}>
       <ServerStatus />
       <Files {...props} />
       <ul className="grid gap-4 sm:grid-cols-2">
@@ -265,7 +256,13 @@ function RedactEditor(props: EditorProps) {
     })
 
   return (
-    <Shell tool={tool} action={<ActionButton ready={chosen.size > 0 && Array.isArray(found)} onClick={run}>{tool.actionLabel}</ActionButton>}>
+    <Shell tool={tool} action={<ActionButton
+          ready={chosen.size > 0 && Array.isArray(found)}
+          onClick={run}
+          hint={found === null ? "Looking for private details..." : found === "error" ? "Choose another file" : items.length === 0 ? "Nothing private was found to hide" : "Choose at least one kind of detail to hide"}
+        >
+          {tool.actionLabel}
+        </ActionButton>}>
       <ServerStatus />
       <Files {...props} />
       {found === null ? (
@@ -581,7 +578,7 @@ function TextToSpeechEditor({ tool, onRun }: EditorProps) {
     <Shell
       tool={tool}
       action={
-        <ActionButton ready={text.trim().length > 0} onClick={run}>
+        <ActionButton ready={text.trim().length > 0} onClick={run} hint="Type or paste some text first">
           {tool.actionLabel}
         </ActionButton>
       }

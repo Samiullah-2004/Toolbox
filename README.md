@@ -42,7 +42,7 @@ apps/
   api/          Python server (FastAPI) for the heavier tools; see apps/api/README.md
 packages/
   pdf-wasm/     Rust PDF engine, compiled to WebAssembly
-docs/           HCI interaction plan, DEPLOY.md (putting it online)
+docs/           HCI report, interaction plan, DEPLOY.md (putting it online)
 ```
 
 The server tools need the Python server running too: see [apps/api/README.md](apps/api/README.md).
@@ -79,6 +79,13 @@ with a scrambled code that changes daily, so no addresses are stored. Shared fil
 and counts to Upstash Redis when their keys are set; without them the server uses a local folder and
 memory, so everything also works offline on one computer.
 
+## HCI design and evaluation
+
+[docs/hci-report.md](docs/hci-report.md) applies the HCI course to Toolbox: users and requirements,
+personas, user stories, design principles, a heuristic evaluation (Nielsen's 10), a cognitive
+walkthrough, an accessibility review, how every error is explained, security, and a usability test
+plan. [docs/hci-interaction-plan.md](docs/hci-interaction-plan.md) covers feedback and motion.
+
 ## Jugaad Mode
 
 Ready-made chains of tools, like *iPhone selfie → background removed → passport photo*. Press
@@ -107,4 +114,12 @@ run the website. To change the Rust code, install [Rust](https://rustup.rs) with
 ```bash
 cd packages/pdf-wasm && cargo test      # Rust tests
 cd apps/web && npm run build:wasm       # rebuild and copy the .wasm into the website
+```
+
+## Tests
+
+```bash
+cd apps/web && npm test                      # website logic (Vitest)
+cd apps/api && .venv/Scripts/python -m pytest  # server tools, limits and security
+cd packages/pdf-wasm && cargo test           # the Rust PDF engine
 ```

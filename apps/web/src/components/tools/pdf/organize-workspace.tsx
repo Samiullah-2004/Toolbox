@@ -22,6 +22,7 @@ import {
   ActionButton,
   FileDropzone,
   fileKey,
+  JobFailure,
   ResultPanel,
   useToolFiles,
   useToolJob,
@@ -48,7 +49,7 @@ interface PageItem {
 /** Reorder & Rotate: drag pages into a new order, turn pages, drop the ones you don't need */
 export function OrganizeWorkspace({ tool }: { tool: Tool }) {
   const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
-  const { state, run, cancel, reset } = useToolJob()
+  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
   const infoOf = usePdfInfo(files)
   const file = files[0]
   const info = file ? infoOf(file) : null
@@ -62,6 +63,9 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       <DropOverlay active={dragging && state.status === "idle"} title="Drop a PDF to organise" description="It replaces the current file." />
 
+      {state.status === "idle" && state.failure && (
+        <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
           <WorkingPanel key="working" label="Putting your pages in order" progress={state.progress} onCancel={cancel} />
@@ -123,7 +127,7 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
                 </Button>
               </p>
             ) : (
-              <div className="h-72 animate-pulse rounded-2xl bg-muted" aria-busy="true" aria-label="Reading the PDF" />
+              <div className="h-72 animate-pulse rounded-2xl bg-muted" role="status" aria-busy="true" aria-label="Reading the PDF" />
             )}
           </m.div>
         )}
@@ -234,7 +238,11 @@ function PageBoard({
       </div>
 
       <WorkspaceFooter tool={tool}>
-        <ActionButton ready={items.length > 0 && changed} onClick={() => onSave(items)}>
+        <ActionButton
+          ready={items.length > 0 && changed}
+          onClick={() => onSave(items)}
+          hint={items.length === 0 ? "Keep at least one page" : !changed ? "Move, turn or remove a page first" : undefined}
+        >
           {tool.actionLabel}
         </ActionButton>
       </WorkspaceFooter>

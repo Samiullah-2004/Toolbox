@@ -10,6 +10,7 @@ import {
   ActionButton,
   FileDropzone,
   fileKey,
+  JobFailure,
   ResultPanel,
   useToolFiles,
   useToolJob,
@@ -30,7 +31,7 @@ type Mode = "one" | "each"
 /** Split PDF: take out the chosen pages, as one new PDF or one PDF per page */
 export function SplitWorkspace({ tool }: { tool: Tool }) {
   const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
-  const { state, run, cancel, reset } = useToolJob()
+  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
   const infoOf = usePdfInfo(files)
   const file = files[0]
 
@@ -43,6 +44,9 @@ export function SplitWorkspace({ tool }: { tool: Tool }) {
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       <DropOverlay active={dragging && state.status === "idle"} title="Drop a PDF to split" description="It replaces the current file." />
 
+      {state.status === "idle" && state.failure && (
+        <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
           <WorkingPanel key="working" label="Taking out your pages" progress={state.progress} onCancel={cancel} />
@@ -277,7 +281,11 @@ function PagePicker({
       </div>
 
       <WorkspaceFooter tool={tool}>
-        <ActionButton ready={ready} onClick={() => onSplit(selection, mode)}>
+        <ActionButton
+          ready={ready}
+          onClick={() => onSplit(selection, mode)}
+          hint={pages === null ? "Reading the PDF..." : problem ? undefined : !typedIsValid ? "Fix the page numbers you typed" : selection.length === 0 ? "Choose at least one page" : undefined}
+        >
           {tool.actionLabel}
         </ActionButton>
       </WorkspaceFooter>

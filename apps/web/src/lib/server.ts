@@ -2,11 +2,12 @@
 // Files are sent over HTTPS, used for that one job, and never stored.
 
 import { useSyncExternalStore } from "react"
+import { FriendlyError } from "@/lib/errors"
 
 export const SERVER_URL = process.env.NEXT_PUBLIC_TOOLBOX_API ?? "http://localhost:8000"
 
 /** An error whose message is safe to show to the user as it is */
-export class ServerError extends Error {
+export class ServerError extends FriendlyError {
   constructor(message: string) {
     super(message)
     this.name = "ServerError"
@@ -31,7 +32,8 @@ export function callServer(
   signal: AbortSignal,
   onProgress: (fraction: number) => void
 ): Promise<ServerReply> {
-  signal.throwIfAborted()
+  // cancelled before it started: a rejected promise like any other cancel, never a thrown error
+  if (signal.aborted) return Promise.reject(new DOMException("Cancelled", "AbortError"))
   const form = new FormData()
   // a list (several photos) is sent as the same field repeated
   for (const [name, value] of Object.entries(fields)) for (const item of Array.isArray(value) ? value : [value]) form.append(name, item)

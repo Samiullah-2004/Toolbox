@@ -61,7 +61,7 @@ function CompressPdfEditor(props: EditorProps) {
     })
 
   return (
-    <Shell tool={tool} action={<ActionButton ready={!alreadySmall} onClick={run}>{tool.actionLabel}</ActionButton>}>
+    <Shell tool={tool} action={<ActionButton ready={!alreadySmall} onClick={run} hint="Choose a size smaller than the PDF">{tool.actionLabel}</ActionButton>}>
       <ServerStatus />
       <Files {...props} />
       <ChoiceCards

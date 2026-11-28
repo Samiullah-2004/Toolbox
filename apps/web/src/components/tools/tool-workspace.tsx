@@ -4,7 +4,7 @@ import dynamic from "next/dynamic"
 import { getTool, type Tool } from "@/lib/tools"
 
 function WorkspaceLoading() {
-  return <div className="h-96 animate-pulse rounded-3xl border bg-card" aria-busy="true" aria-label="Loading tool" />
+  return <div className="h-96 animate-pulse rounded-3xl border bg-card" role="status" aria-busy="true" aria-label="Loading tool" />
 }
 
 // Every tool has its own workspace, loaded only on its own page.
