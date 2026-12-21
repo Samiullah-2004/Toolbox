@@ -275,8 +275,11 @@ export type ResultView =
   | { kind: "link"; url: string; note: string }
 
 type JobState =
-  /** failure: what went wrong last time, in plain words, until the person tries again or dismisses it */
-  | { status: "idle"; failure?: string }
+  /**
+   * failure: what went wrong last time, in plain words, with the files and text it was run on. It shows only
+   * while those are unchanged, so "Try again" never repeats a job for files that are no longer on screen.
+   */
+  | { status: "idle"; failure?: { message: string; files: File[]; text: string } }
   | { status: "working"; progress: number | null }
   | { status: "done"; result: ToolResult }
 
@@ -285,7 +288,7 @@ type JobState =
  * The work function receives an AbortSignal and a progress callback.
  */
 export function useToolJob() {
-  const { setFinished } = useToolSession()
+  const { setFinished, files, text } = useToolSession()
   const [state, setState] = useState<JobState>({ status: "idle" })
   const controller = useRef<AbortController | null>(null)
 
@@ -339,16 +342,39 @@ export function useToolJob() {
       }
       // the details stay in the console for whoever is fixing it; the person gets plain words
       console.error(error)
-      update({ status: "idle", failure: friendlyError(error) })
+      update({ status: "idle", failure: { message: friendlyError(error), files, text } })
     }
+  }
+
+  const failed = state.status === "idle" ? state.failure : undefined
+  const failure = failed && failed.files === files && failed.text === text ? failed.message : null
+  const dismissFailure = () => setState({ status: "idle" })
+  // changing a setting after a failure means the old job is no longer what is on screen: the message goes,
+  // and the main button runs the new settings (clicks and typing inside the message itself don't count)
+  const dismissIfEdited = (event: React.SyntheticEvent) => {
+    const target = event.target as Element
+    if (failure && !target.closest?.("[data-job-failure]")) dismissFailure()
   }
 
   return {
     state,
     run,
+    /** What went wrong with the last job, or null */
+    failure,
     /** The last job again, with the same settings (after a dropped connection, for example) */
     retry: () => lastWork.current && run(lastWork.current),
-    dismissFailure: () => setState({ status: "idle" }),
+    dismissFailure,
+    /** Put on the area with the files and settings, so editing them clears an old failure */
+    dismissOnEdit: {
+      onChangeCapture: dismissIfEdited,
+      onInputCapture: dismissIfEdited,
+      onPointerUpCapture: (event: React.PointerEvent) => {
+        if ((event.target as Element).closest?.("button, input, select, textarea, label, [role=slider]")) dismissIfEdited(event)
+      },
+      onKeyDownCapture: (event: React.KeyboardEvent) => {
+        if (!["Tab", "Shift", "Escape", "Control", "Alt", "Meta"].includes(event.key)) dismissIfEdited(event)
+      },
+    },
     cancel: () => controller.current?.abort(),
     reset: () => {
       setState({ status: "idle" })
@@ -368,6 +394,7 @@ export function JobFailure({ message, onRetry, onDismiss }: { message: string; o
       ref={bringIntoView}
       {...swapPreset}
       role="alert"
+      data-job-failure
       className="mx-4 mt-4 flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 sm:mx-6 sm:flex-row sm:items-start"
     >
       <TriangleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />

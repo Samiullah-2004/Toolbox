@@ -49,7 +49,7 @@ interface PageItem {
 /** Reorder & Rotate: drag pages into a new order, turn pages, drop the ones you don't need */
 export function OrganizeWorkspace({ tool }: { tool: Tool }) {
   const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
-  const { state, run, retry, dismissFailure, cancel, reset } = useToolJob()
+  const { state, run, failure, retry, dismissFailure, dismissOnEdit, cancel, reset } = useToolJob()
   const infoOf = usePdfInfo(files)
   const file = files[0]
   const info = file ? infoOf(file) : null
@@ -60,11 +60,11 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
   }
 
   return (
-    <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       <DropOverlay active={dragging && state.status === "idle"} title="Drop a PDF to organise" description="It replaces the current file." />
 
-      {state.status === "idle" && state.failure && (
-        <JobFailure message={state.failure} onRetry={retry} onDismiss={dismissFailure} />
+      {state.status === "idle" && failure && (
+        <JobFailure message={failure} onRetry={retry} onDismiss={dismissFailure} />
       )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (

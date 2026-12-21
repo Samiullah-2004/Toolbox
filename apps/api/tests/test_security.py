@@ -99,7 +99,40 @@ def test_a_gigantic_pdf_page_is_refused():
     doc = pymupdf.open()
     doc.new_page(width=3000, height=3000)  # about 1 x 1 metre
     response = client.post("/ocr", files={"file": ("poster.pdf", doc.tobytes())}, data={"language": "english"})
-    assert response.status_code == 422 and "A1 poster" in response.json()["detail"]
+    assert response.status_code == 422 and "up to A2" in response.json()["detail"]
+
+
+def test_the_page_limit_keeps_rendering_under_the_picture_limit():
+    """A page just under the limit, drawn at the highest resolution used (OCR, 300 dpi), stays under 60 megapixels"""
+    from app.files import HIGHEST_DPI, MAX_PAGE_AREA, MAX_PIXELS
+
+    assert MAX_PAGE_AREA * (HIGHEST_DPI / 72) ** 2 <= MAX_PIXELS + 1
+    doc = pymupdf.open()
+    doc.new_page(width=1684, height=2600)  # 4.4 million square points: about 76 megapixels at 300 dpi
+    response = client.post("/ocr", files={"file": ("big.pdf", doc.tobytes())}, data={"language": "english"})
+    assert response.status_code == 422
+
+
+def test_a_pdf_with_a_broken_page_gets_the_damaged_message(monkeypatch):
+    import app.files as files
+
+    real_open = files.pymupdf.open
+
+    class BrokenPages:
+        def __init__(self, doc):
+            self.doc = doc
+
+        def __getattr__(self, name):
+            return getattr(self.doc, name)
+
+        def __getitem__(self, index):
+            raise RuntimeError("cannot load page")
+
+    monkeypatch.setattr(files.pymupdf, "open", lambda *a, **k: BrokenPages(real_open(*a, **k)))
+    doc = real_open()
+    doc.new_page()
+    response = client.post("/ocr", files={"file": ("broken.pdf", doc.tobytes())}, data={"language": "english"})
+    assert response.status_code == 422 and "damaged" in response.json()["detail"]
 
 
 def test_ordinary_phone_photos_and_pages_still_work():

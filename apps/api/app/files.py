@@ -12,9 +12,10 @@ MAX_PAGES = 20
 # gigabytes of memory. 60 megapixels is more than any phone camera takes.
 MAX_PIXELS = 60_000_000
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
-# Pages are drawn at up to 300 dpi for OCR and redaction; a page bigger than an A1 poster (about 4 million
-# square points) would become a picture of over 60 megapixels.
-MAX_PAGE_AREA = 4_500_000
+# Pages are drawn at up to 300 dpi (OCR), so a page may only be as big as MAX_PIXELS at that resolution:
+# about 3.46 million square points, a little bigger than A2 (2 million) and smaller than A1 (4 million)
+HIGHEST_DPI = 300
+MAX_PAGE_AREA = MAX_PIXELS / (HIGHEST_DPI / 72) ** 2
 
 
 class ToolError(Exception):
@@ -52,9 +53,13 @@ def open_pdf(data: bytes) -> pymupdf.Document:
         raise ToolError("This PDF has no pages.")
     if doc.page_count > MAX_PAGES:
         raise ToolError(f"This PDF has {doc.page_count} pages. Server tools take up to {MAX_PAGES} pages; use Split PDF first.")
-    for number, page in enumerate(doc, start=1):
-        if page.rect.width * page.rect.height > MAX_PAGE_AREA:
-            raise ToolError(f"Page {number} of this PDF is bigger than an A1 poster, which is too big for server tools.")
+    for number in range(1, doc.page_count + 1):
+        try:
+            rect = doc[number - 1].rect
+        except Exception as error:  # a page that can't even be opened
+            raise ToolError("This PDF can't be read. It may be damaged.") from error
+        if rect.width * rect.height > MAX_PAGE_AREA:
+            raise ToolError(f"Page {number} of this PDF is too big for server tools. They take pages up to A2 size.")
     return doc
 
 

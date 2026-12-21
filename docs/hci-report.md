@@ -227,7 +227,7 @@ with *Try again*, which repeats the job with the same settings, and a close butt
 | Loading or sending data to unknown sites | Content Security Policy: scripts only from Toolbox; connections only to Toolbox's server and Hugging Face (the cut-out model) |
 | A shared file that is a web page with a script | Always downloaded, never shown; the server's pages run no scripts (`sandbox`) |
 | Huge uploads filling the server | Size checked before reading (413); uploads that hide their size refused (411) |
-| "Decompression bombs" (a tiny file that becomes a gigantic picture or page) | Pictures over 60 megapixels and pages bigger than an A1 poster refused before decoding |
+| "Decompression bombs" (a tiny file that becomes a gigantic picture or page) | Pictures over 60 megapixels and pages bigger than about A2 refused before decoding |
 | Guessing share links | 16-character random names (2^96 possibilities); checked before any file is touched |
 | Path tricks (`../`) in names or links | Names cleaned; link names may contain only letters, digits, `-` and `_` |
 | Abuse of the free server | 30 jobs and 5 links per person per day, counted atomically; addresses never stored (a daily scrambled code) |
@@ -274,7 +274,7 @@ Result: no step needs knowledge the user doesn't have.
 | Kind | What | Result |
 | --- | --- | --- |
 | Website unit tests (Vitest) | Page ranges, sizes and times, file recognition, search, tool list consistency, Jugaad hand-off, error translation, server calls (progress, errors, offline, cancel) | 94 tests pass (`npm test` in `apps/web`) |
-| Server tests (pytest) | Every server tool, share links, daily limits, Supabase and Upstash requests, security headers, upload limits, memory bombs | 97 pass, 5 skip until the speech models are installed (`pytest` in `apps/api`) |
+| Server tests (pytest) | Every server tool, share links, daily limits, Supabase and Upstash requests, security headers, upload limits, memory bombs | 99 pass, 5 skip until the speech models are installed (`pytest` in `apps/api`) |
 | Rust engine tests | Merge, split, reorder, rotate | `cargo test` in `packages/pdf-wasm` (could not run on this computer: Windows App Control blocks the test program; the same code is checked through the browser tests) |
 | Browser checks | Every engine under the security policy (PDF engine, video/audio engine, image worker, pdf.js, AI cut-out, server tools); failure panel; Start over confirmation; hints | Pass, no policy violations |
 | Accessibility | axe-core scans, keyboard walk, focus contrast | See section 9 |
