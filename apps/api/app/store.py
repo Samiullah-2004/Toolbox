@@ -259,7 +259,11 @@ class SupabaseShares:
         self.key, self.bucket = key, bucket
 
     def _request(self, method: str, path: str, data: bytes | None = None, kind: str = "application/octet-stream"):
-        headers = {"Authorization": f"Bearer {self.key}", "apikey": self.key}
+        # Supabase's newer keys (sb_secret_...) are not JWTs: they go in the apikey header only.
+        # The older service_role keys (JWTs) also go in Authorization.
+        headers = {"apikey": self.key}
+        if not self.key.startswith("sb_"):
+            headers["Authorization"] = f"Bearer {self.key}"
         if data is not None:
             headers |= {"Content-Type": kind, "x-upsert": "true"}
         return _call(urllib.request.Request(f"{self.base}{path}", data=data, headers=headers, method=method), timeout=60)

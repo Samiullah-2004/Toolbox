@@ -16,7 +16,7 @@ counts in memory, which is fine on your own computer, but a host like Render wip
 
 1. Create a project.
 2. **Storage > New bucket**, name it `shares`, and leave **Public bucket** off. Only the server reads it.
-3. **Project Settings > API**: copy the **Project URL** and the **service_role** key. The service key
+3. **Project Settings > API**: copy the **Project URL** and a **secret key** (`sb_secret_...`, under API Keys; older projects call it **service_role**). The service key
    stays on the server; it must never go into the website.
 
 No tables are needed: each shared file is stored next to a small file with its name and expiry time.

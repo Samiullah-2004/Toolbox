@@ -374,3 +374,18 @@ def test_upstash_usage_and_claim_requests(monkeypatch):
     assert sent[-1] == [["HINCRBY", "usage:2026-11-27", "ocr", "1"], ["EXPIRE", "usage:2026-11-27", "60", "NX"]]
     assert upstash.usage("2026-11-27") == {"ocr": 4, "share": 2}
     assert upstash.claim("once:abc", 60) is True and sent[-1] == [["SET", "once:abc", "1", "NX", "EX", "60"]]
+
+
+def test_supabase_key_headers(monkeypatch):
+    """Newer sb_secret_ keys go only in apikey; older JWT service keys also go in Authorization"""
+    seen = []
+
+    def fake(request, timeout=10):
+        seen.append(dict(request.header_items()))
+        return 200, b"{}"
+
+    monkeypatch.setattr(store, "_call", fake)
+    store.SupabaseShares("https://abc.supabase.co", "sb_secret_example", "shares").save("k", {"size": 1})
+    store.SupabaseShares("https://abc.supabase.co", "eyJhbGciOi.example", "shares").save("k", {"size": 1})
+    assert seen[0].get("Apikey") == "sb_secret_example" and "Authorization" not in seen[0]
+    assert seen[1].get("Authorization") == "Bearer eyJhbGciOi.example"
