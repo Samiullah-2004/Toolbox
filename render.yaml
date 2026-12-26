@@ -17,10 +17,11 @@ services:
       # X-Forwarded-For. Check /health's "your_address" after deploying (docs/DEPLOY.md, step 5).
       # TOOLBOX_CLIENT_IP_HEADER is left unset on purpose: anyone can send such a header, so it is only
       # safe if the host always replaces it, and that must be checked first
-      # 2 on Render: its edge adds the visitor's address and an internal proxy adds its own (10.x) after it.
-      # Checked live on 2026-12-26: with 1, /health showed 10.25.36.213 for every visitor
+      # 3 on Render: the visitor's address is followed in X-Forwarded-For by Cloudflare's (104.x) and then
+      # Render's internal proxy (10.x). Checked live on 2026-12-26: 1 gave 10.25.36.213, 2 gave Cloudflare's
+      # 104.23.126.34, for every visitor
       - key: TOOLBOX_PROXY_HOPS
-        value: "2"
+        value: "3"
       - key: TOOLBOX_DAILY_JOBS
         value: "30"
       - key: TOOLBOX_DAILY_SHARES
