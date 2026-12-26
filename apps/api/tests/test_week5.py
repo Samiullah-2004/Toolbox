@@ -389,3 +389,21 @@ def test_supabase_key_headers(monkeypatch):
     store.SupabaseShares("https://abc.supabase.co", "eyJhbGciOi.example", "shares").save("k", {"size": 1})
     assert seen[0].get("Apikey") == "sb_secret_example" and "Authorization" not in seen[0]
     assert seen[1].get("Authorization") == "Bearer eyJhbGciOi.example"
+
+
+def test_upstash_errors_inside_a_reply_are_errors(monkeypatch):
+    """A read-only token: Upstash answers 200 but every write carries an error. That must count as a failure
+    (logged, and the tools keep working), never as an empty result, which once made a one-download link
+    look already used on its first download."""
+    import json
+
+    def fake(request, timeout=10):
+        commands = json.loads(request.data)
+        return 200, json.dumps([{"error": "NOPERM this user has no permissions to run the command"} for _ in commands]).encode()
+
+    monkeypatch.setattr(store, "_call", fake)
+    upstash = store.UpstashCounter("https://example.upstash.io", "readonly-token")
+    with pytest.raises(RuntimeError, match="NOPERM"):
+        upstash.claim("once:abc", 60)
+    monkeypatch.setattr(store, "counter", upstash)
+    assert store._claim_download("abc") is True  # falls back to this process's own lock

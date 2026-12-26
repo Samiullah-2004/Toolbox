@@ -119,7 +119,13 @@ class UpstashCounter:
         status, body = _call(request, timeout=5)
         if status != 200:
             raise RuntimeError(f"Upstash answered {status}")
-        return [item.get("result") for item in json.loads(body)]
+        answers = json.loads(body)
+        # Upstash answers 200 even when a command fails (for example a read-only token refusing a write):
+        # the error is inside the answer, and it must not pass for an empty result
+        errors = [item["error"] for item in answers if item.get("error")]
+        if errors:
+            raise RuntimeError(f"Upstash refused: {errors[0]}")
+        return [item.get("result") for item in answers]
 
     def add(self, key: str, ttl: int, by: int = 1) -> int:
         count, _ = self._run([["INCRBY", key, str(by)], ["EXPIRE", key, str(ttl), "NX"]])
