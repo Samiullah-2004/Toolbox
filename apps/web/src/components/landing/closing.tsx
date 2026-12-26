@@ -5,10 +5,13 @@ import Link from "next/link"
 import { m, useScroll, useTransform } from "motion/react"
 import { categories } from "@/lib/tools"
 import { icons } from "@/lib/icons"
+import { SpringStagger } from "@/components/motion/spring-stagger"
 
 /**
  * The last screen: one poster question, growing to full size as it scrolls in, and the six kinds of
  * file as big paint blocks under it. The page ends on the same single decision it started with.
+ * The blocks spring in one after another, each turning straight from a slight lean; with a mouse
+ * a block lifts and leans when pointed at and its icon wiggles (calm mode: they fade in, and stay put).
  */
 export function Closing() {
   const ref = useRef<HTMLElement>(null)
@@ -27,28 +30,26 @@ export function Closing() {
         >
           What&apos;s your file?
         </m.h2>
-        <p lang="ur" dir="rtl" className="urdu mt-8 text-center text-2xl text-muted-foreground sm:text-3xl">
-          کون سی فائل ہے؟
-        </p>
 
-        <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-          {categories.map((category) => {
+        <SpringStagger as="ul" y={30} scale={1} rotate={4} gap={0.07} stiffness={240} damping={18} className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+          {categories.map((category, i) => {
             const Icon = icons[category.icon]
             return (
               <li key={category.id}>
                 <Link
                   href={`/category/${category.id}`}
                   transitionTypes={["nav-forward"]}
-                  className="pressable chamak group flex h-full min-h-28 flex-col justify-between gap-6 rounded-[1.4rem] p-4 text-[#0a0b1a] ring-1 ring-black/10 hover:-translate-y-1 sm:min-h-36 sm:p-5 dark:ring-0"
-                  style={{ background: `var(--fill-${category.id})` }}
+                  // lm-block: lifts and leans on hover (motion-landing.css), alternating left and right
+                  className="lm-block pressable chamak group flex h-full min-h-28 flex-col justify-between gap-6 rounded-[1.4rem] p-4 text-[#0a0b1a] ring-1 ring-black/10 sm:min-h-36 sm:p-5 dark:ring-0"
+                  style={{ background: `var(--fill-${category.id})`, "--lean": i % 2 === 0 ? "-2.5deg" : "2.5deg" } as React.CSSProperties}
                 >
-                  <Icon className="size-7 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:-rotate-6" aria-hidden="true" />
+                  <Icon className="lm-block-icon size-7" aria-hidden="true" />
                   <span className="title text-lg leading-tight sm:text-xl">{category.name}</span>
                 </Link>
               </li>
             )
           })}
-        </ul>
+        </SpringStagger>
       </div>
     </section>
   )

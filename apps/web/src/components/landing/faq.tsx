@@ -1,4 +1,5 @@
 import { SectionTitle } from "@/components/landing/section-title"
+import { Stagger, StaggerItem } from "@/components/motion/reveal"
 import { DAILY_SERVER_JOBS } from "@/lib/tools"
 
 const faqs = [
@@ -30,30 +31,34 @@ const faqs = [
 
 /**
  * Questions and answers. Native <details>: one opens at a time, it works without JavaScript, and
- * in browsers that can animate it the answer slides open (see "details" in globals.css).
+ * in browsers that can animate it the answer slides open (see "details" in globals.css) and rises
+ * into place (motion-landing.css). The questions come in one after another when the list scrolls
+ * into view. Calm mode: the answers and questions only fade in.
  */
 export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-title" className="py-20 sm:py-24">
       <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
         <SectionTitle id="faq-title" title="Good to know." description="Short answers to what people ask most." />
-        <div className="border-t">
+        <Stagger gap={60} className="border-t">
           {faqs.map((faq) => (
-            <details key={faq.q} name="faq" className="faq group border-b">
-              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left transition-colors [&::-webkit-details-marker]:hidden">
-                <span className="title text-xl leading-snug sm:text-2xl">{faq.q}</span>
-                <span
-                  aria-hidden="true"
-                  className="relative flex size-10 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,rotate] duration-300 ease-[var(--ease-out)] group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground group-hover:border-foreground/40"
-                >
-                  <span className="absolute h-0.5 w-4 rounded-full bg-current" />
-                  <span className="absolute h-4 w-0.5 rounded-full bg-current" />
-                </span>
-              </summary>
-              <p className="max-w-2xl pb-6 text-lg leading-relaxed text-muted-foreground">{faq.a}</p>
-            </details>
+            <StaggerItem key={faq.q}>
+              <details name="faq" className="faq group border-b">
+                <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left transition-colors [&::-webkit-details-marker]:hidden">
+                  <span className="title text-xl leading-snug sm:text-2xl">{faq.q}</span>
+                  <span
+                    aria-hidden="true"
+                    className="relative flex size-10 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,rotate] duration-300 ease-[var(--ease-out)] group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground group-hover:border-foreground/40"
+                  >
+                    <span className="absolute h-0.5 w-4 rounded-full bg-current" />
+                    <span className="absolute h-4 w-0.5 rounded-full bg-current" />
+                  </span>
+                </summary>
+                <p className="lm-faq-answer max-w-2xl pb-6 text-lg leading-relaxed text-muted-foreground">{faq.a}</p>
+              </details>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
     </section>
   )

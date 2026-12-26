@@ -5,6 +5,7 @@ import { Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MediaPreview, Notice } from "@/components/tools/media/media-parts"
 import { RangeSelector, TimeField, timelineInset } from "@/components/tools/media/range-selector"
+import { Skeleton } from "@/components/tools/tool-skeleton"
 import { formatTime } from "@/lib/media/commands"
 
 /**
@@ -71,7 +72,7 @@ export function ClipSelector({
 
       {duration === null ? (
         <div className={timelineInset}>
-          <div className="h-20 animate-pulse rounded-xl bg-muted" role="status" aria-busy="true" aria-label="Reading the length" />
+          <Skeleton className="h-20 rounded-xl" role="status" aria-busy="true" aria-label="Reading the length" />
         </div>
       ) : (
         <>

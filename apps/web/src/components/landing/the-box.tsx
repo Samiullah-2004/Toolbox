@@ -58,7 +58,7 @@ const examples: Example[] = [
   },
   {
     tool: "ocr",
-    toolName: "OCR (Urdu & English)",
+    toolName: "Image to Text (OCR)",
     category: "pdf",
     verb: "Read out",
     before: { name: "notice.jpg", Art: NoticePhoto },

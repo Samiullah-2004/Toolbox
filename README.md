@@ -1,9 +1,9 @@
 # Toolbox
 
 **Free PDF, Video, Audio and Image Tools**
-_Har kaam ka tool, ek hi box mein_
+_Every file tool, in one box_
 
-Toolbox is a free, privacy-friendly website with 35 tools for fixing everyday files: merge and compress PDFs, convert iPhone videos and photos, turn a lecture into a WhatsApp voice note, read Urdu text from scans, and more. It is built for students and everyday users in Pakistan.
+Toolbox is a free, privacy-friendly website with 35 tools for fixing everyday files: merge and compress PDFs, convert iPhone videos and photos, turn a lecture into a WhatsApp voice note, copy text from scans, and more. It is built for students and everyday users in Pakistan.
 
 Everything is free, with no sign-up or login. Most tools run inside the browser, so files never leave the user's device. Heavier jobs like OCR run on a small Python server, and uploaded files are deleted after 1 hour.
 

@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { m } from "motion/react"
+import { animate, AnimatePresence, m, useMotionValue, useTransform, type Variants } from "motion/react"
 import { ArrowRight, Check, CloudUpload, Copy, Download, FolderOpen, Lock, RotateCcw, TriangleAlert, Workflow, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -15,6 +15,9 @@ import { Mascot } from "@/components/brand/mascot"
 import { Burst } from "@/components/motion/burst"
 import { CountBetween } from "@/components/motion/count-between"
 import { DashedOutline } from "@/components/motion/dashed-outline"
+import { FlipText } from "@/components/motion/flip-text"
+import { useOffscreenPause } from "@/components/motion/use-offscreen-pause"
+import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
 import { ToolIcon } from "@/components/tools/tool-icon"
 import { useToolSession } from "@/components/tools/tool-session"
 import { useBringIntoView } from "@/hooks/use-bring-into-view"
@@ -125,26 +128,87 @@ export function useToolFiles(tool: Tool) {
   }
 }
 
+/**
+ * Marks the element `data-dragging` while files are dragged anywhere over the page. Counted, because
+ * dragenter and dragleave fire for every element the pointer crosses. Written straight to the DOM, so
+ * a drag never re-renders the tool.
+ */
+function useFileDragMark<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    let depth = 0
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false
+    const mark = (on: boolean) => element.toggleAttribute("data-dragging", on)
+    const onEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      depth++
+      mark(true)
+    }
+    const onLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) mark(false)
+    }
+    const onEnd = () => {
+      depth = 0
+      mark(false)
+    }
+    window.addEventListener("dragenter", onEnter)
+    window.addEventListener("dragleave", onLeave)
+    window.addEventListener("drop", onEnd)
+    window.addEventListener("dragend", onEnd)
+    return () => {
+      window.removeEventListener("dragenter", onEnter)
+      window.removeEventListener("dragleave", onLeave)
+      window.removeEventListener("drop", onEnd)
+      window.removeEventListener("dragend", onEnd)
+    }
+  }, [])
+  return ref
+}
+
 /** The big "drop your file here" area */
 export function FileDropzone({ tool, onChoose }: { tool: Tool; onChoose: () => void }) {
   const maxMB = maxFileSizeMB(tool)
+  const zone = useFileDragMark<HTMLButtonElement>()
+  const stack = useOffscreenPause<HTMLSpanElement>()
+  // the paper fans out on hover, and while a file is being dragged over the page
+  const fan = "transition-transform duration-500 ease-[var(--ease-spring)]"
   return (
     <m.button
+      ref={zone}
       key="dropzone"
       {...swapPreset}
       type="button"
       onClick={onChoose}
-      className="group relative flex min-h-80 w-full flex-col items-center justify-center gap-6 rounded-[1.6rem] px-6 py-12 text-center outline-none transition-colors duration-300 hover:bg-[color-mix(in_oklch,var(--zone)_7%,transparent)] focus-visible:ring-3 focus-visible:ring-ring/40"
+      className="tm-dropzone group relative flex min-h-80 w-full flex-col items-center justify-center gap-6 rounded-[1.6rem] px-6 py-12 text-center outline-none transition-colors duration-300 hover:bg-[color-mix(in_oklch,var(--zone)_7%,transparent)] focus-visible:ring-3 focus-visible:ring-ring/40"
       style={{ "--zone": `var(--fill-${tool.category})` } as React.CSSProperties}
     >
       <DashedOutline radius={24} />
-      {/* a little stack of paper: the back sheets fan out on hover, the front one lifts */}
-      <span aria-hidden="true" className="relative block h-28 w-24">
-        <span className="absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm transition-transform duration-500 ease-[var(--ease-spring)] [transform:rotate(-9deg)] group-hover:[transform:translateX(-22px)_rotate(-16deg)]" />
-        <span className="absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm transition-transform duration-500 ease-[var(--ease-spring)] [transform:rotate(7deg)] group-hover:[transform:translateX(22px)_rotate(14deg)]" />
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border border-black/10 bg-white shadow-md transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-3">
+      {/* a little stack of paper that floats while it waits: the back sheets fan out, the front one lifts */}
+      <span ref={stack} aria-hidden="true" className="tm-float tm-pausable relative block h-28 w-24">
+        <span
+          className={cn(
+            fan,
+            "absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm [transform:rotate(-9deg)] group-hover:[transform:translateX(-22px)_rotate(-16deg)] group-data-[dragging]:[transform:translateX(-26px)_rotate(-18deg)]"
+          )}
+        />
+        <span
+          className={cn(
+            fan,
+            "absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm [transform:rotate(7deg)] group-hover:[transform:translateX(22px)_rotate(14deg)] group-data-[dragging]:[transform:translateX(26px)_rotate(16deg)]"
+          )}
+        />
+        <span
+          className={cn(
+            fan,
+            "absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border border-black/10 bg-white shadow-md group-hover:-translate-y-3 group-data-[dragging]:-translate-y-4"
+          )}
+        >
           <span className={cn("flex size-11 items-center justify-center rounded-lg", categoryStyles[tool.category].tile)}>
-            <CloudUpload className="size-6 animate-breathe group-hover:[animation-play-state:paused]" />
+            <CloudUpload className="size-6 animate-breathe group-hover:[animation-play-state:paused] group-data-[dragging]:[animation-play-state:paused]" />
           </span>
           <span className="h-1 w-12 rounded-full bg-[#0a0b1a]/15" />
           <span className="h-1 w-8 rounded-full bg-[#0a0b1a]/15" />
@@ -182,11 +246,12 @@ export function SizeBar({ size, maxMB }: { size: number; maxMB: number }) {
         aria-valuenow={Number((size / 1024 / 1024).toFixed(2))}
         className="h-1 w-full max-w-40 overflow-hidden rounded-full bg-muted"
       >
+        {/* grows with scaleX (no layout work per frame); calm mode shows it filled straight away */}
         <m.div
-          className={cn("h-full rounded-full", ratio > 0.8 ? "bg-warning" : "bg-success")}
-          initial={{ width: 0 }}
-          animate={{ width: `${percent}%` }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+          className={cn("h-full w-full origin-left rounded-full", ratio > 0.8 ? "bg-warning" : "bg-success")}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: percent / 100 }}
+          transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1], delay: 0.15 }}
         />
       </div>
       <span className="shrink-0 text-[0.7rem] text-muted-foreground tabular-nums">of {maxMB} MB</span>
@@ -219,7 +284,10 @@ export function WorkspaceFooter({ tool, children }: { tool: Tool; children: Reac
   )
 }
 
-/** The main action button. Gives a small bounce the moment it becomes usable. */
+/**
+ * The main action button. The moment it becomes usable it gives a small bounce, a band of light
+ * sweeps across it once and a ring spreads out from it (calm mode: the ring only fades).
+ */
 export function ActionButton({
   ready,
   onClick,
@@ -241,9 +309,17 @@ export function ActionButton({
         initial={ready ? { scale: 0.9 } : false}
         animate={{ scale: 1 }}
         transition={{ type: "spring", stiffness: 500, damping: 14 }}
-        className="flex"
+        className="relative flex"
       >
-        <Button size="lg" onClick={onClick} disabled={!ready} aria-describedby={showHint ? hintId : undefined} className="group w-full">
+        {ready && <span aria-hidden="true" className="tm-ready-ring" />}
+        <Button
+          size="lg"
+          onClick={onClick}
+          disabled={!ready}
+          aria-describedby={showHint ? hintId : undefined}
+          className={cn("group w-full", ready && "chamak chamak-once")}
+          style={ready ? ({ "--chamak-delay": "0.18s" } as React.CSSProperties) : undefined}
+        >
           {children}
           <ArrowRight className="transition-transform group-hover:translate-x-1" />
         </Button>
@@ -396,14 +472,27 @@ export function useToolJob() {
 export function JobFailure({ message, onRetry, onDismiss }: { message: string; onRetry: () => void; onDismiss: () => void }) {
   const bringIntoView = useBringIntoView<HTMLDivElement>()
   return (
+    // it shakes its head once as it appears, and the warning sign wiggles; calm mode: the
+    // background flashes once instead (tm-failure)
     <m.div
       ref={bringIntoView}
-      {...swapPreset}
+      initial={swapPreset.initial}
+      animate={{ ...swapPreset.animate, x: [0, -10, 9, -6, 4, -2, 0] }}
+      exit={swapPreset.exit}
+      transition={{ ...swapPreset.transition, x: { duration: 0.55, delay: 0.12, ease: "easeOut" } }}
       role="alert"
       data-job-failure
-      className="mx-4 mt-4 flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 sm:mx-6 sm:flex-row sm:items-start"
+      className="tm-failure mx-4 mt-4 flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 sm:mx-6 sm:flex-row sm:items-start"
     >
-      <TriangleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+      <m.span
+        aria-hidden="true"
+        className="flex shrink-0 origin-bottom"
+        initial={{ rotate: 0 }}
+        animate={{ rotate: [0, -16, 13, -9, 5, 0] }}
+        transition={{ duration: 0.7, delay: 0.2, ease: "easeInOut" }}
+      >
+        <TriangleAlert className="size-5 text-destructive" />
+      </m.span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">That didn&apos;t work</p>
         <p className="mt-0.5 text-sm text-muted-foreground">{message}</p>
@@ -418,6 +507,56 @@ export function JobFailure({ message, onRetry, onDismiss }: { message: string; o
         </Button>
       </div>
     </m.div>
+  )
+}
+
+/**
+ * The progress bar. The fill grows with scaleX (no layout work per frame) and stripes move along it
+ * in full mode; the stripes are clipped to the filled part, so they never get squashed by the scale.
+ * Filling is progress, not decoration, so it glides in calm mode too (without the stripes).
+ * With no exact progress, a short bar sweeps back and forth (calm mode: the track gently pulses).
+ */
+function ProgressTrack({ label, progress }: { label: string; progress: number | null }) {
+  const reduced = useReducedMotionSafe()
+  const track = useOffscreenPause<HTMLDivElement>()
+  const fill = useMotionValue(0)
+  const clip = useTransform(fill, (value) => `inset(0 ${((1 - value) * 100).toFixed(2)}% 0 0)`)
+  const known = progress !== null
+  const target = progress ?? 0
+
+  useEffect(() => {
+    if (!known) {
+      fill.jump(0)
+      return
+    }
+    const controls = animate(fill, Math.min(Math.max(target, 0), 1), { duration: 0.45, ease: [0.23, 1, 0.32, 1] })
+    return () => controls.stop()
+  }, [fill, known, target])
+
+  return (
+    <div
+      ref={track}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={progress === null ? undefined : Math.round(progress * 100)}
+      className="tm-pausable relative h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+    >
+      {progress === null ? (
+        // CSS, so it pauses off screen; calm mode turns it into a pulse across the whole track
+        <div className="tm-sweep h-full w-1/3 rounded-full bg-primary" />
+      ) : (
+        <>
+          <m.div className="h-full w-full origin-left rounded-full bg-primary" style={{ scaleX: fill }} />
+          {!reduced && (
+            <m.span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-full" style={{ clipPath: clip }}>
+              <span className="tm-stripes" />
+            </m.span>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -438,29 +577,12 @@ export function WorkingPanel({ label, progress, onCancel }: { label: string; pro
         <p className="title text-2xl">Mistri is working on it...</p>
         <p className="mt-1 text-sm text-muted-foreground">{label}</p>
       </div>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress === null ? undefined : Math.round(progress * 100)}
-        className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
-      >
-        {progress === null ? (
-          // no exact progress: a bar that sweeps back and forth
-          <m.div
-            className="h-full w-1/3 rounded-full bg-primary"
-            animate={{ x: ["-100%", "300%"] }}
-            transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-          />
-        ) : (
-          <m.div className="h-full rounded-full bg-primary" animate={{ width: `${Math.round(progress * 100)}%` }} />
-        )}
-      </div>
+      <ProgressTrack label={label} progress={progress} />
       {progress !== null && progress < 1 && (
-        // a number as well as the bar: on a slow connection people can see it is still moving
+        // a number as well as the bar: on a slow connection people can see it is still moving.
+        // Its digits roll as they change (calm mode: they cross-fade)
         <p className="-mt-2 text-xs text-muted-foreground tabular-nums" aria-hidden="true">
-          {Math.round(progress * 100)}%
+          <FlipText text={`${Math.round(progress * 100)}%`} />
         </p>
       )}
       <Button variant="ghost" onClick={onCancel}>
@@ -490,7 +612,21 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
         setTimeout(() => setCopied(false), 1600)
       }}
     >
-      {copied ? <Check /> : <Copy />}
+      {/* the icons swap: the tick springs in (calm mode: they cross-fade) */}
+      <span className="relative inline-flex size-3.5" aria-hidden="true">
+        <AnimatePresence initial={false}>
+          <m.span
+            key={copied ? "copied" : "copy"}
+            className="absolute inset-0 inline-flex"
+            initial={{ opacity: 0, scale: 0.3, rotate: copied ? -35 : 0 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.12 } }}
+            transition={{ type: "spring", stiffness: 560, damping: copied ? 15 : 28, opacity: { duration: 0.14 } }}
+          >
+            {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+          </m.span>
+        </AnimatePresence>
+      </span>
       {copied ? "Copied" : label}
     </Button>
   )
@@ -602,6 +738,26 @@ function ResultPreview({ result }: { result: ToolResult }) {
 }
 
 /**
+ * The result panel comes in piece by piece: the panel itself fades in, then Mistri, the title, the
+ * summary, the preview, the file and the buttons rise one after another. Calm mode: the same order,
+ * as fades (Motion drops the movement).
+ */
+const resultPanel: Variants = {
+  hidden: swapPreset.initial,
+  show: { ...swapPreset.animate, transition: { ...swapPreset.transition, staggerChildren: 0.065, delayChildren: 0.06 } },
+  exit: { ...swapPreset.exit, transition: swapPreset.transition },
+}
+/** the button into the next step of a chain springs up a little bigger */
+const nextStepItem: Variants = {
+  hidden: { opacity: 0, y: 14, scale: 0.92 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 420, damping: 18, opacity: { duration: 0.25 } } },
+}
+const resultItem: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 380, damping: 30, opacity: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } } },
+}
+
+/**
  * When a file came out smaller as the same kind of file (compressing, resizing, merging), how much was saved,
  * counted down from the old size to the new one. Other results (a PDF turned into text) don't compare.
  */
@@ -613,15 +769,36 @@ function SizeSaving({ result, type }: { result: ToolResult; type: string }) {
   const family = (mime: string) => (mime === "application/pdf" ? "pdf" : mime.split("/")[0])
   const sameFormat = files.length > 0 && ["pdf", "image", "video", "audio"].includes(family(type)) && files.every((f) => family(f.type) === family(type))
   const saved = before > 0 ? 1 - after / before : 0
+  const reduced = useReducedMotionSafe()
   if (!sameFormat || saved < 0.05) return null
+  // the count runs for about 1.35 s (CountBetween's delay and duration); the pill pops in as it lands.
+  // Calm mode has no count, so the pill simply fades in
+  const landed = reduced ? 0.15 : 1.3
   return (
-    <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl bg-success/10 px-4 py-2.5 text-success">
-      <span className="text-sm text-muted-foreground line-through decoration-1">{formatBytes(before)}</span>
+    <m.p variants={resultItem} className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl bg-success/10 px-4 py-2.5 text-success">
+      {/* the old size is struck through by a line that draws itself */}
+      <s className="relative text-sm text-muted-foreground no-underline">
+        {formatBytes(before)}
+        <m.span
+          aria-hidden="true"
+          className="absolute inset-x-[-2px] top-1/2 h-px origin-left bg-current"
+          initial={{ scaleX: 0, opacity: 0 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={{ duration: 0.45, delay: 0.35, ease: [0.65, 0, 0.35, 1], opacity: { duration: 0.1, delay: 0.35 } }}
+        />
+      </s>
       <span className="title text-2xl tabular-nums">
         <CountBetween from={before} to={after} format={(v) => formatBytes(Math.round(v))} />
       </span>
-      <span className="rounded-full bg-success px-2.5 py-0.5 text-xs font-semibold text-white dark:text-[#0a0b1a]">{Math.round(saved * 100)}% smaller</span>
-    </p>
+      <m.span
+        className="inline-block rounded-full bg-success px-2.5 py-0.5 text-xs font-semibold text-white dark:text-[#0a0b1a]"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", stiffness: 520, damping: 14, delay: landed, opacity: { duration: 0.2, delay: landed } }}
+      >
+        {Math.round(saved * 100)}% smaller
+      </m.span>
+    </m.p>
   )
 }
 
@@ -639,6 +816,7 @@ export function ResultPanel({
   onStartOver: () => void
 }) {
   const router = useRouter()
+  const reduced = useReducedMotionSafe()
   const bringIntoView = useBringIntoView<HTMLDivElement>()
   const type = result.type ?? "application/pdf"
   const step = useChainStep(tool.slug)
@@ -673,9 +851,28 @@ export function ResultPanel({
   }
 
   return (
-    <m.div ref={bringIntoView} key="done" {...swapPreset} className="flex flex-col items-center px-4 py-8 text-center sm:px-6">
-      <div className="relative">
-        <Burst distance={110} />
+    <m.div
+      ref={bringIntoView}
+      key="done"
+      variants={resultPanel}
+      initial="hidden"
+      animate="show"
+      exit="exit"
+      className="flex flex-col items-center px-4 py-8 text-center sm:px-6"
+    >
+      <m.div variants={resultItem} className="relative isolate">
+        {/* calm mode has no confetti: a soft green glow fades up behind Mistri instead */}
+        {reduced ? (
+          <m.span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--color-success)_32%,transparent),transparent)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 0.45] }}
+            transition={{ duration: 1.4, times: [0, 0.4, 1], ease: "easeOut", delay: 0.15 }}
+          />
+        ) : (
+          <Burst distance={110} />
+        )}
         <m.div
           initial={{ scale: 0.6, rotate: -8 }}
           animate={{ scale: 1, rotate: 0 }}
@@ -695,20 +892,27 @@ export function ResultPanel({
             <m.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.38, ease: "easeOut" }} />
           </svg>
         </m.span>
-      </div>
-      <p className="title mt-4 text-2xl sm:text-3xl">{finishedChain ? "All done. Jugaad complete!" : "Your file is ready. Chai time!"}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{result.summary}</p>
+      </m.div>
+      <m.p variants={resultItem} className="title mt-4 text-2xl sm:text-3xl">
+        {finishedChain ? "All done. Jugaad complete!" : "Your file is ready. Chai time!"}
+      </m.p>
+      <m.p variants={resultItem} className="mt-1 text-sm text-muted-foreground">
+        {result.summary}
+      </m.p>
       <SizeSaving result={result} type={type} />
       {finishedChain && (
-        <p className="mt-2 flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
+        <m.p variants={resultItem} className="mt-2 flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
           <Workflow className="size-3.5" aria-hidden="true" />
           {finishedChain.title}: all {finishedChain.steps.length} steps done, with one upload.
-        </p>
+        </m.p>
       )}
 
-      <ResultPreview result={result} />
+      {/* full width, so the preview keeps its own size and centring inside */}
+      <m.div variants={resultItem} className="flex w-full flex-col items-center">
+        <ResultPreview result={result} />
+      </m.div>
 
-      <div className="mt-5 flex w-full max-w-md items-center gap-3 rounded-2xl border bg-background p-3 text-left">
+      <m.div variants={resultItem} className="mt-5 flex w-full max-w-md items-center gap-3 rounded-2xl border bg-background p-3 text-left">
         <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", categoryStyles[tool.category].tile)}>
           <Download className="size-5" aria-hidden="true" />
         </span>
@@ -716,15 +920,13 @@ export function ResultPanel({
           <p className="truncate text-sm font-semibold">{result.fileName}</p>
           <p className="text-xs text-muted-foreground">{formatBytes(result.bytes.length)}</p>
         </div>
-      </div>
+      </m.div>
 
       {chainNext && (
         <m.button
           type="button"
           onClick={() => sendTo(chainNext.slug)}
-          initial={{ scale: 0.92, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.15 }}
+          variants={nextStepItem}
           className="group mt-5 flex w-full max-w-md items-center gap-3 rounded-2xl bg-primary p-3 text-left text-primary-foreground shadow-lg shadow-primary/25 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-[0.98]"
         >
           <ToolIcon icon={chainNext.icon} category={chainNext.category} size="sm" className="bg-white/90" />
@@ -738,18 +940,19 @@ export function ResultPanel({
         </m.button>
       )}
       {chainStuck && (
-        <p className="mt-5 flex w-full max-w-md items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-left text-sm">
+        <m.p variants={resultItem} className="mt-5 flex w-full max-w-md items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-left text-sm">
           <Workflow className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <span>
             The next step, {chainStuck.name}, can&apos;t open this{" "}
             {type === "application/zip" ? "ZIP of several files. Run this step with one file to keep going," : "kind of file,"} or
             download the result here.
           </span>
-        </p>
+        </m.p>
       )}
 
       {confirming ? (
-        <div
+        <m.div
+          variants={resultItem}
           role="alertdialog"
           aria-labelledby="start-over-question"
           aria-describedby="start-over-detail"
@@ -773,9 +976,9 @@ export function ResultPanel({
               Keep it
             </Button>
           </div>
-        </div>
+        </m.div>
       ) : (
-        <div className="mt-5 flex w-full max-w-md flex-col gap-2 sm:flex-row">
+        <m.div key="actions" variants={resultItem} className="mt-5 flex w-full max-w-md flex-col gap-2 sm:flex-row">
           <Button size="lg" variant={chainNext ? "outline" : "default"} className="group flex-1" onClick={download}>
             {downloaded ? <Check /> : <Download className="transition-transform group-hover:translate-y-0.5" />}
             {downloaded ? "Download again" : "Download"}
@@ -789,14 +992,14 @@ export function ResultPanel({
             <RotateCcw />
             Start over
           </Button>
-        </div>
+        </m.div>
       )}
       <p role="status" className="mt-2 min-h-4 text-xs text-muted-foreground">
         {downloaded && `Saved as "${result.fileName}". Look in your Downloads folder.`}
       </p>
 
       {others.length > 0 && (
-        <div className="mt-8 w-full max-w-md border-t pt-5">
+        <m.div variants={resultItem} className="mt-8 w-full max-w-md border-t pt-5">
           <p className="text-sm font-semibold">{chainNext ? "Or take it somewhere else" : "Keep going with this file"}</p>
           <p className="text-xs text-muted-foreground">Jugaad Mode: no need to download and upload it again.</p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -817,7 +1020,7 @@ export function ResultPanel({
               )
             })}
           </ul>
-        </div>
+        </m.div>
       )}
     </m.div>
   )

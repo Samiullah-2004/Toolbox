@@ -44,7 +44,7 @@ sign up, and upload every file to unknown servers.
 7. The user can hide CNIC numbers, phone numbers, IBANs and emails in a document (Auto-Redact).
 8. The user can share a file with a link that stops working after a chosen time or one download.
 9. The user can send a result straight into the next tool without downloading it (Jugaad Mode).
-10. The user can find any tool by searching, including Urdu words, from every page.
+10. The user can find any tool by searching, from every page.
 
 **Non-functional requirements**
 
@@ -70,7 +70,7 @@ Personas are fictional profiles that stand for the main kinds of users.
 | Needs | Simple, mobile-friendly, free | CNIC copy, passport photo, CV PDF under the size limit | Scanning, Urdu OCR, hiding private details |
 | Pain points | Portals reject big PDFs; does not know technical terms | Photo size rules; worried about where her CNIC goes | Many customers, little time; English-only tools |
 | Device | Mostly an Android phone on mobile data | Laptop and phone | Old desktop computer |
-| Experience | Basic | Comfortable | Basic, prefers Urdu labels |
+| Experience | Basic | Comfortable | Basic, prefers simple words and big buttons |
 
 ## 4. Scenarios and user stories (Lecture 03)
 
@@ -123,7 +123,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 
 | Stage | Action | Feeling | Pain point elsewhere | What Toolbox does |
 | --- | --- | --- | --- | --- |
-| Find a tool | Press Start now, pick "PDF & Documents", or search "compress pdf" | Hopeful | Adverts, look-alike buttons, 30 tools on one screen | 6 big categories first, then only that category's tools; search on every page (`/` or `Ctrl+K`), Urdu words work |
+| Find a tool | Press Start now, pick "PDF & Documents", or search "compress pdf" | Hopeful | Adverts, look-alike buttons, 30 tools on one screen | 6 big categories first, then only that category's tools; search on every page (`/` or `Ctrl+K`) |
 | Choose a file | Drop the file | Unsure it will work | Error only after uploading | Type and size checked at once, with a size bar against the limit |
 | Settings | Pick a size | Unsure what to pick | Technical terms (DPI, bitrate) | Choices in plain words: "2 MB, most online forms" |
 | Wait | Press the button | Impatient | No sign of progress | Progress bar with a percentage, Mistri at work, Cancel |
@@ -152,7 +152,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 | Flexibility and efficiency | Keyboard shortcuts for search; Jugaad chains for frequent multi-step jobs |
 | Typography, color, white space, hierarchy | Clear heading levels; color never the only signal; generous spacing; light and dark themes |
 | Progressive disclosure | Help on tool pages ("How to use", "Where your file goes", "Real-life example") and the FAQ are closed `<details>` panels; extra settings sit behind "More options" |
-| Motion with a purpose | Animations explain (the demo shows a file shrinking, a background being cut out); every moving part has a Pause button (WCAG 2.2.2), and with reduced motion nothing moves and nothing waits to appear |
+| Motion with a purpose | Animations explain (the demo shows a file shrinking, a background being cut out); every moving part has a Pause button (WCAG 2.2.2). An Animations switch in the header (On / Calm / Device) lets each person choose; by default it follows the device, and calm mode keeps fades and colour changes but stops all movement |
 | Responsive design | One column on phones, two on tablets, three on laptops; no sideways scrolling on 20 pages at 7 sizes in both themes (checked automatically) |
 
 ## 8. Interaction design (Lecture 05)
@@ -200,7 +200,7 @@ and by inspecting the code.
 | Screen readers | Progress is a real progress bar with a value; errors use `role="alert"`; status messages are announced politely; images have text alternatives |
 | Color | Never the only signal: every status has an icon and words |
 | Touch targets | No control smaller than 24 × 24 px (after the redesign: checked on 20 pages at 7 sizes; footer and breadcrumb links were 20 px tall and now have a larger invisible tap area) |
-| Motion | All movement stops when the device asks for reduced motion, and nothing is hidden waiting for a scroll; looping animations (demo, tool list) have a Pause button |
+| Motion | The Animations switch (header, and in the phone menu) turns movement off for the whole site, and starts in calm mode when the device asks for reduced motion (WCAG 2.3.3: a site setting and the device setting both count). Calm mode keeps fades and colour changes, nothing is hidden waiting for a scroll, and looping animations (demo, tool list) have a Pause button |
 | Language | Page language set; Urdu text shown right-to-left automatically (`dir="auto"`) |
 | Without JavaScript | A message explains that the tools need JavaScript |
 
@@ -256,7 +256,7 @@ rated with the course's scale and fixed the same day.
 | # | Heuristic | Evidence in Toolbox | Problem found | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Visibility of system status | Live "How to use" steps, size bars, progress with Cancel | Progress bar had no number, so a slow model download (minutes) looked stuck; downloads gave no confirmation | Medium | Fixed: percentage shown; "Saved as ... Look in your Downloads folder" |
-| 2 | Match with the real world | "2 MB, most online forms", "CNIC", "WhatsApp voice note", Urdu names for categories | None | – | – |
+| 2 | Match with the real world | "2 MB, most online forms", "CNIC", "WhatsApp voice note" | None | – | – |
 | 3 | User control and freedom | Cancel, Replace, Remove, Start over | Start over threw away an unsaved result without asking | Medium | Fixed: asks first, offers *Download first* |
 | 4 | Consistency and standards | One shared frame for all 35 tools | Share Link's footer said "deleted after 1 hour" (it keeps the file until the link expires) | Low | Fixed |
 | 5 | Error prevention | Type and size checked before any upload | Empty (0-byte) files were accepted and failed later; disabled buttons didn't say why | Medium | Fixed: empty files refused with advice; the reason shown under the button |

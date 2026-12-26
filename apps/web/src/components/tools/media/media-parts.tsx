@@ -7,6 +7,7 @@ import { m } from "motion/react"
 import { Film, Info, Music, RefreshCw, TriangleAlert } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { FlipText } from "@/components/motion/flip-text"
 import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { formatBytes } from "@/lib/format"
 import { formatTime } from "@/lib/media/commands"
@@ -152,7 +153,11 @@ export interface Choice<T extends string | number> {
   disabled?: boolean
 }
 
-/** A row of big cards where exactly one is chosen */
+/**
+ * A row of big cards where exactly one is chosen. The highlight slides to the chosen card, a card
+ * sinks a little when pressed and its icon square pops as it is chosen. Calm mode: the highlight and
+ * colours change without the movement.
+ */
 export function ChoiceCards<T extends string | number>({
   label,
   value,
@@ -198,9 +203,11 @@ export function ChoiceCards<T extends string | number>({
         {choices.map((choice, i) => {
           const on = choice.value === value
           return (
-            <button
+            <m.button
               key={choice.value}
               type="button"
+              whileTap={choice.disabled ? undefined : { scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 600, damping: 32 }}
               role="radio"
               aria-checked={on}
               tabIndex={i === index ? 0 : -1}
@@ -213,22 +220,32 @@ export function ChoiceCards<T extends string | number>({
                 on && "border-primary"
               )}
             >
-              {on && <m.span layoutId={`choice-${name}`} className="absolute inset-0 -z-10 rounded-2xl bg-primary/[0.06]" />}
+              {on && (
+                <m.span
+                  layoutId={`choice-${name}`}
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 -z-10 rounded-2xl bg-primary/[0.06]"
+                />
+              )}
               {choice.icon && (
-                <span
+                <m.span
+                  // pops when chosen (not on first show: initial={false})
+                  initial={false}
+                  animate={on ? { scale: [1, 1.18, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                  transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
                   className={cn(
                     "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
                     on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                   )}
                 >
                   <choice.icon className="size-5" aria-hidden="true" />
-                </span>
+                </m.span>
               )}
               <span>
                 <span className="block text-sm font-semibold">{choice.title}</span>
                 {choice.text && <span className="block text-xs text-muted-foreground">{choice.text}</span>}
               </span>
-            </button>
+            </m.button>
           )
         })}
       </div>
@@ -236,7 +253,7 @@ export function ChoiceCards<T extends string | number>({
   )
 }
 
-/** A labelled slider with its current value on the right */
+/** A labelled slider with its current value on the right; the value's digits roll as it changes (calm: cross-fade) */
 export function SliderField({
   id,
   label,
@@ -265,7 +282,7 @@ export function SliderField({
           {label}
         </label>
         <output htmlFor={id} className="text-sm font-semibold tabular-nums">
-          {display}
+          <FlipText text={display} />
         </output>
       </div>
       <input

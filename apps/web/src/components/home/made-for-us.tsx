@@ -6,8 +6,8 @@ import { SectionHeading } from "@/components/section-heading"
 const features = [
   {
     icon: Languages,
-    title: "Reads Urdu, not only English",
-    text: "Copy text from Urdu and English scans. Most free tools only understand English.",
+    title: "Copies text from photos",
+    text: "Turn a scanned page or a photo of a notice into text you can copy and search.",
     href: "/tools/ocr",
     link: "Try OCR",
   },
@@ -42,14 +42,14 @@ export function MadeForUs() {
           <SectionHeading
             eyebrow="Made for us"
             title="Built for students and everyday users in Pakistan"
-            description="The small things other tool sites forget: Urdu, CNIC photos and the WhatsApp size limit."
+            description="The small things other tool sites forget: scanned notices, CNIC photos and the WhatsApp size limit."
           />
         </Reveal>
         <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, text, href, link }) => (
             <StaggerItem key={title}>
-              <div className="group flex h-full flex-col rounded-3xl border bg-card p-6 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+              <div className="group flex h-full flex-col chrome-card rounded-3xl border bg-card p-6">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground chrome-pop transition-[scale,rotate] duration-300 ease-[var(--ease-spring)] motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-6">
                 <Icon className="size-6" aria-hidden="true" />
               </span>
               <h3 className="mt-5 text-lg font-bold">{title}</h3>

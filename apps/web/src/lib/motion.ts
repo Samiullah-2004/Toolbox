@@ -12,9 +12,10 @@ export const swapPreset = {
 } as const
 
 /**
- * For code outside React components (event handlers, plain functions).
- * Inside components use Motion's useReducedMotion(), which also reacts to setting changes.
+ * For code outside React components (event handlers, plain functions): true in calm mode (the site's
+ * Motion switch, or the device setting when nothing is chosen). Inside components use
+ * useReducedMotionSafe(), which also reacts to changes.
  */
 export function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  return typeof document !== "undefined" && document.documentElement.getAttribute("data-motion") === "calm"
 }

@@ -2,9 +2,11 @@
 
 // Pieces every server tool screen shares: the frame with the action button, and the chosen files.
 
+import { AnimatePresence, LayoutGroup, m } from "motion/react"
 import { Plus, RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { EditorProps } from "@/components/tools/editor-workspace"
+import { rowMotion } from "@/components/tools/list-motion"
 import { fileKey, WorkspaceFooter } from "@/components/tools/workspace-parts"
 import { FileThumb } from "@/components/upload/file-thumb"
 import { formatBytes } from "@/lib/format"
@@ -20,37 +22,53 @@ export function Shell({ tool, children, action }: { tool: Tool; children: React.
   )
 }
 
-/** The chosen files, with a way to replace them or add more */
+/**
+ * The chosen files, with a way to replace them or add more. A new file's row rises in, a removed one
+ * slides out to the left, and the rest glide up to close the gap (calm mode: they only fade).
+ */
 export function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, "tool" | "files" | "setFiles" | "chooseFiles">) {
   return (
-    <div className="space-y-2">
-      {files.map((file, i) => (
-        <div key={fileKey(file)} className="flex items-center gap-3 rounded-2xl border bg-background p-2">
-          <FileThumb file={file} className="size-12" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {fileTypeLabel(file)} &middot; {formatBytes(file.size)}
-            </p>
-          </div>
-          {tool.multiple ? (
-            <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={() => setFiles((current) => current.filter((_, at) => at !== i))}>
-              <X />
-            </Button>
-          ) : (
+    <LayoutGroup>
+      <div className="space-y-2">
+        <AnimatePresence initial={false}>
+          {files.map((file) => (
+            <m.div key={fileKey(file)} layout="position" {...rowMotion} className="flex items-center gap-3 rounded-2xl border bg-background p-2">
+              <FileThumb file={file} className="size-12" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{file.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {fileTypeLabel(file)} &middot; {formatBytes(file.size)}
+                </p>
+              </div>
+              {tool.multiple ? (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${file.name}`}
+                  // by identity, not index: a row sliding out keeps its old index, so a quick second
+                  // click must not remove the file that moved into its place
+                  onClick={() => setFiles((current) => current.filter((f) => fileKey(f) !== fileKey(file)))}
+                >
+                  <X />
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={chooseFiles}>
+                  <RefreshCw />
+                  Replace
+                </Button>
+              )}
+            </m.div>
+          ))}
+        </AnimatePresence>
+        {tool.multiple && (
+          <m.div layout="position" transition={rowMotion.transition}>
             <Button variant="outline" size="sm" onClick={chooseFiles}>
-              <RefreshCw />
-              Replace
+              <Plus />
+              Add more
             </Button>
-          )}
-        </div>
-      ))}
-      {tool.multiple && (
-        <Button variant="outline" size="sm" onClick={chooseFiles}>
-          <Plus />
-          Add more
-        </Button>
-      )}
-    </div>
+          </m.div>
+        )}
+      </div>
+    </LayoutGroup>
   )
 }

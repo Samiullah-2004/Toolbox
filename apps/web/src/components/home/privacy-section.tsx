@@ -20,7 +20,7 @@ const modes = [
     runsOn: "server" as const,
     icon: CloudUpload,
     title: "On our server",
-    text: "Smart jobs like reading Urdu text need our server. Your file is sent over a secure connection and deleted on its own after 1 hour.",
+    text: "Smart jobs like reading text from photos need our server. Your file is sent over a secure connection and deleted on its own after 1 hour.",
     examples: ["ocr", "pdf-to-word", "speech-to-text", "compress-pdf"],
     tone: "bg-teal/10 text-teal",
   },
@@ -42,11 +42,11 @@ export function PrivacySection() {
             const count = tools.filter((t) => t.runsOn === mode.runsOn).length
             return (
               <StaggerItem key={mode.runsOn}>
-                <div className="group flex h-full flex-col rounded-3xl border bg-card p-6 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-8">
+                <div className="group flex h-full flex-col chrome-card rounded-3xl border bg-card p-6 sm:p-8">
                 <div className="flex items-start justify-between gap-4">
                   <span
                     className={cn(
-                      "flex size-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
+                      "flex size-12 items-center justify-center rounded-2xl chrome-pop transition-[scale,rotate] duration-300 ease-[var(--ease-spring)] motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-6",
                       mode.tone
                     )}
                   >
@@ -68,7 +68,7 @@ export function PrivacySection() {
                     <Link
                       key={slug}
                       href={`/tools/${slug}`}
-                      className="rounded-full border bg-background px-3 py-1 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary active:scale-95"
+                      className="rounded-full border bg-background px-3 py-1 text-sm font-medium transition-all duration-200 hover:border-primary/50 hover:text-primary motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95"
                     >
                       {getTool(slug)!.name}
                     </Link>

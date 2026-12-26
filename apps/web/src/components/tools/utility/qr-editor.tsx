@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { AnimatePresence, m } from "motion/react"
 import { cn } from "cn"
 import { Textarea } from "@/components/ui/textarea"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
@@ -233,15 +234,34 @@ function QrEditor({ tool, onRun }: EditorProps) {
         </div>
 
         <div className="md:sticky md:top-24 md:self-start">
-          <div className="mx-auto flex aspect-square w-full max-w-60 items-center justify-center rounded-2xl border bg-white p-3" aria-live="polite">
-            {shown && !shown.error ? (
-              // eslint-disable-next-line @next/next/no-img-element -- generated on this page
-              <img src={shown.url} alt="Preview of your QR code" className="size-full" />
-            ) : (
-              <p className="px-4 text-center text-sm text-neutral-500">
-                {shown?.error ? "That is too much for one QR code. Use a shorter link or text." : "Your QR code appears here as you type."}
-              </p>
-            )}
+          {/* each new code fades in over the last one and settles from slightly smaller (calm mode: a plain cross-fade) */}
+          <div className="relative mx-auto flex aspect-square w-full max-w-60 items-center justify-center overflow-hidden rounded-2xl border bg-white p-3" aria-live="polite">
+            <AnimatePresence initial={false}>
+              {shown && !shown.error ? (
+                <m.div
+                  key={shown.url}
+                  className="absolute inset-3"
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.22, ease: "easeOut" } }}
+                  transition={{ type: "spring", stiffness: 380, damping: 28, opacity: { duration: 0.2, ease: "easeOut" } }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- generated on this page */}
+                  <img src={shown.url} alt="Preview of your QR code" className="size-full" />
+                </m.div>
+              ) : (
+                <m.p
+                  key={shown?.error ? "error" : "empty"}
+                  className="px-4 text-center text-sm text-neutral-600"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                  transition={{ duration: 0.25 }}
+                >
+                  {shown?.error ? "That is too much for one QR code. Use a shorter link or text." : "Your QR code appears here as you type."}
+                </m.p>
+              )}
+            </AnimatePresence>
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">Test it with your phone camera before printing.</p>
         </div>

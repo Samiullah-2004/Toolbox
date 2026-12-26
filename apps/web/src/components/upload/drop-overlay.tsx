@@ -32,7 +32,8 @@ function useDraggedKinds(enabled: boolean) {
 /**
  * Full-screen hint shown while a file is dragged over the page. With a tool, it also says what is
  * being dragged before it is let go ("1 PDF"), and if the tool can't open it, it says so and gives a
- * small shake, so nobody has to drop the file to find out.
+ * small shake, so nobody has to drop the file to find out. Mistri bobs while the file hovers.
+ * Calm mode: no shake or bob; the outline flashes red instead (tm-stroke-flash).
  */
 export function DropOverlay({
   active,
@@ -81,7 +82,7 @@ export function DropOverlay({
                 style={{ width: "calc(100% - 4px)", height: "calc(100% - 4px)" }}
                 fill="none"
                 strokeWidth="4"
-                className={cn("dash-march transition-colors", wrong ? "stroke-destructive/70" : "stroke-marigold")}
+                className={cn("dash-march transition-colors", wrong ? "tm-stroke-flash stroke-destructive/70" : "stroke-marigold")}
               />
             </svg>
             <m.div
@@ -89,7 +90,10 @@ export function DropOverlay({
               animate={{ scale: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 420, damping: 18 }}
             >
-              <Mascot mood={wrong ? "oops" : "working"} className="w-36 sm:w-44" />
+              {/* bobs gently while the file is in the air (a CSS loop: calm mode stops it) */}
+              <div className={cn(!wrong && "tm-bob")}>
+                <Mascot mood={wrong ? "oops" : "working"} className="w-36 sm:w-44" />
+              </div>
             </m.div>
             {what && (
               <p

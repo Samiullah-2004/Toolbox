@@ -1,10 +1,26 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { Skeleton } from "@/components/tools/tool-skeleton"
 import { getTool, type Tool } from "@/lib/tools"
 
+/**
+ * While the tool's code loads: the shape of the drop zone, with a band of light sweeping across it
+ * (calm mode: it gently pulses). Same height as before, so nothing jumps when the tool arrives.
+ */
 function WorkspaceLoading() {
-  return <div className="h-96 animate-pulse rounded-3xl border bg-card" role="status" aria-busy="true" aria-label="Loading tool" />
+  return (
+    <div className="h-96 rounded-3xl border bg-card p-4 sm:p-6" role="status" aria-busy="true" aria-label="Loading tool">
+      <Skeleton className="flex h-full flex-col items-center justify-center gap-6 rounded-[1.6rem]">
+        <span aria-hidden="true" className="tm-skeleton-part relative block h-28 w-24 rounded-xl" />
+        <span aria-hidden="true" className="flex w-full flex-col items-center gap-2.5">
+          <span className="tm-skeleton-part block h-6 w-56 max-w-[70%] rounded-full" />
+          <span className="tm-skeleton-part block h-3.5 w-40 max-w-[55%] rounded-full" />
+        </span>
+        <span aria-hidden="true" className="tm-skeleton-part block h-11 w-40 rounded-full" />
+      </Skeleton>
+    </div>
+  )
 }
 
 // Every tool has its own workspace, loaded only on its own page.

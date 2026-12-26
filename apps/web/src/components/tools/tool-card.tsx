@@ -1,31 +1,37 @@
 import { ViewTransition } from "react"
-import Link from "next/link"
 import { ArrowUpRight, CloudUpload, Lock } from "lucide-react"
 import { cn } from "cn"
 import { categoryStyles } from "@/lib/category-styles"
 import type { Tool } from "@/lib/tools"
+import { PopularBadge } from "@/components/tools/popular-badge"
+import { SpotlightLink } from "@/components/tools/spotlight-link"
 import { ToolIcon } from "@/components/tools/tool-icon"
 
 /**
  * One tool to choose. The whole card is the link, the arrow is always visible (touch screens have
  * no hover), and where the file goes is said in words, not with a coloured dot that needs a legend.
  * The icon carries a view-transition name so it flies into the header of the tool's page.
+ *
+ * Motion: on hover the card lifts on a springy curve and a soft light in the category's paint follows
+ * the mouse; the Popular label sweeps once when the card first comes into view. Calm mode keeps the
+ * colour changes (border, light, arrow) and drops the lift.
  */
 export function ToolCard({ tool, className, headingLevel = "h3" }: { tool: Tool; className?: string; headingLevel?: "h2" | "h3" }) {
   const styles = categoryStyles[tool.category]
   const Heading = headingLevel
   const onDevice = tool.runsOn === "browser"
   return (
-    <Link
+    <SpotlightLink
       href={`/tools/${tool.slug}`}
       transitionTypes={["nav-forward"]}
       className={cn(
-        "pressable group relative flex h-full flex-col gap-4 rounded-[1.4rem] border bg-card p-5 transition-[translate,box-shadow,border-color] duration-300 ease-[var(--ease-out)] sm:p-6",
-        "hover:-translate-y-1 hover:shadow-[0_22px_50px_-24px]",
+        "pressable spotlight tm-card group relative flex h-full flex-col gap-4 rounded-[1.4rem] border bg-card p-5 transition-[translate,scale,box-shadow,border-color] duration-[420ms] ease-[var(--ease-spring)] sm:p-6",
+        "hover:shadow-[0_22px_50px_-24px] motion-safe:hover:-translate-y-1.5",
         styles.hoverBorder,
         styles.glow,
         className
       )}
+      style={{ "--tm-card-paint": `var(--fill-${tool.category})` } as React.CSSProperties}
     >
       <div className="flex items-start justify-between gap-3">
         <ViewTransition name={`tool-icon-${tool.slug}`} share="morph" default="none">
@@ -53,9 +59,9 @@ export function ToolCard({ tool, className, headingLevel = "h3" }: { tool: Tool;
           {onDevice ? <Lock className="size-3.5" aria-hidden="true" /> : <CloudUpload className="size-3.5" aria-hidden="true" />}
           {onDevice ? "On your device" : "Uses our server"}
         </span>
-        {tool.popular && <span className="rounded-full bg-marigold px-2.5 py-1 text-[#0a0b1a]">Popular</span>}
+        {tool.popular && <PopularBadge />}
         {!tool.live && <span className="rounded-full border px-2.5 py-1 text-muted-foreground">Coming soon</span>}
       </p>
-    </Link>
+    </SpotlightLink>
   )
 }

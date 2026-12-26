@@ -1,0 +1,358 @@
+/* Motion for the tools: owned by one part of the redesign. Calm rules use [data-motion="calm"]. */
+/* Every name here starts with "tm-" so it never collides with the other motion sheets. Only
+   transform (translate/scale), opacity, clip-path and colour are animated. Loops stop in calm mode
+   and pause while their element is off screen (data-offscreen, set by useOffscreenPause). */
+
+/* ---------- Pausing loops off screen ---------- */
+.tm-pausable[data-offscreen],
+.tm-pausable[data-offscreen] *,
+.tm-pausable[data-offscreen]::before,
+.tm-pausable[data-offscreen]::after,
+.tm-pausable[data-offscreen] *::before,
+.tm-pausable[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Loading skeletons ----------
+   Full: a band of light sweeps across. Calm: the block gently pulses (a fade, no movement).
+   The base look is in the components layer, so Tailwind utilities on the same element (absolute,
+   a different background) still win. */
+@layer components {
+  .tm-skeleton {
+    --tm-shine: rgb(255 255 255 / 0.7);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--muted);
+  }
+  .dark .tm-skeleton {
+    --tm-shine: rgb(255 255 255 / 0.06);
+  }
+  .tm-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    translate: -100% 0;
+    background: linear-gradient(100deg, transparent 20%, var(--tm-shine) 50%, transparent 80%);
+    pointer-events: none;
+  }
+}
+[data-motion="full"] .tm-skeleton::after {
+  animation: tm-shimmer 1.6s var(--ease-in-out) infinite;
+}
+@keyframes tm-shimmer {
+  to {
+    translate: 100% 0;
+  }
+}
+/* the parts of a skeleton drawn on top of it (the dashed zone, the paper) */
+.tm-skeleton-part {
+  background-color: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+[data-motion="calm"] .tm-skeleton,
+[data-motion="calm"] .tm-pulse {
+  animation: tm-calm-pulse 1.8s ease-in-out infinite !important;
+}
+/* a pulse in both modes, for many small placeholders at once (page thumbnails) */
+.tm-pulse {
+  animation: tm-calm-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tm-calm-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* The document scanner's "Finding the paper": a scan line travels down the photo and back */
+.tm-scanline {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  translate: 0 -100%;
+  background: linear-gradient(to bottom, transparent 70%, color-mix(in oklch, var(--marigold) 28%, transparent));
+  border-bottom: 2px solid var(--marigold);
+}
+[data-motion="full"] .tm-scanline {
+  animation: tm-scan 2.2s var(--ease-in-out) infinite alternate;
+}
+[data-motion="calm"] .tm-scanline {
+  display: none;
+}
+@keyframes tm-scan {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* ---------- The drop zone ---------- */
+/* the paper stack floats gently while it waits */
+[data-motion="full"] .tm-float {
+  animation: tm-float 4.2s ease-in-out infinite;
+}
+@keyframes tm-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+/* a file is being dragged over the page: the outline turns to the action colour and its dashes march */
+.tm-dropzone[data-dragging] > svg rect {
+  stroke: color-mix(in oklch, var(--primary) 75%, transparent);
+}
+[data-motion="full"] .tm-dropzone[data-dragging] > svg rect {
+  animation: dash-march 0.9s linear infinite;
+}
+.tm-dropzone[data-dragging] {
+  background-color: color-mix(in oklch, var(--zone) 9%, transparent);
+}
+
+/* ---------- Progress ---------- */
+/* stripes that move along the progress bar while a job runs (full mode only) */
+.tm-stripes {
+  position: absolute;
+  inset-block: 0;
+  left: -16px;
+  right: 0;
+  background-image: linear-gradient(
+    -45deg,
+    rgb(255 255 255 / 0.22) 25%,
+    transparent 25% 50%,
+    rgb(255 255 255 / 0.22) 50% 75%,
+    transparent 75%
+  );
+  background-size: 16px 16px;
+  pointer-events: none;
+}
+.dark .tm-stripes {
+  background-image: linear-gradient(
+    -45deg,
+    rgb(10 11 26 / 0.22) 25%,
+    transparent 25% 50%,
+    rgb(10 11 26 / 0.22) 50% 75%,
+    transparent 75%
+  );
+}
+[data-motion="full"] .tm-stripes {
+  animation: tm-stripes 0.7s linear infinite;
+}
+@keyframes tm-stripes {
+  to {
+    translate: 16px 0;
+  }
+}
+/* no exact progress: a short bar sweeps along the track and back. Calm: the whole track pulses */
+[data-motion="full"] .tm-sweep {
+  animation: tm-sweep 1.2s ease-in-out infinite alternate;
+}
+@keyframes tm-sweep {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+[data-motion="calm"] .tm-sweep {
+  width: 100%;
+  opacity: 0.45;
+  animation: tm-sweep-pulse 1.8s ease-in-out infinite !important;
+}
+@keyframes tm-sweep-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- The main action button ---------- */
+/* when it becomes ready, a ring spreads out from it once */
+.tm-ready-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  border: 2px solid var(--primary);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-motion="full"] .tm-ready-ring {
+  animation: tm-ready-ring 0.9s var(--ease-out) 0.12s both;
+}
+/* calm: the ring only fades, it doesn't grow */
+[data-motion="calm"] .tm-ready-ring {
+  animation: tm-ready-fade 0.9s var(--ease-out) both !important;
+}
+@keyframes tm-ready-ring {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.08 1.45;
+  }
+}
+@keyframes tm-ready-fade {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- When something went wrong ---------- */
+/* calm mode: instead of the shake, the message's background flashes once */
+[data-motion="calm"] .tm-failure {
+  animation: tm-failure-flash 0.9s var(--ease-out) both !important;
+}
+@keyframes tm-failure-flash {
+  from {
+    background-color: color-mix(in oklch, var(--destructive) 26%, transparent);
+  }
+}
+/* the drop overlay in calm mode: the outline flashes instead of the shake */
+[data-motion="calm"] .tm-stroke-flash {
+  animation: tm-stroke-flash 1s var(--ease-out) both !important;
+}
+@keyframes tm-stroke-flash {
+  0% {
+    stroke: var(--destructive);
+  }
+  45% {
+    stroke: color-mix(in oklch, var(--destructive) 25%, transparent);
+  }
+  70% {
+    stroke: var(--destructive);
+  }
+}
+
+/* ---------- Recording ---------- */
+/* a ring grows out of the red dot while recording */
+.tm-live-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: var(--destructive);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-motion="full"] .tm-live-ring {
+  opacity: 1;
+  animation: live-ring 1.6s var(--ease-out) infinite;
+}
+/* calm: the dot itself fades in and out a little instead */
+[data-motion="calm"] .tm-rec-dot {
+  animation: tm-calm-pulse 2s ease-in-out infinite !important;
+}
+
+/* ---------- The editor appears ----------
+   Its parts rise in one after another (set data-staggering for the first second after it shows).
+   In the components layer, so a part that has its own animation (a spinner) keeps it. */
+@layer components {
+  .tm-stagger[data-staggering] > * > *,
+  .tm-stagger[data-staggering] > [data-sticky-actions] {
+    animation: tm-rise 0.5s var(--ease-out) backwards;
+    animation-delay: calc(var(--tm-i, 0) * 60ms + 40ms);
+  }
+  .tm-stagger[data-staggering] > [data-sticky-actions] > * {
+    animation: none;
+  }
+  .tm-stagger > * > :nth-child(2) {
+    --tm-i: 1;
+  }
+  .tm-stagger > * > :nth-child(3) {
+    --tm-i: 2;
+  }
+  .tm-stagger > * > :nth-child(4) {
+    --tm-i: 3;
+  }
+  .tm-stagger > * > :nth-child(5) {
+    --tm-i: 4;
+  }
+  .tm-stagger > * > :nth-child(6) {
+    --tm-i: 5;
+  }
+  .tm-stagger > * > :nth-child(7) {
+    --tm-i: 6;
+  }
+  .tm-stagger > * > :nth-child(n + 8) {
+    --tm-i: 7;
+  }
+  .tm-stagger > [data-sticky-actions] {
+    --tm-i: 6;
+  }
+  /* calm: the same order, as fades */
+  [data-motion="calm"] .tm-stagger[data-staggering] > * > *,
+  [data-motion="calm"] .tm-stagger[data-staggering] > [data-sticky-actions] {
+    animation: tm-fade 0.45s var(--ease-out) backwards !important;
+    animation-delay: calc(var(--tm-i, 0) * 60ms + 40ms) !important;
+  }
+  [data-motion="calm"] .tm-stagger[data-staggering] > [data-sticky-actions] > * {
+    animation: none !important;
+  }
+}
+@keyframes tm-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes tm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Help on the tool page ---------- */
+/* the body fades (and in full mode rises a little) as the section opens */
+details.tm-help[open] > .tm-help-body {
+  animation: tm-rise 0.4s var(--ease-out) both;
+}
+[data-motion="calm"] details.tm-help[open] > .tm-help-body {
+  animation: tm-fade 0.35s var(--ease-out) both !important;
+}
+
+/* ---------- Tool cards ---------- */
+/* the card's spotlight takes the category's paint */
+.tm-card {
+  --spot-color: var(--tm-card-paint, var(--primary));
+}
+/* the Popular label sweeps again while its card is hovered (mouse only) */
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .tm-badge-sweep::after {
+    animation: chamak 0.9s var(--ease-out) 0.05s both;
+  }
+}
+
+/* ---------- The drop overlay ---------- */
+/* Mistri bobs while a file is held over the page (full mode only; the overlay only shows mid-drag) */
+[data-motion="full"] .tm-bob {
+  animation: tm-bob 1.5s ease-in-out infinite;
+}
+@keyframes tm-bob {
+  50% {
+    translate: 0 -10px;
+    rotate: -3deg;
+  }
+}
+
+/* ---------- Choosing pages (Split PDF) ---------- */
+/* the tick springs into a page's badge when the page is chosen */
+[data-motion="full"] .tm-check-pop {
+  animation: tm-check-pop 0.42s var(--ease-spring) both;
+}
+@keyframes tm-check-pop {
+  from {
+    scale: 0;
+    rotate: -50deg;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}

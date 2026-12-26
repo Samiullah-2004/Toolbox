@@ -10,10 +10,6 @@ export interface Category {
   name: string
   /** Label for the navbar */
   shortName: string
-  localName: string
-  /** The local name in Urdu script (shown in Nastaliq next to the English name) */
-  urduName: string
-  localMeaning: string
   description: string
   icon: IconName
 }
@@ -50,9 +46,6 @@ export const categories: Category[] = [
     id: "pdf",
     shortName: "PDF",
     name: "PDF & Documents",
-    localName: "Kaagaz",
-    urduName: "کاغذ",
-    localMeaning: "Paper",
     description: "Merge, split, sign, compress and convert PDFs and scans.",
     icon: "FileText",
   },
@@ -60,9 +53,6 @@ export const categories: Category[] = [
     id: "video",
     shortName: "Video",
     name: "Video",
-    localName: "Filmy",
-    urduName: "فلمی",
-    localMeaning: "Movie style",
     description: "Convert, compress, trim and turn videos into GIFs.",
     icon: "Clapperboard",
   },
@@ -70,9 +60,6 @@ export const categories: Category[] = [
     id: "audio",
     shortName: "Audio",
     name: "Audio",
-    localName: "Awaaz",
-    urduName: "آواز",
-    localMeaning: "Voice",
     description: "Extract, cut, merge and clean up sound.",
     icon: "AudioWaveform",
   },
@@ -80,9 +67,6 @@ export const categories: Category[] = [
     id: "image",
     shortName: "Image",
     name: "Image",
-    localName: "Tasveer",
-    urduName: "تصویر",
-    localMeaning: "Picture",
     description: "Convert, compress, resize and make passport photos.",
     icon: "Image",
   },
@@ -90,9 +74,6 @@ export const categories: Category[] = [
     id: "speech",
     shortName: "Speech",
     name: "Speech & Subtitles",
-    localName: "Bol",
-    urduName: "بول",
-    localMeaning: "Speak",
     description: "Turn speech into text and subtitles, and text into speech.",
     icon: "Speech",
   },
@@ -100,16 +81,13 @@ export const categories: Category[] = [
     id: "utility",
     shortName: "Utilities",
     name: "Utilities",
-    localName: "Auzaar",
-    urduName: "اوزار",
-    localMeaning: "Tools",
     description: "Record your screen, share files and make QR codes.",
     icon: "Wrench",
   },
 ]
 
 export const tools: Tool[] = [
-  // PDF & Documents (Kaagaz)
+  // PDF & Documents
   {
     slug: "merge-pdf",
     name: "Merge PDF",
@@ -195,7 +173,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "ocr",
-    name: "OCR (Urdu & English)",
+    name: "Image to Text (OCR)",
     description: "Read the text in scanned papers and photos so you can copy and search it.",
     example: "A scanned bill becomes copyable text",
     category: "pdf",
@@ -294,7 +272,7 @@ export const tools: Tool[] = [
     live: true,
   },
 
-  // Video (Filmy)
+  // Video
   {
     slug: "convert-video",
     name: "Video Converter",
@@ -394,7 +372,7 @@ export const tools: Tool[] = [
     live: true,
   },
 
-  // Audio (Awaaz)
+  // Audio
   {
     slug: "video-to-mp3",
     name: "Video to MP3",
@@ -495,7 +473,7 @@ export const tools: Tool[] = [
     live: true,
   },
 
-  // Speech & Subtitles (Bol)
+  // Speech & Subtitles
   {
     slug: "speech-to-text",
     name: "Speech to Text",
@@ -563,7 +541,7 @@ export const tools: Tool[] = [
     live: true,
   },
 
-  // Image (Tasveer)
+  // Image
   {
     slug: "heic-to-jpg",
     name: "HEIC to JPG",
@@ -651,7 +629,7 @@ export const tools: Tool[] = [
     popular: true,
   },
 
-  // Utilities (Auzaar)
+  // Utilities
   {
     slug: "screen-recorder",
     name: "Screen & Voice Recorder",
@@ -900,7 +878,6 @@ export function searchKeywords(tool: Tool) {
     ...tool.keywords,
     tool.description,
     category.name,
-    category.localName,
     tool.runsOn === "browser" ? "on device private offline" : "server",
   ]
 }

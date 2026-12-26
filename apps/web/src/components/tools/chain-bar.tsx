@@ -1,14 +1,30 @@
 "use client"
 
 import Link from "next/link"
-import { m } from "motion/react"
+import { m, type Variants } from "motion/react"
 import { Check, Workflow, X } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { leaveChain, useChainStep } from "@/lib/jugaad-store"
 import { getTool } from "@/lib/tools"
 
-/** Shown above a tool when it is a step of a Jugaad chain: where you are, and what comes next */
+const ease = [0.23, 1, 0.32, 1] as const
+
+// the steps come in one after another; the line before a finished step fills from the left
+const list: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.12 } } }
+const pill: Variants = {
+  hidden: { opacity: 0, y: 8, scale: 0.9 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 460, damping: 26, opacity: { duration: 0.2 } } },
+}
+const line: Variants = {
+  hidden: { scaleX: 0 },
+  show: { scaleX: 1, transition: { duration: 0.45, ease, delay: 0.1 } },
+}
+
+/**
+ * Shown above a tool when it is a step of a Jugaad chain: where you are, and what comes next.
+ * The steps stagger in; calm mode keeps it to fades (Motion drops the movement).
+ */
 export function ChainBar({ slug }: { slug: string }) {
   const step = useChainStep(slug)
   if (!step) return null
@@ -36,7 +52,7 @@ export function ChainBar({ slug }: { slug: string }) {
           <X />
         </Button>
       </div>
-      <ol className="mt-3 flex flex-wrap items-center gap-1.5">
+      <m.ol variants={list} initial="hidden" animate="show" className="mt-3 flex flex-wrap items-center gap-1.5">
         {chain.steps.map((stepSlug, i) => {
           const tool = getTool(stepSlug)!
           const state = i < index ? "done" : i === index ? "current" : "next"
@@ -55,8 +71,12 @@ export function ChainBar({ slug }: { slug: string }) {
             </>
           )
           return (
-            <li key={stepSlug} className="flex items-center gap-1.5">
-              {i > 0 && <span className="h-px w-3 bg-border" aria-hidden="true" />}
+            <m.li key={stepSlug} variants={pill} className="flex items-center gap-1.5">
+              {i > 0 && (
+                <span className="relative h-px w-3 overflow-hidden bg-border" aria-hidden="true">
+                  {i <= index && <m.span variants={line} className="absolute inset-0 origin-left bg-success" />}
+                </span>
+              )}
               {state === "current" ? (
                 <span aria-current="step" className="flex items-center gap-1.5 rounded-full bg-card py-1 pr-2.5 pl-1 text-xs font-semibold shadow-sm ring-1 ring-primary/30">
                   {label}
@@ -72,10 +92,10 @@ export function ChainBar({ slug }: { slug: string }) {
                   {label}
                 </Link>
               )}
-            </li>
+            </m.li>
           )
         })}
-      </ol>
+      </m.ol>
     </m.nav>
   )
 }

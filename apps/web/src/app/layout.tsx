@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   description:
     "Merge, compress, convert and fix PDFs, videos, audio and photos for free. Most tools run in your browser, so your files never leave your device.",
   applicationName: "Toolbox",
-  keywords: ["merge pdf", "compress pdf", "video to mp3", "heic to jpg", "urdu ocr", "passport photo", "free tools"],
+  keywords: ["merge pdf", "compress pdf", "video to mp3", "heic to jpg", "image to text", "passport photo", "free tools"],
   authors: [{ name: "Sami" }],
 }
 

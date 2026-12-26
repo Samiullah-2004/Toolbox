@@ -79,7 +79,8 @@ export function PdfPageThumb({
       className={cn("relative flex items-center justify-center overflow-hidden", className)}
       style={{ aspectRatio: `1 / ${frame ?? Math.max(aspect, 1)}` }}
     >
-      {state === "waiting" && <div className="absolute inset-1 animate-pulse rounded-md bg-muted" aria-hidden="true" />}
+      {/* many thumbnails can wait at once, so a plain CSS pulse (both modes) rather than a sweep each */}
+      {state === "waiting" && <div className="tm-pulse absolute inset-1 rounded-md bg-muted" aria-hidden="true" />}
       {state === "error" && <FileWarning className="size-6 text-muted-foreground" aria-label="Preview not available" />}
       <canvas
         ref={canvasRef}

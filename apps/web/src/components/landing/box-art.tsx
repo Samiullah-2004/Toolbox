@@ -168,7 +168,7 @@ export function SoundWave() {
   )
 }
 
-/* ---- Urdu OCR: a phone photo of a notice, then typed text you can copy ---- */
+/* ---- OCR: a phone photo of a notice, then typed text you can copy ---- */
 
 export function NoticePhoto() {
   return (
@@ -199,14 +199,15 @@ export function NoticeText() {
   return (
     <svg viewBox="0 0 160 176" aria-hidden="true" className="size-full">
       <rect width="160" height="176" fill="#ffffff" />
-      <g style={{ fontFamily: "var(--font-urdu)" }} fill={INK} textAnchor="end" direction="rtl">
-        <text x="144" y="52" fontSize="15">
-          امتحان پیر سے شروع
+      <g style={{ fontFamily: "var(--font-heading)" }} fill={INK} fontWeight="700">
+        <text x="18" y="52" fontSize="17">
+          EXAMS START
         </text>
-        <text x="144" y="84" fontSize="15">
-          کمرہ نمبر بارہ
+        <text x="18" y="76" fontSize="17">
+          MONDAY
         </text>
       </g>
+      <rect x="18" y="88" width="64" height="3" rx="1.5" fill="var(--fill-pdf)" />
       <text x="18" y="114" fontSize="10.5" fill="#50546e" style={{ fontFamily: "var(--font-sans)" }}>
         Exams start Monday,
       </text>

@@ -1,0 +1,282 @@
+/* Motion for the landing: owned by one part of the redesign. Calm rules use [data-motion="calm"]. */
+/* Every name here starts with "lm-" so it never collides with the other motion sheets. Only
+   transform, opacity, stroke offsets and colour are animated. Hover-only effects need a mouse. */
+
+:root {
+  /* a real spring (overshoots a little, then settles) for hover answers; browsers without linear()
+     keep the cubic-bezier overshoot below */
+  --lm-spring: var(--ease-spring);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lm-spring: linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141,
+      0.281 6.7%,
+      0.723 12.9%,
+      0.938 16.7%,
+      1.017,
+      1.077,
+      1.121,
+      1.149 24.3%,
+      1.159,
+      1.163,
+      1.161,
+      1.154 29.9%,
+      1.129 32.8%,
+      1.051 39.6%,
+      1.017 43.1%,
+      0.991,
+      0.977 51%,
+      0.974 53.8%,
+      0.975 57.1%,
+      0.997 69.8%,
+      1.003 76.9%,
+      1
+    );
+  }
+}
+
+@keyframes lm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Hero: the aurora ----------
+   Three soft blobs of truck paint drifting very slowly behind the headline. Transform only, paused
+   off screen (data-paused, set by hero-aurora.tsx), still in calm mode. Low alpha, so every text
+   colour on top keeps its AA contrast. */
+.lm-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: paint;
+  pointer-events: none;
+}
+.lm-blob {
+  position: absolute;
+  width: min(70vmax, 900px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lm-blob), transparent);
+  animation: lm-drift-a 26s ease-in-out infinite alternate;
+}
+.lm-blob-a {
+  --lm-blob: color-mix(in oklch, var(--marigold) 30%, transparent);
+  top: -35%;
+  left: -25%;
+}
+.lm-blob-b {
+  --lm-blob: color-mix(in oklch, var(--fill-video) 26%, transparent);
+  top: -10%;
+  right: -30%;
+  animation-name: lm-drift-b;
+  animation-duration: 30s;
+}
+.lm-blob-c {
+  --lm-blob: color-mix(in oklch, var(--fill-pdf) 18%, transparent);
+  bottom: -45%;
+  left: 20%;
+  animation-name: lm-drift-c;
+  animation-duration: 22s;
+}
+.dark .lm-blob-a {
+  --lm-blob: color-mix(in oklch, var(--marigold) 16%, transparent);
+}
+.dark .lm-blob-b {
+  --lm-blob: color-mix(in oklch, var(--fill-video) 20%, transparent);
+}
+.dark .lm-blob-c {
+  --lm-blob: color-mix(in oklch, var(--fill-pdf) 13%, transparent);
+}
+.lm-aurora[data-paused] .lm-blob {
+  animation-play-state: paused;
+}
+[data-motion="calm"] .lm-blob {
+  animation: none !important;
+}
+@keyframes lm-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18%, 12%, 0) scale(1.18);
+  }
+}
+@keyframes lm-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-16%, 14%, 0) scale(0.9);
+  }
+}
+@keyframes lm-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  to {
+    transform: translate3d(-12%, -16%, 0) scale(1.15);
+  }
+}
+
+/* ---------- Section titles: the marigold brush stroke ----------
+   Each path has pathLength="1", so a dash of 1 is the whole stroke. It draws itself the first time
+   it scrolls into view (useReveal sets data-visible); hidden only once JavaScript runs. */
+.lm-brush path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) var(--delay, 350ms),
+    opacity 0.15s linear var(--delay, 350ms);
+}
+.motion-ready .lm-brush:not([data-visible]) path {
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+/* calm: the stroke is simply there, and fades in */
+[data-motion="calm"] .lm-brush path {
+  stroke-dashoffset: 0 !important;
+  transition: opacity 0.6s var(--ease-out) var(--delay, 350ms);
+}
+
+/* ---------- Category tiles ---------- */
+/* the whole tile lifts toward the mouse (CSS translate composes with the tilt's transform) */
+.lm-tile-lift {
+  transition: translate 0.55s var(--lm-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-motion="full"] .lm-tile-lift:hover {
+    translate: 0 -6px;
+  }
+}
+[data-motion="full"] .lm-tile-lift:has(:focus-visible) {
+  translate: 0 -6px;
+}
+/* the round arrow: grows and turns with a spring */
+.lm-arrow {
+  transition:
+    rotate 0.6s var(--lm-spring),
+    scale 0.6s var(--lm-spring),
+    background-color var(--dur-small) var(--ease-out);
+}
+/* the press ripple (added by category-tile.tsx, full mode only) */
+.lm-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Benefits ---------- */
+/* the phone draws its outline, then its parts pop in one by one (when the bento scrolls in) */
+.lm-phone-outline {
+  stroke-dasharray: 1;
+}
+.lm-phone-part {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.motion-ready [data-stagger][data-visible] .lm-phone-outline {
+  animation: lm-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+}
+.motion-ready [data-stagger][data-visible] .lm-phone-part {
+  animation: lm-pop 0.6s var(--ease-spring) both;
+  animation-delay: calc(1.05s + var(--i, 0) * 0.14s);
+}
+[data-motion="calm"].motion-ready [data-stagger][data-visible] .lm-phone-outline,
+[data-motion="calm"].motion-ready [data-stagger][data-visible] .lm-phone-part {
+  animation: lm-fade 0.6s var(--ease-out) 0.3s both !important;
+}
+@keyframes lm-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+/* ---------- Marquee: a name answers the mouse ----------
+   It takes the colour of its tool's category (text-safe in both themes) and grows a little. */
+.lm-marquee-item {
+  transition:
+    scale 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    -webkit-text-stroke-color 0.2s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-marquee-item:hover {
+    color: var(--lm-hover);
+  }
+  .lm-marquee-item[data-outline]:hover {
+    color: transparent;
+    -webkit-text-stroke-color: var(--lm-hover);
+  }
+  [data-motion="full"] .lm-marquee-item:hover {
+    scale: 1.05;
+  }
+}
+
+/* ---------- FAQ: the answer rises in as its question opens ---------- */
+details.faq[open] .lm-faq-answer {
+  animation: lm-answer 0.5s var(--ease-out) 80ms both;
+}
+@keyframes lm-answer {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+[data-motion="calm"] details.faq[open] .lm-faq-answer {
+  animation: lm-fade 0.4s var(--ease-out) both !important;
+}
+
+/* ---------- Closing: the six paint blocks lift and lean, the icon wiggles ---------- */
+.lm-block {
+  transition:
+    translate 0.55s var(--lm-spring),
+    rotate 0.55s var(--lm-spring),
+    scale var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-small) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-motion="full"] .lm-block:hover {
+    translate: 0 -8px;
+    rotate: var(--lean, -2deg);
+  }
+  [data-motion="full"] .lm-block:hover .lm-block-icon {
+    animation: lm-wiggle 0.6s ease-in-out;
+  }
+}
+[data-motion="full"] .lm-block:focus-visible {
+  translate: 0 -8px;
+  rotate: var(--lean, -2deg);
+}
+@keyframes lm-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-14deg) scale(1.12);
+  }
+  45% {
+    transform: rotate(10deg) scale(1.12);
+  }
+  70% {
+    transform: rotate(-5deg) scale(1.06);
+  }
+}

@@ -3,10 +3,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
-import { cn } from "cn"
 import { CategoryTools } from "@/components/categories/category-tools"
 import { SceneStage } from "@/components/categories/scene-stage"
+import { CountUp } from "@/components/motion/count-up"
 import { PageTransition } from "@/components/motion/page-transition"
+import { Stagger, StaggerItem } from "@/components/motion/reveal"
+import { Skeleton } from "@/components/tools/tool-skeleton"
 import { icons } from "@/lib/icons"
 import { riseDelay } from "@/lib/motion"
 import { categories, getCategory, isCategoryId, toolsInCategory } from "@/lib/tools"
@@ -34,7 +36,7 @@ export default function CategoryPage({ params }: PageProps<"/category/[id]">) {
 
 /**
  * Step 2 of the flow. The category's tile from the last page grows into the poster at the top
- * (same paint, same Urdu name, same little scene), and its tools sit right under it.
+ * (same paint, same name, same little scene), and its tools sit right under it.
  */
 async function CategoryContent({ params }: { params: PageProps<"/category/[id]">["params"] }) {
   const { id } = await params
@@ -63,9 +65,6 @@ async function CategoryContent({ params }: { params: PageProps<"/category/[id]">
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     All categories
                   </Link>
-                  <p lang="ur" dir="rtl" className="urdu -mt-1 text-4xl leading-none opacity-80 sm:text-5xl lg:hidden">
-                    {category.urduName}
-                  </p>
                 </div>
                 <h1 id="category-title" className="title rise mt-6 text-[clamp(2.75rem,11vw,6.25rem)] leading-[0.9] sm:mt-10" style={riseDelay(40)}>
                   {category.name}
@@ -74,8 +73,12 @@ async function CategoryContent({ params }: { params: PageProps<"/category/[id]">
                   {category.description}
                 </p>
                 <p className="rise mt-6 flex flex-wrap gap-2 text-sm font-semibold" style={riseDelay(160)}>
-                  <span className="rounded-full bg-[#0a0b1a] px-3.5 py-1.5 text-white">
-                    {list.length} free {list.length === 1 ? "tool" : "tools"}
+                  {/* pops in, and the number counts up (the real number is in the HTML) */}
+                  <span className="chrome-chip-pop rounded-full bg-[#0a0b1a] px-3.5 py-1.5 text-white" style={riseDelay(320)}>
+                    <span className="inline-block text-right tabular-nums" style={{ minWidth: `${String(list.length).length}ch` }}>
+                      <CountUp to={list.length} />
+                    </span>{" "}
+                    free {list.length === 1 ? "tool" : "tools"}
                   </span>
                   {onDevice > 0 && (
                     <span className="rounded-full bg-white/65 px-3.5 py-1.5">
@@ -85,9 +88,6 @@ async function CategoryContent({ params }: { params: PageProps<"/category/[id]">
                 </p>
               </div>
               <div className="relative">
-                <p lang="ur" dir="rtl" className="urdu absolute top-0 right-0 hidden text-6xl leading-none opacity-80 lg:block">
-                  {category.urduName}
-                </p>
                 <SceneStage id={id} className="mx-auto h-36 w-full max-w-md sm:h-48 lg:mt-10 lg:h-64" />
               </div>
             </div>
@@ -102,41 +102,42 @@ async function CategoryContent({ params }: { params: PageProps<"/category/[id]">
           <h2 id="other-title" className="title text-2xl sm:text-3xl">
             Something else?
           </h2>
-          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {/* the other five rise in one after another when they come into view */}
+          <Stagger as="ul" gap={70} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {categories
               .filter((c) => c.id !== id)
               .map((c) => {
                 const Icon = icons[c.icon]
                 return (
-                  <li key={c.id}>
+                  <StaggerItem as="li" key={c.id}>
                     <Link
                       href={`/category/${c.id}`}
-                      className="pressable group flex h-full min-h-24 flex-col justify-between gap-4 rounded-[1.25rem] p-4 text-[#0a0b1a] ring-1 ring-black/10 transition-transform duration-300 ease-[var(--ease-out)] hover:-translate-y-1 dark:ring-0"
+                      className="pressable group flex h-full min-h-24 flex-col justify-between gap-4 rounded-[1.25rem] p-4 text-[#0a0b1a] ring-1 ring-black/10 transition-transform duration-300 ease-[var(--ease-out)] motion-safe:hover:-translate-y-1 dark:ring-0"
                       style={{ background: `var(--fill-${c.id})` }}
                     >
-                      <Icon className="size-6 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-110" aria-hidden="true" />
+                      <Icon className="size-6 transition-transform duration-300 ease-[var(--ease-spring)] motion-safe:group-hover:-rotate-6 motion-safe:group-hover:scale-110" aria-hidden="true" />
                       <span className="title text-base leading-tight sm:text-lg">{c.name}</span>
                     </Link>
-                  </li>
+                  </StaggerItem>
                 )
               })}
-          </ul>
+          </Stagger>
         </nav>
       </div>
     </PageTransition>
   )
 }
 
+/** While the category loads: a band of light sweeps over the blocks (calm mode: they gently pulse) */
 function CategorySkeleton() {
-  const block = "animate-pulse rounded-lg bg-muted"
   return (
     <div role="status" aria-busy="true" aria-label="Loading tools">
       <div className="container-page pt-4 sm:pt-6">
-        <div className={cn(block, "h-80 rounded-[2rem] sm:h-96")} />
+        <Skeleton className="h-80 rounded-[2rem] sm:h-96" />
       </div>
       <div className="container-page grid gap-4 pt-12 pb-20 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className={cn(block, "h-52 rounded-[1.4rem]")} />
+          <Skeleton key={i} className="h-52 rounded-[1.4rem]" />
         ))}
       </div>
     </div>

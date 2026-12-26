@@ -5,6 +5,8 @@ import { AnimatePresence, m } from "motion/react"
 import { Mic, Monitor, MonitorSpeaker, Pause, Play, Square } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { FlipText } from "@/components/motion/flip-text"
+import { useOffscreenPause } from "@/components/motion/use-offscreen-pause"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
 import { ChoiceCards, Notice } from "@/components/tools/media/media-parts"
 import { WorkspaceFooter } from "@/components/tools/workspace-parts"
@@ -13,6 +15,20 @@ import { formatTime } from "@/lib/media/commands"
 import type { Tool } from "@/lib/tools"
 
 type Source = "screen" | "screen-mic" | "mic"
+/**
+ * The red recording dot. While recording, a ring keeps spreading out of it (calm mode: the dot gently
+ * pulses instead); the loop pauses while it is scrolled out of view.
+ */
+function LiveDot({ paused }: { paused: boolean }) {
+  const ref = useOffscreenPause<HTMLSpanElement>()
+  return (
+    <span ref={ref} className="tm-pausable relative flex size-3" aria-hidden="true">
+      {!paused && <span className="tm-live-ring" />}
+      <span className={cn("relative size-3 rounded-full bg-destructive", !paused && "tm-rec-dot")} />
+    </span>
+  )
+}
+
 type Phase = { name: "choose" } | { name: "countdown"; left: number } | { name: "recording"; paused: boolean }
 
 const sources: { value: Source; icon: typeof Mic; title: string; text: string }[] = [
@@ -245,11 +261,12 @@ function RecorderEditor({ tool, onRun }: EditorProps) {
             ) : phase.name === "recording" ? (
               <m.div key="rec" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative space-y-4">
                 <p className="flex items-center justify-center gap-2 text-sm font-semibold">
-                  <span className={cn("size-3 rounded-full bg-destructive", !phase.paused && "animate-pulse")} aria-hidden="true" />
+                  <LiveDot paused={phase.paused} />
                   {phase.paused ? "Paused" : "Recording"}
                 </p>
+                {/* the digits flip over like a station board as the seconds go by (calm mode: they cross-fade) */}
                 <p className="font-heading text-5xl font-bold tabular-nums" role="timer" aria-label="Recording time">
-                  {formatTime(seconds, false)}
+                  <FlipText text={formatTime(seconds, false)} />
                 </p>
                 {source !== "screen" && (
                   <div className="mx-auto flex h-6 w-48 items-end justify-center gap-1" aria-hidden="true">

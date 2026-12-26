@@ -123,7 +123,7 @@ function OcrEditor(props: EditorProps) {
         onChange={setLanguage}
         className="grid-cols-3"
         choices={[
-          { value: "urdu", title: "Urdu", text: "اردو" },
+          { value: "urdu", title: "Urdu" },
           { value: "english", title: "English" },
           { value: "both", title: "Both", text: "Mixed papers" },
         ]}

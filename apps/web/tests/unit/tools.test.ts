@@ -95,7 +95,7 @@ describe("recognising files", () => {
 })
 
 describe("search", () => {
-  it("finds tools by name, keyword and Roman Urdu-friendly words", () => {
+  it("finds tools by name and keyword", () => {
     expect(searchTools("merge")[0].slug).toBe("merge-pdf")
     expect(searchTools("heic").map((t) => t.slug)).toContain("heic-to-jpg")
     expect(searchTools("whatsapp").length).toBeGreaterThan(0)

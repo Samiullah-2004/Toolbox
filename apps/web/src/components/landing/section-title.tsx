@@ -1,21 +1,21 @@
 import { cn } from "cn"
 import { Reveal, RevealTitle } from "@/components/motion/reveal"
+import { BrushStroke } from "@/components/landing/brush-stroke"
 
 /**
- * The heading of a landing section: a big sentence-case title that rises out of a mask, and one line
- * under it. No small label above it: the heading says enough. `urdu` adds the same idea in Nastaliq.
+ * The heading of a landing section: a big sentence-case title that rises out of a mask, a marigold
+ * brush stroke that paints itself under it, and one line under that. No small label above it: the
+ * heading says enough.
  */
 export function SectionTitle({
   title,
   description,
-  urdu,
   align = "left",
   id,
   className,
 }: {
   title: React.ReactNode
   description?: React.ReactNode
-  urdu?: string
   align?: "center" | "left"
   /** id of the h2, for aria-labelledby on the section */
   id?: string
@@ -26,16 +26,10 @@ export function SectionTitle({
       <RevealTitle id={id} className="title text-[clamp(2.5rem,7vw,4.5rem)] leading-[0.95]">
         {title}
       </RevealTitle>
-      {urdu && (
-        <Reveal delay={120}>
-          <p lang="ur" dir="rtl" className={cn("urdu mt-2 text-2xl text-muted-foreground", align === "center" ? "text-center" : "text-left")}>
-            {urdu}
-          </p>
-        </Reveal>
-      )}
+      <BrushStroke className={cn("mt-2", align === "center" && "mx-auto")} />
       {description && (
         <Reveal delay={160}>
-          <p className={cn("mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
+          <p className={cn("mt-3 max-w-xl text-lg leading-relaxed text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
         </Reveal>
       )}
     </div>

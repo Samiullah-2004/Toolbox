@@ -8,6 +8,7 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { PdfPageThumb } from "@/components/tools/pdf/pdf-page-thumb"
 import { SignatureDialog, type Signature } from "@/components/tools/pdf/signature-dialog"
+import { Skeleton } from "@/components/tools/tool-skeleton"
 import {
   ActionButton,
   FileDropzone,
@@ -86,7 +87,7 @@ export function SignWorkspace({ tool }: { tool: Tool }) {
                 </Button>
               </p>
             ) : (
-              <div className="h-96 animate-pulse rounded-2xl bg-muted" role="status" aria-busy="true" aria-label="Reading the PDF" />
+              <Skeleton className="h-96 rounded-2xl" role="status" aria-busy="true" aria-label="Reading the PDF" />
             )}
           </m.div>
         )}
@@ -356,7 +357,7 @@ function PageCanvas({
           aria-label={`Page ${page}`}
           className={cn("block rounded-sm bg-white shadow-lg transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")}
         />
-        {!ready && <div className="absolute inset-0 min-h-80 min-w-56 animate-pulse rounded-sm bg-muted" aria-hidden="true" />}
+        {!ready && <Skeleton className="absolute inset-0 min-h-80 min-w-56 rounded-sm" aria-hidden="true" />}
         {signature &&
           placements.map((placement) => (
             <SignatureBox

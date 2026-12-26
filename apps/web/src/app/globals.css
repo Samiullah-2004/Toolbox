@@ -1,8 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/motion-landing.css";
+@import "../styles/motion-chrome.css";
+@import "../styles/motion-tools.css";
 
 @custom-variant dark (&:is(.dark *));
+/* motion-safe: / motion-reduce: follow the site's Motion switch (<html data-motion>, see
+   lib/motion-pref.ts), not only the device setting, so the switch controls everything */
+@custom-variant motion-safe (&:where([data-motion="full"], [data-motion="full"] *));
+@custom-variant motion-reduce (&:where([data-motion="calm"], [data-motion="calm"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -50,7 +57,6 @@
   --color-fill-utility: var(--fill-utility);
   --color-road: var(--road);
   --color-marigold: var(--marigold);
-  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -369,15 +375,6 @@
   }
 }
 
-/* Urdu in Nastaliq, from the phone's own fonts (no download). Always next to the English. */
-@utility urdu {
-  font-family: var(--font-urdu);
-  direction: rtl;
-  line-height: 2.1;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
 
 /* Everything you can press sinks a little: on phones this is most of what makes a page feel alive */
 @utility pressable {
@@ -730,11 +727,9 @@ details.faq::details-content {
 details.faq[open]::details-content {
   block-size: auto;
 }
-@media (prefers-reduced-motion: reduce) {
-  /* the universal reduce rule doesn't reach this pseudo-element */
-  details.faq::details-content {
-    transition: none;
-  }
+/* calm mode: the answer fades in instead of sliding open (the universal rule can't reach this pseudo-element) */
+[data-motion="calm"] details.faq::details-content {
+  transition: content-visibility var(--dur-large) allow-discrete;
 }
 
 /* Draws an SVG stroke from start to end (the hero underline, the step connector) */
@@ -964,37 +959,59 @@ html body[data-scroll-locked] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    /* no waiting either: staggered items appear at once instead of sitting invisible */
-    animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
-    scroll-behavior: auto !important;
+/* ---------- Calm mode ----------
+   <html data-motion="calm">: the site's Motion switch is off, or the device asks for less motion
+   and nothing was chosen. Nothing travels, zooms, loops or parallaxes, but the page is not dead:
+   things still fade in, colours still change on hover, and pages crossfade (fades are safe for
+   people who get dizzy from movement). Movement-only keyframes stop; transitions (hover, press,
+   open) stay, because they answer the person's own hand. */
+[data-motion="calm"] *,
+[data-motion="calm"] *::before,
+[data-motion="calm"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+/* entrances become plain fades */
+[data-motion="calm"] .rise {
+  animation: calm-fade 0.5s var(--ease-out) both !important;
+  animation-delay: var(--delay, 0ms) !important;
+}
+@keyframes calm-fade {
+  from {
+    opacity: 0;
   }
-  .theme-switching::view-transition-new(root) {
-    animation: none;
-  }
-  /* pages swap at once: no slide, no morph */
-  ::view-transition-group(*),
-  ::view-transition-image-pair(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-  /* nothing waits for a scroll to appear either: with less motion, every section is simply there */
-  .motion-ready .reveal:not([data-visible]),
-  .motion-ready [data-stagger]:not([data-visible]) > .reveal-item,
-  .motion-ready .reveal-line:not([data-visible]),
-  .motion-ready .reveal-title:not([data-visible]) {
-    opacity: 1;
-    transform: none;
-    clip-path: none;
-  }
+}
+[data-motion="calm"].motion-ready .reveal:not([data-visible]),
+[data-motion="calm"].motion-ready [data-stagger]:not([data-visible]) > .reveal-item {
+  transform: none;
+}
+[data-motion="calm"].motion-ready .reveal-title:not([data-visible]) {
+  clip-path: none;
+  transform: none;
+  opacity: 0;
+}
+[data-motion="calm"] .reveal-title {
+  transition: opacity 0.6s var(--ease-out);
+}
+[data-motion="calm"].motion-ready .reveal-line:not([data-visible]) {
+  transform: none;
+}
+[data-motion="calm"].theme-switching::view-transition-new(root) {
+  animation: none;
+}
+/* pages crossfade instead of sliding and morphing */
+[data-motion="calm"]::view-transition-group(*),
+[data-motion="calm"]::view-transition-image-pair(*) {
+  animation: none !important;
+}
+[data-motion="calm"]::view-transition-old(*),
+[data-motion="calm"]::view-transition-new(*) {
+  animation: 200ms var(--ease-out) both vt-fade !important;
+}
+[data-motion="calm"]::view-transition-old(*) {
+  animation-direction: reverse !important;
 }
 
 /*

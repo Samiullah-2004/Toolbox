@@ -57,7 +57,7 @@ export const categoryStyles: Record<
 
 /** Three things you can do in each category, in plain words (shown on the category tiles) */
 export const categoryExamples: Record<CategoryId, string> = {
-  pdf: "Merge, compress, sign, read Urdu scans",
+  pdf: "Merge, compress, sign, copy text from scans",
   video: "Convert, shrink for WhatsApp, trim, make GIFs",
   audio: "Video to MP3, cut, voice notes, remove noise",
   image: "HEIC to JPG, compress, resize, passport photos",

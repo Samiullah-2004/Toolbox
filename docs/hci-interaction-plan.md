@@ -78,7 +78,7 @@ header, to every tool inside it, so colour tells people where they are (recognit
 
 ### Category page
 
-- A poster in the category's paint with its English and Urdu name and its scene, which plays when the page opens.
+- A poster in the category's paint with its name and its scene, which plays when the page opens.
 - Filter chips: **All / On your device / Uses our server**, with counts. The highlight slides to the chosen chip and the cards move to their new places instead of jumping; a screen reader hears "Showing 4 tools that work on your device".
 - Tool cards: a paint-coloured icon that tilts on hover, the arrow turns, and labels say in words where the file goes, whether the tool is popular, and whether it is still coming.
 - "Something else?" blocks for the other five categories at the bottom, so there is no dead end.

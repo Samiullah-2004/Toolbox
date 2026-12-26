@@ -17,6 +17,15 @@ const items: { id: Section; href: string; label: string }[] = [
 function NavLinks({ active }: { active: Section | null }) {
   // The soft highlight slides to whichever link the mouse is over
   const [hovered, setHovered] = useState<Section | null>(null)
+  // The active underline slides from link to link. When there was no underline before (coming from
+  // a page with no active link), it grows out from its centre instead. Not on first paint: the server
+  // HTML must show it, so it is there before (and without) JavaScript.
+  const [previous, setPrevious] = useState(active)
+  const [grow, setGrow] = useState(false)
+  if (previous !== active) {
+    setPrevious(active)
+    setGrow(previous === null)
+  }
 
   return (
     <ul className="flex items-center gap-1" onMouseLeave={() => setHovered(null)}>
@@ -40,7 +49,13 @@ function NavLinks({ active }: { active: Section | null }) {
               )}
               {item.label}
               {isActive && (
-                <m.span layoutId="nav-active" className="absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-primary" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                <m.span
+                  layoutId="nav-active"
+                  className="absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-primary"
+                  initial={grow ? { scaleX: 0, opacity: 0 } : false}
+                  animate={{ scaleX: 1, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 34, opacity: { duration: 0.2 } }}
+                />
               )}
             </Link>
           </li>

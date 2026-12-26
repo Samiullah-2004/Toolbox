@@ -4,10 +4,12 @@
 // shell a job to run (see editor-workspace.tsx).
 
 import { useEffect, useRef, useState } from "react"
+import { AnimatePresence, LayoutGroup, m } from "motion/react"
 import { Link2, Link2Off, Plus, X } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
+import { rowMotion } from "@/components/tools/list-motion"
 import { ChoiceCards, Notice } from "@/components/tools/media/media-parts"
 import { ActionButton, fileKey, WorkspaceFooter } from "@/components/tools/workspace-parts"
 import { FileThumb } from "@/components/upload/file-thumb"
@@ -61,7 +63,10 @@ function useImageInfo(files: File[]) {
   return (file: File) => infos.get(file) ?? null
 }
 
-/** The chosen pictures, with a way to remove one or add more */
+/**
+ * The chosen pictures, with a way to remove one or add more. A new picture's row rises in, a removed
+ * one slides out and the rest glide up (calm mode: fades only). Long batches skip the gliding.
+ */
 function ImageList({
   files,
   setFiles,
@@ -88,27 +93,39 @@ function ImageList({
           {multiple ? "Add more" : "Replace"}
         </Button>
       </div>
-      <ul className="max-h-80 space-y-2 overflow-y-auto">
-        {files.map((file, i) => (
-          <li key={fileKey(file)} className="flex items-center gap-3 rounded-2xl border bg-background p-2">
-            <FileThumb file={file} className="size-12" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{file.name}</p>
-              <p className="text-xs text-muted-foreground">{detail(file)}</p>
-            </div>
-            {multiple && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Remove ${file.name}`}
-                onClick={() => setFiles((current) => current.filter((_, at) => at !== i))}
+      <LayoutGroup>
+        {/* layoutScroll: the list scrolls, so Motion allows for the scroll when it measures the rows */}
+        <m.ul layoutScroll className="max-h-80 space-y-2 overflow-y-auto">
+          <AnimatePresence initial={false}>
+            {files.map((file) => (
+              <m.li
+                key={fileKey(file)}
+                layout={files.length <= 40 ? "position" : false}
+                {...rowMotion}
+                className="flex items-center gap-3 rounded-2xl border bg-background p-2"
               >
-                <X />
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+                <FileThumb file={file} className="size-12" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{file.name}</p>
+                  <p className="text-xs text-muted-foreground">{detail(file)}</p>
+                </div>
+                {multiple && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${file.name}`}
+                    // by identity, not index: a row that is sliding out keeps its old index, so a
+                    // quick second click must not remove the file that moved into its place
+                    onClick={() => setFiles((current) => current.filter((f) => fileKey(f) !== fileKey(file)))}
+                  >
+                    <X />
+                  </Button>
+                )}
+              </m.li>
+            ))}
+          </AnimatePresence>
+        </m.ul>
+      </LayoutGroup>
     </div>
   )
 }

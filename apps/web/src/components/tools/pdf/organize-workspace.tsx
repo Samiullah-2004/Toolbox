@@ -13,11 +13,13 @@ import {
 } from "@dnd-kit/core"
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { AnimatePresence, m } from "motion/react"
+import { AnimatePresence, LayoutGroup, m } from "motion/react"
 import { RefreshCw, RotateCcw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { tileMotion, useLeaving, useSortingLayout } from "@/components/tools/list-motion"
 import { PdfPageThumb } from "@/components/tools/pdf/pdf-page-thumb"
+import { Skeleton } from "@/components/tools/tool-skeleton"
 import {
   ActionButton,
   FileDropzone,
@@ -127,7 +129,7 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
                 </Button>
               </p>
             ) : (
-              <div className="h-72 animate-pulse rounded-2xl bg-muted" role="status" aria-busy="true" aria-label="Reading the PDF" />
+              <Skeleton className="h-72 rounded-2xl" role="status" aria-busy="true" aria-label="Reading the PDF" />
             )}
           </m.div>
         )}
@@ -159,7 +161,12 @@ function PageBoard({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
+  // pages glide into the gap a removed page leaves; a drag is left to dnd-kit (see useSortingLayout).
+  // Long documents skip the gliding, so a 200-page PDF doesn't measure 200 tiles on every change
+  const sorting = useSortingLayout()
+  const glide = items.length <= MAX_GLIDING
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    sorting.settle()
     if (!over || active.id === over.id) return
     setItems((current) => {
       const from = current.findIndex((item) => item.id === active.id)
@@ -218,20 +225,32 @@ function PageBoard({
             </Button>
           </div>
         ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={sorting.onDragStart}
+            onDragEnd={onDragEnd}
+            onDragCancel={sorting.settle}
+          >
             <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {items.map((item, index) => (
-                  <SortablePage
-                    key={item.id}
-                    item={item}
-                    position={index + 1}
-                    file={file}
-                    onRotate={(by) => rotate(item.id, by)}
-                    onRemove={() => remove(item.id)}
-                  />
-                ))}
-              </ul>
+              <LayoutGroup>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  <AnimatePresence initial={false}>
+                    {items.map((item, index) => (
+                      <SortablePage
+                        key={item.id}
+                        item={item}
+                        position={index + 1}
+                        file={file}
+                        glide={glide}
+                        layoutDependency={sorting.layoutDependency}
+                        onRotate={(by) => rotate(item.id, by)}
+                        onRemove={() => remove(item.id)}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </LayoutGroup>
             </SortableContext>
           </DndContext>
         )}
@@ -250,62 +269,74 @@ function PageBoard({
   )
 }
 
+/** Above this many pages the tiles stop gliding to new places (they still fade in and out) */
+const MAX_GLIDING = 40
+
 function SortablePage({
   item,
   position,
   file,
+  glide,
+  layoutDependency,
   onRotate,
   onRemove,
 }: {
   item: PageItem
   position: number
   file: File
+  glide: boolean
+  layoutDependency: string | undefined
   onRotate: (by: number) => void
   onRemove: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
   const moved = item.page !== position
+  const leaving = useLeaving()
 
+  // Two layers: Motion moves the outer one (in, out, and gliding to a new place), dnd-kit moves the
+  // inner one while it is dragged, so the two never fight over the same transform
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        "group relative rounded-2xl border bg-background p-2 transition-shadow",
-        isDragging ? "z-10 shadow-xl ring-2 ring-primary/40" : "hover:shadow-md"
-      )}
-    >
+    <m.li layout={glide ? "position" : false} layoutDependency={layoutDependency} {...tileMotion} inert={leaving} className={cn("relative", isDragging && "z-10")}>
       <div
-        className="cursor-grab touch-manipulation rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-        aria-label={`Page ${item.page}, now in position ${position}. Press space to pick up and move.`}
-        {...attributes}
-        {...listeners}
+        ref={setNodeRef}
+        style={{ transform: CSS.Transform.toString(transform), transition }}
+        className={cn(
+          "group relative h-full rounded-2xl border bg-background p-2 transition-shadow",
+          isDragging ? "z-10 shadow-xl ring-2 ring-primary/40" : "hover:shadow-md"
+        )}
       >
-        <PdfPageThumb file={file} page={item.page} rotate={item.rotate} width={150} frame={1.35} className="w-full" />
+        <div
+          className="cursor-grab touch-manipulation rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+          aria-label={`Page ${item.page}, now in position ${position}. Press space to pick up and move.`}
+          {...attributes}
+          {...listeners}
+        >
+          <PdfPageThumb file={file} page={item.page} rotate={item.rotate} width={150} frame={1.35} className="w-full" />
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-0.5">
+          <span className="pl-1 text-xs font-medium whitespace-nowrap tabular-nums">
+            Page {item.page}
+            {moved && <span className="text-primary"> &rarr; {position}</span>}
+          </span>
+          <span className="flex">
+            <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} left`} onClick={() => onRotate(-90)}>
+              <RotateCcw />
+            </Button>
+            <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} right`} onClick={() => onRotate(90)}>
+              <RotateCw />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove page ${item.page}`}
+              onClick={onRemove}
+              className="size-7 hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 />
+            </Button>
+          </span>
+        </div>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-0.5">
-        <span className="pl-1 text-xs font-medium whitespace-nowrap tabular-nums">
-          Page {item.page}
-          {moved && <span className="text-primary"> &rarr; {position}</span>}
-        </span>
-        <span className="flex">
-          <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} left`} onClick={() => onRotate(-90)}>
-            <RotateCcw />
-          </Button>
-          <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} right`} onClick={() => onRotate(90)}>
-            <RotateCw />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Remove page ${item.page}`}
-            onClick={onRemove}
-            className="size-7 hover:bg-destructive/10 hover:text-destructive"
-          >
-            <Trash2 />
-          </Button>
-        </span>
-      </div>
-    </li>
+    </m.li>
   )
 }

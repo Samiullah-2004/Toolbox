@@ -14,10 +14,10 @@ import {
 } from "motion/react"
 import { Pause, Play } from "lucide-react"
 import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
-import { tools } from "@/lib/tools"
+import { tools, type Tool } from "@/lib/tools"
 
 const half = Math.ceil(tools.length / 2)
-const rows = [tools.slice(0, half).map((t) => t.name), tools.slice(half).map((t) => t.name)]
+const rows = [tools.slice(0, half), tools.slice(half)]
 
 /** Keeps a value inside [min, max), wrapping around (for an endless row) */
 const wrap = (min: number, max: number, v: number) => {
@@ -28,25 +28,34 @@ const wrap = (min: number, max: number, v: number) => {
 /**
  * Two rows of tool names at poster size, sliding in opposite directions. Scrolling speeds them up
  * and scrolling up turns them around, so the page answers the hand that moves it. It stops off
- * screen, with the Pause button (WCAG 2.2.2), and stands still for reduced motion.
- * The names are not links: moving targets are hard to hit.
+ * screen, with the Pause button (WCAG 2.2.2), while the mouse is on the names, and stands still for
+ * reduced motion. A name under the mouse takes its category's colour and grows a little (calm mode:
+ * colour only). The names are not links: moving targets are hard to hit.
  */
 export function Marquee() {
   const ref = useRef<HTMLElement>(null)
   const reduced = useReducedMotionSafe()
   const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
   const visible = useInView(ref)
   const { scrollY } = useScroll()
   const speed = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 })
   const boost = useTransform(speed, [-2000, 0, 2000], [-5, 0, 5], { clamp: false })
 
-  const still = reduced || paused || !visible
+  const still = reduced || paused || hovered || !visible
 
   return (
     <section ref={ref} aria-label="All the tools in Toolbox" className="relative overflow-hidden border-y py-8 sm:py-10">
-      <div className="space-y-2 sm:space-y-3">
-        <Row names={rows[0]} direction={-1} boost={boost} still={still} />
-        <Row names={rows[1]} direction={1} boost={boost} still={still} outline />
+      <div
+        className="space-y-1 sm:space-y-2"
+        // the rows wait while the mouse is on them, so a name can be read (and its hover seen)
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setHovered(true)
+        }}
+        onPointerLeave={() => setHovered(false)}
+      >
+        <Row items={rows[0]} direction={-1} boost={boost} still={still} />
+        <Row items={rows[1]} direction={1} boost={boost} still={still} outline />
       </div>
       <button
         type="button"
@@ -62,7 +71,7 @@ export function Marquee() {
   )
 }
 
-function Row({ names, direction, boost, still, outline }: { names: string[]; direction: 1 | -1; boost: MotionValue<number>; still: boolean; outline?: boolean }) {
+function Row({ items, direction, boost, still, outline }: { items: Tool[]; direction: 1 | -1; boost: MotionValue<number>; still: boolean; outline?: boolean }) {
   const base = useMotionValue(0)
   const x = useTransform(base, (v) => `${wrap(-50, 0, v)}%`)
   const lastDirection = useRef<1 | -1>(direction)
@@ -82,16 +91,19 @@ function Row({ names, direction, boost, still, outline }: { names: string[]; dir
     // from the first paint, before any script runs)
     <div className="flex overflow-hidden whitespace-nowrap select-none motion-reduce:whitespace-normal">
       <m.ul
-        className="flex shrink-0 gap-8 pr-8 motion-reduce:w-full motion-reduce:shrink motion-reduce:transform-none! motion-reduce:flex-wrap motion-reduce:gap-x-6 motion-reduce:gap-y-1 motion-reduce:px-4 sm:motion-reduce:px-8"
+        className="flex shrink-0 gap-8 py-1 pr-8 motion-reduce:w-full motion-reduce:shrink motion-reduce:transform-none! motion-reduce:flex-wrap motion-reduce:gap-x-6 motion-reduce:gap-y-1 motion-reduce:px-4 sm:motion-reduce:px-8"
         style={{ x }}
       >
-        {[...names, ...names].map((name, i) => (
+        {[...items, ...items].map((tool, i) => (
           <li
             key={i}
-            aria-hidden={i >= names.length || undefined}
-            className={`title flex items-center gap-8 text-4xl sm:text-6xl motion-reduce:gap-6 motion-reduce:text-2xl sm:motion-reduce:text-4xl ${outline ? "text-transparent [-webkit-text-stroke:1.5px_var(--muted-foreground)]" : ""} ${i >= names.length ? "motion-reduce:hidden" : ""}`}
+            aria-hidden={i >= items.length || undefined}
+            data-outline={outline || undefined}
+            // lm-marquee-item: the hover colour and growth (motion-landing.css)
+            className={`lm-marquee-item title flex items-center gap-8 text-4xl sm:text-6xl motion-reduce:gap-6 motion-reduce:text-2xl sm:motion-reduce:text-4xl ${outline ? "text-transparent [-webkit-text-stroke:1.5px_var(--muted-foreground)]" : ""} ${i >= items.length ? "motion-reduce:hidden" : ""}`}
+            style={{ "--lm-hover": `var(--cat-${tool.category})` } as React.CSSProperties}
           >
-            {name}
+            {tool.name}
             <span className="size-3 shrink-0 rounded-full bg-primary sm:size-4" aria-hidden="true" />
           </li>
         ))}

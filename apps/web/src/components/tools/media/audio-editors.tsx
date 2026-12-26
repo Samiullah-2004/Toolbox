@@ -16,9 +16,11 @@ import {
 } from "@dnd-kit/core"
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
+import { AnimatePresence, LayoutGroup, m } from "motion/react"
 import { ArrowDown, ArrowUp, GripVertical, Music, Plus, RotateCcw, X } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { rowMotion, useLeaving, useSortingLayout } from "@/components/tools/list-motion"
 import { ClipSelector } from "@/components/tools/media/clip-selector"
 import {
   ChoiceCards,
@@ -261,62 +263,69 @@ function AudioRow({
   file,
   index,
   count,
+  layoutDependency,
   onMove,
   onRemove,
 }: {
   file: File
   index: number
   count: number
+  layoutDependency: string | undefined
   onMove: (from: number, to: number) => void
   onRemove: () => void
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: fileKey(file) })
   const length = useClipLength(file)
+  const leaving = useLeaving()
 
+  // Two layers: Motion moves the outer one (in, out, and gliding to a new place), dnd-kit moves the
+  // inner one while it is dragged, so the two never fight over the same transform
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
-        isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40"
-      )}
-    >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={`Drag to reorder ${file.name}`}
-        className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
+    <m.li layout="position" layoutDependency={layoutDependency} {...rowMotion} inert={leaving} className={cn("relative", isDragging && "z-10")}>
+      <div
+        ref={setNodeRef}
+        style={{ transform: CSS.Transform.toString(transform), transition }}
+        className={cn(
+          "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
+          isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40"
+        )}
       >
-        <GripVertical className="size-4" />
-      </button>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
-        {index + 1}
-      </span>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-        <Music className="size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{file.name}</p>
-        <p className="text-xs text-muted-foreground">
-          {length === null ? "" : `${formatTime(length, false)} · `}
-          {formatBytes(file.size)}
-        </p>
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          aria-label={`Drag to reorder ${file.name}`}
+          className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="size-4" />
+        </button>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
+          {index + 1}
+        </span>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <Music className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{file.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {length === null ? "" : `${formatTime(length, false)} · `}
+            {formatBytes(file.size)}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center">
+          <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+            <ArrowUp />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+            <ArrowDown />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+            <X />
+          </Button>
+        </div>
       </div>
-      <div className="flex shrink-0 items-center">
-        <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
-          <ArrowUp />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
-          <ArrowDown />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
-          <X />
-        </Button>
-      </div>
-    </li>
+    </m.li>
   )
 }
 
@@ -329,7 +338,10 @@ function MergeAudioEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorP
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
   const move = (from: number, to: number) => setFiles((current) => arrayMove(current, from, to))
+  // rows glide when moved with the arrows or removed; a drag is left to dnd-kit (see useSortingLayout)
+  const sorting = useSortingLayout()
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    sorting.settle()
     if (!over || active.id === over.id) return
     move(
       files.findIndex((f) => fileKey(f) === active.id),
@@ -377,20 +389,31 @@ function MergeAudioEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorP
           Add more
         </Button>
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={sorting.onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={sorting.settle}
+      >
         <SortableContext items={files.map(fileKey)} strategy={verticalListSortingStrategy}>
-          <ul className="space-y-2">
-            {files.map((file, i) => (
-              <AudioRow
-                key={fileKey(file)}
-                file={file}
-                index={i}
-                count={files.length}
-                onMove={move}
-                onRemove={() => setFiles((current) => current.filter((_, at) => at !== i))}
-              />
-            ))}
-          </ul>
+          <LayoutGroup>
+            <ul className="space-y-2">
+              <AnimatePresence initial={false}>
+                {files.map((file, i) => (
+                  <AudioRow
+                    key={fileKey(file)}
+                    file={file}
+                    index={i}
+                    count={files.length}
+                    layoutDependency={sorting.layoutDependency}
+                    onMove={move}
+                    onRemove={() => setFiles((current) => current.filter((_, at) => at !== i))}
+                  />
+                ))}
+              </AnimatePresence>
+            </ul>
+          </LayoutGroup>
         </SortableContext>
       </DndContext>
       {files.length === 1 && <Notice>Add at least one more clip to merge.</Notice>}

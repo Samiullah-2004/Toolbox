@@ -13,7 +13,8 @@ type Filter = "all" | "browser" | "server"
 /**
  * The category's tools with a filter for where the file goes. The highlight slides to the chosen
  * chip, and cards that leave or come back move into place instead of jumping. The filter is only
- * shown when the category has both kinds of tool.
+ * shown when the category has both kinds of tool. The chips sink when pressed and the chosen chip's
+ * count pops. Calm mode: the cards cross-fade quickly (0.18 s) and nothing moves.
  */
 export function CategoryTools({ id }: { id: CategoryId }) {
   const all = toolsInCategory(id)
@@ -43,16 +44,18 @@ export function CategoryTools({ id }: { id: CategoryId }) {
             {options.map((option) => {
               const active = filter === option.value
               return (
-                <button
+                <m.button
                   key={option.value}
                   type="button"
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: "spring", stiffness: 600, damping: 30 }}
                   aria-pressed={active}
                   onClick={() => {
                     setTouched(true)
                     setFilter(option.value)
                   }}
                   className={cn(
-                    "pressable relative flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+                    "relative flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
                     active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -65,8 +68,17 @@ export function CategoryTools({ id }: { id: CategoryId }) {
                     />
                   )}
                   <span className="relative">{option.label}</span>
-                  <span className="relative text-xs tabular-nums">{option.count}</span>
-                </button>
+                  {/* keyed by whether it is chosen, so the count pops as its chip is picked (not on page load) */}
+                  <m.span
+                    key={active ? "on" : "off"}
+                    initial={touched && active ? { scale: 0.5, opacity: 0.3 } : false}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 560, damping: 15, delay: 0.08, opacity: { duration: 0.15, delay: 0.08 } }}
+                    className="relative inline-block text-xs tabular-nums"
+                  >
+                    {option.count}
+                  </m.span>
+                </m.button>
               )
             })}
           </div>
@@ -83,10 +95,10 @@ export function CategoryTools({ id }: { id: CategoryId }) {
             <m.li
               key={tool.slug}
               layout={!reduced}
-              initial={reduced ? false : { opacity: 0, y: 24, scale: 0.96 }}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.94, transition: { duration: 0.18 } }}
-              transition={{ type: "spring", stiffness: 380, damping: 32, delay: reduced ? 0 : Math.min(i, 8) * 0.03 }}
+              exit={reduced ? { opacity: 0, transition: { duration: 0.18 } } : { opacity: 0, scale: 0.94, transition: { duration: 0.18 } }}
+              transition={reduced ? { duration: 0.18, ease: "easeOut" } : { type: "spring", stiffness: 380, damping: 32, delay: Math.min(i, 8) * 0.03 }}
               className={touched ? undefined : "rise"}
               style={touched ? undefined : riseDelay(120 + i * 45)}
             >

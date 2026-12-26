@@ -18,10 +18,11 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { AnimatePresence, m } from "motion/react"
+import { AnimatePresence, LayoutGroup, m } from "motion/react"
 import { ArrowDown, ArrowUp, GripVertical, Plus, TriangleAlert, X } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { rowMotion, useLeaving, useSortingLayout } from "@/components/tools/list-motion"
 import { PdfPageThumb } from "@/components/tools/pdf/pdf-page-thumb"
 import {
   ActionButton,
@@ -56,7 +57,10 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
   )
 
   const move = (from: number, to: number) => setFiles((current) => arrayMove(current, from, to))
+  // rows glide when moved with the arrows or removed; a drag is left to dnd-kit (see useSortingLayout)
+  const sorting = useSortingLayout()
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    sorting.settle()
     if (!over || active.id === over.id) return
     const from = files.findIndex((f) => fileKey(f) === active.id)
     const to = files.findIndex((f) => fileKey(f) === over.id)
@@ -129,21 +133,32 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
                     </Button>
                   </div>
 
-                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragStart={sorting.onDragStart}
+                    onDragEnd={onDragEnd}
+                    onDragCancel={sorting.settle}
+                  >
                     <SortableContext items={files.map(fileKey)} strategy={verticalListSortingStrategy}>
-                      <ul className="space-y-2">
-                        {files.map((file, i) => (
-                          <SortableFileRow
-                            key={fileKey(file)}
-                            file={file}
-                            index={i}
-                            count={files.length}
-                            info={infos[i]}
-                            onMove={move}
-                            onRemove={() => removeAt(i)}
-                          />
-                        ))}
-                      </ul>
+                      <LayoutGroup>
+                        <ul className="space-y-2">
+                          <AnimatePresence initial={false}>
+                            {files.map((file, i) => (
+                              <SortableFileRow
+                                key={fileKey(file)}
+                                file={file}
+                                index={i}
+                                count={files.length}
+                                info={infos[i]}
+                                layoutDependency={sorting.layoutDependency}
+                                onMove={move}
+                                onRemove={() => removeAt(i)}
+                              />
+                            ))}
+                          </AnimatePresence>
+                        </ul>
+                      </LayoutGroup>
                     </SortableContext>
                   </DndContext>
 
@@ -185,6 +200,7 @@ function SortableFileRow({
   index,
   count,
   info,
+  layoutDependency,
   onMove,
   onRemove,
 }: {
@@ -192,6 +208,7 @@ function SortableFileRow({
   index: number
   count: number
   info: PdfInfo
+  layoutDependency: string | undefined
   onMove: (from: number, to: number) => void
   onRemove: () => void
 }) {
@@ -199,68 +216,73 @@ function SortableFileRow({
     id: fileKey(file),
   })
   const problem = pdfProblem(info)
+  const leaving = useLeaving()
 
+  // Two layers: Motion moves the outer one (in, out, and gliding to a new place), dnd-kit moves the
+  // inner one while it is dragged, so the two never fight over the same transform
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
-        isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40",
-        problem && "border-destructive/50"
-      )}
-    >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={`Drag to reorder ${file.name}`}
-        className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
-      >
-        <GripVertical className="size-4" />
-      </button>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
-        {index + 1}
-      </span>
-      <PdfPageThumb file={file} page={1} width={44} className="w-11 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{file.name}</p>
-        {problem ? (
-          <p className="flex items-center gap-1 text-xs text-destructive">
-            <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-            {problem}
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {info.status === "ready" ? `${info.pages} ${info.pages === 1 ? "page" : "pages"}` : "Reading..."} &middot;{" "}
-            {formatBytes(file.size)}
-          </p>
+    <m.li layout="position" layoutDependency={layoutDependency} {...rowMotion} inert={leaving} className={cn("relative", isDragging && "z-10")}>
+      <div
+        ref={setNodeRef}
+        style={{ transform: CSS.Transform.toString(transform), transition }}
+        className={cn(
+          "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
+          isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40",
+          problem && "border-destructive/50"
         )}
-      </div>
-      <div className="flex shrink-0 items-center">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Move ${file.name} up`}
-          disabled={index === 0}
-          onClick={() => onMove(index, index - 1)}
+      >
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          aria-label={`Drag to reorder ${file.name}`}
+          className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
+          {...attributes}
+          {...listeners}
         >
-          <ArrowUp />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Move ${file.name} down`}
-          disabled={index === count - 1}
-          onClick={() => onMove(index, index + 1)}
-        >
-          <ArrowDown />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
-          <X />
-        </Button>
+          <GripVertical className="size-4" />
+        </button>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
+          {index + 1}
+        </span>
+        <PdfPageThumb file={file} page={1} width={44} className="w-11 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{file.name}</p>
+          {problem ? (
+            <p className="flex items-center gap-1 text-xs text-destructive">
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+              {problem}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {info.status === "ready" ? `${info.pages} ${info.pages === 1 ? "page" : "pages"}` : "Reading..."} &middot;{" "}
+              {formatBytes(file.size)}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Move ${file.name} up`}
+            disabled={index === 0}
+            onClick={() => onMove(index, index - 1)}
+          >
+            <ArrowUp />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Move ${file.name} down`}
+            disabled={index === count - 1}
+            onClick={() => onMove(index, index + 1)}
+          >
+            <ArrowDown />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+            <X />
+          </Button>
+        </div>
       </div>
-    </li>
+    </m.li>
   )
 }

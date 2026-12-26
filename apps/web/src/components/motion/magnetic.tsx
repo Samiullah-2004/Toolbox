@@ -1,7 +1,8 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { m, useMotionValue, useReducedMotion, useSpring } from "motion/react"
+import { m, useMotionValue, useSpring } from "motion/react"
+import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
 
 const FINE_POINTER = "(hover: hover) and (pointer: fine)"
 
@@ -27,7 +28,7 @@ export function Magnetic({ children, className, strength = 0.22 }: { children: R
   const springX = useSpring(x, { stiffness: 300, damping: 20 })
   const springY = useSpring(y, { stiffness: 300, damping: 20 })
   const fine = useFinePointer()
-  const reduced = useReducedMotion()
+  const reduced = useReducedMotionSafe()
   const active = fine && !reduced
 
   return (

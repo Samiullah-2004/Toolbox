@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, m } from "motion/react"
 import {
   fileKey,
@@ -90,6 +90,22 @@ export function EditorWorkspace<Plan>({
   }
   const showEditor = !panelShown && panelGone
 
+  // As the editor appears, its parts (file card, options, footer) rise in one after another: the
+  // tm-stagger rules in motion-tools.css run while data-staggering is set (calm mode: fades).
+  // Set before paint and cleared once they have landed, so parts added later don't wait.
+  const editorKey = tool.multiple || !file ? `editor-${round}` : fileKey(file)
+  const staggerBox = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = staggerBox.current
+    if (!showEditor || !box) return
+    box.setAttribute("data-staggering", "")
+    const timer = setTimeout(() => box.removeAttribute("data-staggering"), 1100)
+    return () => {
+      clearTimeout(timer)
+      box.removeAttribute("data-staggering")
+    }
+  }, [showEditor, editorKey])
+
   return (
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       {takesFiles && (
@@ -126,7 +142,9 @@ export function EditorWorkspace<Plan>({
           {/* keyed by file, so choosing a different file starts with fresh settings */}
           <m.div
             {...dismissOnEdit}
-            key={tool.multiple || !file ? `editor-${round}` : fileKey(file)}
+            ref={staggerBox}
+            key={editorKey}
+            className="tm-stagger"
             initial={swapPreset.initial}
             animate={showEditor ? swapPreset.animate : swapPreset.initial}
             transition={swapPreset.transition}

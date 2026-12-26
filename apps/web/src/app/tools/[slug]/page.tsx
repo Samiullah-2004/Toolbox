@@ -12,6 +12,7 @@ import { ToolSessionProvider } from "@/components/tools/tool-session"
 import { ToolCard } from "@/components/tools/tool-card"
 import { ToolWorkspace } from "@/components/tools/tool-workspace"
 import { PageTransition } from "@/components/motion/page-transition"
+import { Stagger, StaggerItem } from "@/components/motion/reveal"
 import { icons } from "@/lib/icons"
 import { riseDelay } from "@/lib/motion"
 import {
@@ -82,9 +83,6 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
               <ArrowLeft className="size-4" aria-hidden="true" />
               {category.name}
             </Link>
-            <span lang="ur" dir="rtl" className="urdu ml-auto text-3xl leading-none opacity-70 max-sm:hidden" aria-hidden="true">
-              {category.urduName}
-            </span>
           </div>
 
           <div className="mt-6 flex items-start gap-4 sm:mt-8 sm:items-center sm:gap-6">
@@ -140,20 +138,24 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
           <h2 id="next-title" className="title text-2xl sm:text-3xl">
             You might need next
           </h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {/* the cards rise in one after another as they scroll into view (calm mode: they fade in) */}
+          <Stagger as="ul" gap={90} className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {relatedTools(tool, 3).map((related) => (
-              <li key={related.slug}>
+              <StaggerItem as="li" key={related.slug}>
                 <ToolCard tool={related} />
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         </div>
       </section>
     </PageTransition>
   )
 }
 
-/** Help, folded away under the work area: open only what you need (one level of hiding) */
+/**
+ * Help, folded away under the work area: open only what you need (one level of hiding). The sections
+ * open smoothly like the FAQ (`faq` in globals.css) and their text fades up as they open (`tm-help`).
+ */
 function Help({ tool }: { tool: Tool }) {
   const onDevice = tool.runsOn === "browser"
   const sharing = tool.slug === "share-link"
@@ -195,13 +197,13 @@ function Help({ tool }: { tool: Tool }) {
   return (
     <div className="grid gap-3 pt-2 lg:grid-cols-3">
       {items.map(({ icon: Icon, title, body }) => (
-        <details key={title} className="group rounded-[1.25rem] border bg-card transition-colors open:bg-muted/40">
+        <details key={title} className="faq tm-help group rounded-[1.25rem] border bg-card transition-colors open:bg-muted/40">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
             <span className="flex-1">{title}</span>
             <ChevronDown className="size-4 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <div className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{body}</div>
+          <div className="tm-help-body px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{body}</div>
         </details>
       ))}
     </div>
@@ -209,7 +211,8 @@ function Help({ tool }: { tool: Tool }) {
 }
 
 function ToolPageSkeleton() {
-  const block = "animate-pulse rounded-lg bg-muted"
+  // a band of light sweeps across the placeholders (calm mode: they gently pulse)
+  const block = "tm-skeleton rounded-lg"
   return (
     <div role="status" aria-busy="true" aria-label="Loading tool">
       <div className="container-page max-w-5xl pt-5 pb-6 sm:pt-8 sm:pb-8">

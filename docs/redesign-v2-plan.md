@@ -1,5 +1,9 @@
 # Toolbox redesign, round 2: "Lorry at night"
 
+> Round 3 (27 December 2026) removed all the Urdu decoration described below (the Nastaliq lines, the
+> Roman taglines and the Urdu category names) and added the site Animations switch. See
+> [motion-plan-v3.md](motion-plan-v3.md).
+
 26 December 2026. The first redesign fixed the flow (landing → 6 categories → tools → tool), but the
 owner's verdict was right: it looked like a template and barely moved. A research pass (three agents:
 motion-design sources, what this codebase can do, a critique against SmokeScreen) found why:

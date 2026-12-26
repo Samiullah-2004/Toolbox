@@ -1,15 +1,15 @@
 "use client"
 
 import { useEffect, type RefObject } from "react"
-import { useReducedMotion } from "motion/react"
+import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
 
 /**
  * Makes the mascot's pupils follow the mouse. It writes two CSS variables on the SVG
  * once per animation frame, so React never re-renders while the mouse moves.
- * Skipped on touch screens and when the user prefers reduced motion.
+ * Skipped on touch screens and in calm mode.
  */
 export function useEyeTracking(ref: RefObject<SVGSVGElement | null>, maxOffset = 5) {
-  const reduced = useReducedMotion()
+  const reduced = useReducedMotionSafe()
 
   useEffect(() => {
     const svg = ref.current

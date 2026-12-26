@@ -262,14 +262,16 @@ function PagePicker({
                     >
                       <PdfPageThumb file={file} page={page} width={130} frame={1.35} className="w-full" />
                       <span className="mt-1 block text-center text-xs font-medium tabular-nums">{page}</span>
+                      {/* the badge fills on a springy curve and the tick springs in (CSS, so a
+                          hundred pages chosen at once stay cheap; calm mode: they simply appear) */}
                       <span
                         className={cn(
-                          "absolute top-1 right-1 flex size-6 items-center justify-center rounded-full border-2 transition-all duration-200",
+                          "absolute top-1 right-1 flex size-6 items-center justify-center rounded-full border-2 transition-[scale,background-color,border-color,color] duration-300 ease-[var(--ease-spring)]",
                           on ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-muted-foreground/40 bg-background"
                         )}
                         aria-hidden="true"
                       >
-                        {on && <Check className="size-3.5" strokeWidth={3} />}
+                        {on && <Check className="tm-check-pop size-3.5" strokeWidth={3} />}
                       </span>
                     </button>
                   </li>

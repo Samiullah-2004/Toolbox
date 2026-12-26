@@ -10,6 +10,7 @@ import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/edi
 import { ChoiceCards, Notice, SliderField } from "@/components/tools/media/media-parts"
 import { Files, Shell } from "@/components/tools/server/parts"
 import { ServerStatus } from "@/components/tools/server/server-editors"
+import { ScanSkeleton } from "@/components/tools/tool-skeleton"
 import { useToolSession } from "@/components/tools/tool-session"
 import { ActionButton, fileKey } from "@/components/tools/workspace-parts"
 import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
@@ -151,9 +152,14 @@ function ScannerEditor(props: EditorProps) {
           return (
             <li key={fileKey(file)} className="space-y-2">
               {found === undefined ? (
-                <div className="flex aspect-[4/3] items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-                  Finding the paper...
+                // a placeholder the size of the photo, with a scan line sweeping over it (calm mode: it
+                // gently pulses). The words sit on top, so they never fade with it
+                <div role="status" className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg text-sm text-muted-foreground">
+                  <ScanSkeleton aria-hidden="true" className="absolute inset-0" />
+                  <span className="relative flex items-center">
+                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+                    Finding the paper...
+                  </span>
                 </div>
               ) : found === "error" ? (
                 <Notice tone="error">This photo can&apos;t be read. Remove it, or try another one.</Notice>
@@ -536,9 +542,9 @@ function TranslateEditor(props: EditorProps) {
         onChange={setTarget}
         className="grid-cols-3"
         choices={[
-          { value: "urdu", title: "Urdu", text: "اردو" },
+          { value: "urdu", title: "Urdu" },
           { value: "english", title: "English" },
-          { value: "arabic", title: "Arabic", text: "العربية" },
+          { value: "arabic", title: "Arabic" },
         ]}
       />
       <Notice>The language of your file is found on its own. Translation runs on Toolbox&apos;s own server.</Notice>
