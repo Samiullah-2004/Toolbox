@@ -9,6 +9,8 @@ Everything is free, with no sign-up or login. Most tools run inside the browser,
 
 > University semester project by Sami.
 
+**Live:** https://toolbox-eta-weld.vercel.app (website, Vercel) · https://toolbox-api-urbt.onrender.com/health (server, Render, Frankfurt)
+
 ## Status
 
 Built in 8 weekly steps. All 35 tools work.

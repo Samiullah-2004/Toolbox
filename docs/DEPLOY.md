@@ -64,8 +64,9 @@ to about 800 / N to stay inside Supabase's free 1 GB.
 - **Visitors' addresses (do this first).** Open `https://<server>/health` on your laptop and on your
   phone's mobile data. `"your_address"` must be your own address each time (compare with any "what is my
   IP" site), and different on the two. If both show the same address, the server sees Render's proxy
-  instead of the visitor, and everyone would share one daily limit: change `TOOLBOX_PROXY_HOPS` in Render
-  (try `2`) and check again.
+  instead of the visitor, and everyone would share one daily limit: change `TOOLBOX_PROXY_HOPS` in
+  `render.yaml` and check again. On Render it is `3` (the visitor, then Cloudflare, then Render's own proxy):
+  `1` shows a `10.x` address and `2` a Cloudflare `104.x` address for everyone.
 - **Made-up addresses must not work.** Run these two; both must still show your own address:
 
   ```bash
