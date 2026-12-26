@@ -9,6 +9,7 @@ services:
     # free: every tool except Speech to Text and Subtitles. For those, choose Standard (2 GB) and add the
     # Docker build argument WITH_SPEECH=1 (docs/DEPLOY.md)
     plan: free
+    region: frankfurt # next to the Upstash database (Frankfurt) and Supabase (Ireland)
     healthCheckPath: /health
     autoDeploy: true
     envVars:
