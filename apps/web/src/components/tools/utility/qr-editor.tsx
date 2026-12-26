@@ -234,12 +234,17 @@ function QrEditor({ tool, onRun }: EditorProps) {
         </div>
 
         <div className="md:sticky md:top-24 md:self-start">
-          {/* each new code fades in over the last one and settles from slightly smaller (calm mode: a plain cross-fade) */}
-          <div className="relative mx-auto flex aspect-square w-full max-w-60 items-center justify-center overflow-hidden rounded-2xl border bg-white p-3" aria-live="polite">
+          {/* The code appears with a spring (calm mode: a fade). One stable <img> keeps its alt text and
+              only changes its src, and each new code shows through a white wash that fades away, so a
+              screen reader is not told about a new image on every keystroke. Only errors are announced. */}
+          <p className="sr-only" aria-live="polite">
+            {shown?.error ? "That is too much for one QR code. Use a shorter link or text." : ""}
+          </p>
+          <div className="relative mx-auto flex aspect-square w-full max-w-60 items-center justify-center overflow-hidden rounded-2xl border bg-white p-3">
             <AnimatePresence initial={false}>
               {shown && !shown.error ? (
                 <m.div
-                  key={shown.url}
+                  key="code"
                   className="absolute inset-3"
                   initial={{ opacity: 0, scale: 0.94 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -248,6 +253,14 @@ function QrEditor({ tool, onRun }: EditorProps) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- generated on this page */}
                   <img src={shown.url} alt="Preview of your QR code" className="size-full" />
+                  <m.span
+                    key={shown.url}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-white"
+                    initial={{ opacity: 0.7 }}
+                    animate={{ opacity: 0 }}
+                    transition={{ duration: 0.25, ease: "easeOut" }}
+                  />
                 </m.div>
               ) : (
                 <m.p

@@ -14,7 +14,8 @@ const QUERY = "(prefers-reduced-motion: reduce)"
 const EVENT = "toolbox-motion-change"
 
 /** Runs before first paint (inlined in <head>, next to the theme script) */
-export const motionInitScript = `(function(){try{var s=localStorage.getItem("${MOTION_STORAGE_KEY}");var m=s==="full"||s==="calm"?s:(matchMedia("${QUERY}").matches?"calm":"full");document.documentElement.setAttribute("data-motion",m)}catch(_){document.documentElement.setAttribute("data-motion","full")}})()`
+// If storage is blocked (privacy settings, sandboxed frames) it still follows the device.
+export const motionInitScript = `(function(){var d=document.documentElement,s=null;try{s=localStorage.getItem("${MOTION_STORAGE_KEY}")}catch(_){}var m=s==="full"||s==="calm"?s:"full";if(m!==s){try{m=matchMedia("${QUERY}").matches?"calm":"full"}catch(_){}}d.setAttribute("data-motion",m)})()`
 
 function readChoice(): MotionChoice {
   try {
