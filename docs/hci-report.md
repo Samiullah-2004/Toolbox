@@ -134,7 +134,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 
 | Principle | Where it is applied in Toolbox |
 | --- | --- |
-| Perception and attention | One main orange button per tool; warnings in amber with an icon; errors in red with an icon and text |
+| Perception and attention | One main button per tool (marigold yellow in dark mode, road-black in light mode); each kind of file has its own truck-paint colour that follows it from tile to tool; warnings in amber with an icon; errors in red with an icon and text |
 | Memory, recognition over recall | Choices shown as cards; categories with icons and examples ("Merge, compress, sign"); "Recently used on this device" chips on the categories page |
 | Cognitive load | One screen, one job: landing → category → tool. On a tool, a numbered step bar (① Choose file ② Adjust ③ Download) shows where you are; help is folded away until asked for |
 | Mental and conceptual models | A familiar "pick, drop, download" flow, taught once on the landing page ("Three steps. Every tool.") and repeated by the step bar on every tool |
@@ -273,10 +273,10 @@ what to do, notice the control, understand it, and see progress toward the goal?
 
 | Step | Knows what to do? | Notices the control? | Understands the result? | Notes |
 | --- | --- | --- | --- | --- |
-| 1. Open the site and find the tool | Yes: one large "Start now" button, then "What are you working on?" with 6 cards | Yes: the button is the brightest thing on the screen; "PDF & Documents" says "Merge, compress, sign" | Yes: the next page lists only the 11 PDF tools | Search (`/`) is a shortcut: "compress" finds Compress PDF first |
+| 1. Open the site and find the tool | Yes: the first screen shows a PDF being pushed through the Box and shrinking, and one large "Choose your file type" button; then "What's your file?" with 6 painted tiles | Yes: the button is the brightest thing on the screen; the red "PDF & Documents" tile is the biggest and says "Merge, compress, sign" | Yes: the tile grows into the next page, which lists only the 11 PDF tools (with a filter for tools that keep the file on the device) | Search (`/`) is a shortcut: "compress" finds Compress PDF first |
 | 2. Choose the PDF | Yes: step ① "Choose file" is highlighted; "Tap to choose your file" | Yes: the whole area is a button | Yes: file name, pages and a size bar appear, and the step bar moves to ② | Wrong files are refused with the accepted types |
 | 3. Choose the size | Yes: question "Make it smaller than" | Yes: four cards | Yes: each card says where that size is used | If already smaller, a note and the button explain it |
-| 4. Start | Yes: one orange button "Compress PDF" | Yes: on phones it stays at the bottom of the screen | Yes: "Mistri is working on it", progress with % | Cancel always visible |
+| 4. Start | Yes: one big button "Compress PDF" | Yes: on phones it stays at the bottom of the screen | Yes: "Mistri is working on it", progress with % | Cancel always visible |
 | 5. Download | Yes: "Your file is ready" | Yes: large Download button | Yes: "Saved as ... Look in your Downloads folder" | Next tools offered for the same file |
 
 Result: no step needs knowledge the user doesn't have.
@@ -311,6 +311,28 @@ found more, all fixed and re-tested in the browser:
 | The green "live" dot pulsed for 7 seconds, or without end | WCAG 2.2.2 Pause, stop, hide | Low | Two pulses, under 5 seconds |
 | In light mode the start of the orange gradient words was pale yellow (1.6:1) | Accessibility | Medium | Light mode uses deeper colours, every part at least 3.6:1 |
 | "See how it works" in the hero went to the demo, while "How it works" in the menu went to the steps | 4 Consistency | Low | The hero button now says "Watch it work", like the demo's title |
+
+**Third pass, after the second redesign (27 December 2026).** The second redesign ("Lorry at
+night": truck-art colours, the Box, the pinned story, painted category tiles, page transitions; see
+[the interaction plan](hci-interaction-plan.md)) was reviewed by two reviewers: one for logic, one for
+accessibility and motion. A second reviewer checked each finding again. Twenty were confirmed (about
+sixteen different problems), all fixed and re-tested in the browser:
+
+| Problem | Heuristic | Priority | Fix |
+| --- | --- | --- | --- |
+| With "reduce motion" on, the landing page was drawn one way on the server and another way in the browser, so React rebuilt the page (an error in the console) and the closing question could stay shrunk | WCAG 2.3.3 / robustness | High | A reduced-motion check that agrees with the server on the first draw; the moving parts are also stopped by CSS from the very first paint |
+| In the Box, keyboard focus was lost each time the next file came in | WCAG 2.4.3 Focus order | High | One card is reused for every file, so focus stays on it |
+| Pressing Enter on the Box during its one-time hint was undone by the hint | 3 User control | Medium | The hint stops for good the moment the visitor touches, drags or presses a key |
+| Pressing "Next" while a file was going through finished the old file on top of the new one, and the old card flashed back to "before" while leaving | 1 Visibility of status | Medium | Every running push is tracked and cancelled; the card leaves, changes while hidden, and comes back |
+| The Box's screen-reader label could name the previous file | Screen readers | Low | The label is worked out from the current file every time |
+| The card still tilted with "reduce motion" on | WCAG 2.3.3 | Low | No tilt with reduced motion |
+| Each category tile had an extra, empty Tab stop in front of its link | WCAG 2.4.3, 4.1.2 | Medium | The press effect moved onto the link itself |
+| Waiting steps in "How it works" were faded to 2:1 contrast, and on phones their sentences were hidden from screen readers too | WCAG 1.4.3, 1.3.1 | Medium | Waiting steps use the muted text colour (over 4.5:1); on phones the hidden sentences stay readable by screen readers |
+| Faded text in the "How it works" picture, the filter counts, the "On your device" label in light mode (4.3:1) and the red "wrong file" label in dark mode (2.8:1) were below 4.5:1 | WCAG 1.4.3 | Medium | Solid colours instead of see-through text, a deeper green in light mode, and dark text on the red label in dark mode |
+| The "wrong file" shake never played | 9 Help users recognise errors | Low | The panel shakes when the dragged file can't be used |
+| The FAQ answers still slid open with reduced motion | WCAG 2.3.3 | Low | They open at once with reduced motion |
+| With reduced motion the tool-name band was one long line with half the names off screen | WCAG 2.3.3, 1.4.10 | Medium | It becomes a still list that wraps |
+| The band's Pause button changed its name and said "pressed" at the same time ("Play, pressed") | Screen readers | Low | One fixed name, "Pause the moving list", with pressed on or off |
 
 ## 14. Testing (Lecture 14)
 

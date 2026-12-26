@@ -42,6 +42,15 @@
   --color-cat-image: var(--cat-image);
   --color-cat-speech: var(--cat-speech);
   --color-cat-utility: var(--cat-utility);
+  --color-fill-pdf: var(--fill-pdf);
+  --color-fill-video: var(--fill-video);
+  --color-fill-audio: var(--fill-audio);
+  --color-fill-image: var(--fill-image);
+  --color-fill-speech: var(--fill-speech);
+  --color-fill-utility: var(--fill-utility);
+  --color-road: var(--road);
+  --color-marigold: var(--marigold);
+  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -113,78 +122,103 @@
   }
 }
 
-/* Light: warm off-white paper, ink text, burnt-orange actions, teal support */
+/*
+ * "Lorry at night": Pakistani truck art on a dark road. Solid truck-paint colour blocks (one per
+ * category), one marigold action colour, cool paper for the light theme. See docs/redesign-v2-plan.md.
+ *
+ * --fill-*  the truck-paint block colours: the same in both themes, always with --road text on them
+ *           (every pair is at least 6.3:1)
+ * --cat-*   the same hues made safe as TEXT on the page background of each theme (4.5:1 or more)
+ */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
-  --background: oklch(0.985 0.006 80);
-  --foreground: oklch(0.22 0.03 245);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 245);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 245);
-  --primary: oklch(0.565 0.18 46);
-  --primary-foreground: oklch(0.99 0.005 80);
-  --secondary: oklch(0.95 0.025 200);
-  --secondary-foreground: oklch(0.36 0.07 215);
-  --muted: oklch(0.96 0.008 80);
-  --muted-foreground: oklch(0.47 0.025 245);
-  --accent: oklch(0.955 0.03 60);
-  --accent-foreground: oklch(0.42 0.13 40);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.012 80);
-  --input: oklch(0.88 0.014 80);
-  --ring: oklch(0.565 0.18 46);
+  --road: #0a0b1a;
+  --marigold: #ffc727;
+  --fill-pdf: #ff5a4e;
+  --fill-video: #8b97ff;
+  --fill-audio: #2dd4bf;
+  --fill-image: #8be04e;
+  --fill-speech: #ff77c0;
+  --fill-utility: #c9d1e0;
 
-  --brand: oklch(0.67 0.2 44);
-  --teal: oklch(0.5 0.09 215);
-  --teal-foreground: oklch(0.99 0 0);
-  --saffron: oklch(0.84 0.16 85);
-  --success: oklch(0.48 0.12 155);
-  --warning: oklch(0.6 0.14 70);
+  /* motion tokens (Emil Kowalski's curves): never ease-in on UI */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-press: 160ms;
+  --dur-small: 220ms;
+  --dur-large: 380ms;
 
-  --cat-pdf: oklch(0.54 0.2 32);
-  --cat-video: oklch(0.55 0.21 5);
-  --cat-audio: oklch(0.52 0.1 195);
-  --cat-image: oklch(0.52 0.15 145);
-  --cat-speech: oklch(0.53 0.17 260);
-  --cat-utility: oklch(0.53 0.13 65);
+  /* Light: cool paper, ink type, ink buttons with marigold letters */
+  --background: #f7f7fb;
+  --foreground: #0a0b1a;
+  --card: #ffffff;
+  --card-foreground: #0a0b1a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0b1a;
+  --primary: #0a0b1a;
+  --primary-foreground: #ffc727;
+  --secondary: #ecedf5;
+  --secondary-foreground: #1e2140;
+  --muted: #eeeff6;
+  --muted-foreground: #50546e;
+  --accent: #fff3c4;
+  --accent-foreground: #4d3900;
+  --destructive: #d92d20;
+  --border: #e1e2ee;
+  --input: #cfd1e1;
+  --ring: #0a0b1a;
+
+  --brand: #ffc727;
+  --teal: oklch(0.5 0.09 190);
+  --teal-foreground: #ffffff;
+  --saffron: #ffc727;
+  --success: #126b33;
+  --warning: #9a5b00;
+
+  --cat-pdf: oklch(0.53 0.2 28);
+  --cat-video: oklch(0.5 0.2 275);
+  --cat-audio: oklch(0.5 0.09 185);
+  --cat-image: oklch(0.5 0.14 140);
+  --cat-speech: oklch(0.52 0.2 352);
+  --cat-utility: oklch(0.48 0.03 262);
 }
 
-/* Dark: near-black ink (like a stage), warm amber actions */
+/* Dark: the road at night. Marigold buttons with ink letters; the paints used at full strength */
 .dark {
-  --background: oklch(0.145 0.012 260);
-  --foreground: oklch(0.965 0.006 80);
-  --card: oklch(0.185 0.014 260);
-  --card-foreground: oklch(0.965 0.006 80);
-  --popover: oklch(0.2 0.015 260);
-  --popover-foreground: oklch(0.965 0.006 80);
-  --primary: oklch(0.76 0.16 62);
-  --primary-foreground: oklch(0.17 0.02 260);
-  --secondary: oklch(0.26 0.03 230);
-  --secondary-foreground: oklch(0.88 0.04 200);
-  --muted: oklch(0.225 0.014 260);
-  --muted-foreground: oklch(0.74 0.015 260);
-  --accent: oklch(0.25 0.02 260);
-  --accent-foreground: oklch(0.86 0.1 62);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.76 0.16 62);
+  --background: #0a0b1a;
+  --foreground: #f2f3fa;
+  --card: #12142b;
+  --card-foreground: #f2f3fa;
+  --popover: #161936;
+  --popover-foreground: #f2f3fa;
+  --primary: #ffc727;
+  --primary-foreground: #0a0b1a;
+  --secondary: #1b1e3d;
+  --secondary-foreground: #dce0f5;
+  --muted: #171a33;
+  --muted-foreground: #a6abc8;
+  --accent: #1d2042;
+  --accent-foreground: #ffd866;
+  --destructive: #ff6b5e;
+  --border: rgb(255 255 255 / 9%);
+  --input: rgb(255 255 255 / 16%);
+  --ring: #ffc727;
 
-  --brand: oklch(0.73 0.17 50);
-  --teal: oklch(0.72 0.1 200);
-  --teal-foreground: oklch(0.18 0.02 245);
-  --saffron: oklch(0.86 0.15 88);
-  --success: oklch(0.75 0.15 155);
-  --warning: oklch(0.82 0.14 80);
+  --brand: #ffc727;
+  --teal: #2dd4bf;
+  --teal-foreground: #0a0b1a;
+  --saffron: #ffc727;
+  --success: #4ade80;
+  --warning: #ffb020;
 
-  --cat-pdf: oklch(0.74 0.16 38);
-  --cat-video: oklch(0.74 0.16 10);
-  --cat-audio: oklch(0.78 0.11 195);
-  --cat-image: oklch(0.78 0.15 145);
-  --cat-speech: oklch(0.76 0.12 260);
-  --cat-utility: oklch(0.8 0.13 75);
+  --cat-pdf: var(--fill-pdf);
+  --cat-video: var(--fill-video);
+  --cat-audio: var(--fill-audio);
+  --cat-image: var(--fill-image);
+  --cat-speech: var(--fill-speech);
+  --cat-utility: var(--fill-utility);
 }
 
 @layer base {
@@ -244,17 +278,18 @@
   }
 }
 
-/* Truck-art ribbon: the repeating five-colour band used on the header and footer */
+/* Truck-art ribbon: the six truck paints repeating, used on the header and footer */
 @utility truck-stripe {
   background-image: linear-gradient(
     90deg,
-    var(--brand) 0 20%,
-    var(--saffron) 20% 40%,
-    var(--teal) 40% 60%,
-    var(--cat-video) 60% 80%,
-    var(--cat-image) 80% 100%
+    var(--fill-pdf) 0 16.66%,
+    var(--marigold) 16.66% 33.33%,
+    var(--fill-audio) 33.33% 50%,
+    var(--fill-speech) 50% 66.66%,
+    var(--fill-video) 66.66% 83.33%,
+    var(--fill-image) 83.33% 100%
   );
-  background-size: 200px 100%;
+  background-size: 240px 100%;
 }
 
 /* Soft dotted paper texture for hero backgrounds */
@@ -280,41 +315,112 @@
   animation-delay: var(--delay, 0ms);
 }
 
-/* ---------- The look: big uppercase headlines, small mono labels ---------- */
+/* ---------- The look ---------- */
 
-/* Huge, heavy, uppercase: for one short headline per page, never for body text */
+/* Poster type: huge, heavy, uppercase. Only the hero and the closing line use it */
 @utility display {
   font-family: var(--font-heading);
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.035em;
   /* line-height comes from the text-* size class next to it (every display heading has one) */
 }
 
-/* The small label above a heading ("HOW IT WORKS") */
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+/* Section headings: the same face, heavy, sentence case, tight */
+@utility title {
+  font-family: var(--font-heading);
+  font-weight: 750;
+  letter-spacing: -0.04em;
 }
 
-/* Amber-to-orange text, used for one accent line. The solid colour underneath keeps it readable
-   if gradients are off (forced colours, old browsers). */
-@utility text-glow {
-  color: var(--primary);
-  /* light: every stop is at least 3.6:1 on the page and on cards (large text needs 3:1) */
-  background-image: linear-gradient(100deg, oklch(0.62 0.16 68) 0%, var(--primary) 55%, oklch(0.62 0.2 44) 100%);
+/* A small plain label (sentence case; no tracking, no capitals) */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* A word painted over with a stroke of truck paint. Dark: marigold letters. Light: ink letters on a
+   marigold brush stroke (marigold text alone would be unreadable on white). */
+@utility paint {
+  color: var(--foreground);
+  background-image: linear-gradient(transparent 58%, var(--marigold) 58% 92%, transparent 92%);
+  background-repeat: no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.06em;
   @variant dark {
-    /* dark: the bright saffron start is 12.9:1 on the dark page */
-    background-image: linear-gradient(100deg, var(--saffron) 0%, var(--primary) 55%, var(--brand) 100%);
+    color: var(--marigold);
+    background-image: none;
+    padding-inline: 0;
   }
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  @media (forced-colors: active) {
-    -webkit-text-fill-color: currentColor;
+}
+@utility text-glow {
+  /* kept for older markup: the same as paint */
+  color: var(--foreground);
+  background-image: linear-gradient(transparent 58%, var(--marigold) 58% 92%, transparent 92%);
+  background-repeat: no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  @variant dark {
+    color: var(--marigold);
+    background-image: none;
+  }
+}
+
+/* Urdu in Nastaliq, from the phone's own fonts (no download). Always next to the English. */
+@utility urdu {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  line-height: 2.1;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Everything you can press sinks a little: on phones this is most of what makes a page feel alive */
+@utility pressable {
+  transition-property: transform, translate, scale, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+  }
+}
+
+/* Chamak-patti: the reflective tape on Pakistani lorries. A band of light sweeps across once when
+   the element is hovered or focused (and once on first paint when it has .chamak-once). */
+@keyframes chamak {
+  from {
+    translate: -120% 0;
+  }
+  to {
+    translate: 220% 0;
+  }
+}
+@utility chamak {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    translate: -120% 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      animation: chamak 0.9s var(--ease-out);
+    }
+  }
+  &:focus-visible::after,
+  &.chamak-once::after {
+    animation: chamak 1.1s var(--ease-out) var(--chamak-delay, 0.6s) both;
   }
 }
 
@@ -468,6 +574,169 @@
   }
 }
 
+/* ---------- Category scenes ----------
+   Each category tile has a small picture of what its tools do. It plays once whenever the tile
+   sets data-play (first time in view, then on hover, focus or press). Nothing loops. */
+.tile[data-play] .sc-page-0 {
+  animation: sc-fan-left 1.3s var(--ease-in-out);
+}
+.tile[data-play] .sc-page-2 {
+  animation: sc-fan-right 1.3s var(--ease-in-out);
+}
+.tile[data-play] .sc-page-1 {
+  animation: sc-lift 1.3s var(--ease-in-out);
+}
+@keyframes sc-fan-left {
+  35%,
+  65% {
+    transform: translateX(-58px) rotate(-12deg);
+  }
+}
+@keyframes sc-fan-right {
+  35%,
+  65% {
+    transform: translateX(58px) rotate(12deg);
+  }
+}
+@keyframes sc-lift {
+  35%,
+  65% {
+    transform: translateY(-8px);
+  }
+}
+.tile[data-play] .sc-film {
+  animation: sc-film 1.6s var(--ease-in-out);
+}
+@keyframes sc-film {
+  to {
+    transform: translateX(-192px);
+  }
+}
+.tile[data-play] .sc-bar {
+  animation: sc-bar 0.9s var(--ease-in-out) both;
+}
+@keyframes sc-bar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  30% {
+    transform: scaleY(0.35);
+  }
+  60% {
+    transform: scaleY(1.15);
+  }
+}
+.tile[data-play] .sc-photo {
+  animation: sc-photo 1.3s var(--ease-in-out);
+}
+@keyframes sc-photo {
+  40%,
+  70% {
+    transform: scale(0.92);
+  }
+}
+.tile[data-play] .sc-crop-tl {
+  animation: sc-crop-tl 1.3s var(--ease-in-out);
+}
+.tile[data-play] .sc-crop-tr {
+  animation: sc-crop-tr 1.3s var(--ease-in-out);
+}
+.tile[data-play] .sc-crop-br {
+  animation: sc-crop-br 1.3s var(--ease-in-out);
+}
+.tile[data-play] .sc-crop-bl {
+  animation: sc-crop-bl 1.3s var(--ease-in-out);
+}
+@keyframes sc-crop-tl {
+  40%,
+  70% {
+    transform: translate(18px, 14px);
+  }
+}
+@keyframes sc-crop-tr {
+  40%,
+  70% {
+    transform: translate(-18px, 14px);
+  }
+}
+@keyframes sc-crop-br {
+  40%,
+  70% {
+    transform: translate(-18px, -14px);
+  }
+}
+@keyframes sc-crop-bl {
+  40%,
+  70% {
+    transform: translate(18px, -14px);
+  }
+}
+.tile[data-play] .sc-voice {
+  animation: sc-voice 1.2s var(--ease-in-out) both;
+}
+@keyframes sc-voice {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  25% {
+    transform: scaleY(1.25);
+  }
+  50% {
+    transform: scaleY(0.3);
+  }
+}
+.tile[data-play] .sc-word {
+  animation: sc-word 0.7s var(--ease-out) both;
+}
+@keyframes sc-word {
+  from {
+    transform: scaleX(0.08);
+    opacity: 0.2;
+  }
+}
+.tile[data-play] .sc-qr {
+  animation: sc-qr 0.5s var(--ease-spring) both;
+}
+@keyframes sc-qr {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* The WhatsApp meter on the landing page: a 48 MB video shrinks under the 16 MB line */
+.motion-ready [data-stagger][data-visible] .meter-fill {
+  animation: meter-shrink 1.6s var(--ease-in-out) 0.5s both;
+}
+@keyframes meter-shrink {
+  to {
+    transform: scaleX(0.36);
+  }
+}
+
+/* Questions open smoothly where the browser can animate <details> (Chrome 131+); elsewhere they snap */
+:root {
+  interpolate-size: allow-keywords;
+}
+details.faq::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size var(--dur-large) var(--ease-out),
+    content-visibility var(--dur-large) allow-discrete;
+}
+details.faq[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* the universal reduce rule doesn't reach this pseudo-element */
+  details.faq::details-content {
+    transition: none;
+  }
+}
+
 /* Draws an SVG stroke from start to end (the hero underline, the step connector) */
 @keyframes draw {
   from {
@@ -573,14 +842,25 @@ html body[data-scroll-locked] {
 .reveal,
 .reveal-item {
   transition:
-    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.7s var(--ease-out),
+    transform 0.8s var(--ease-out);
   transition-delay: var(--delay, 0ms);
 }
 .motion-ready .reveal:not([data-visible]),
 .motion-ready [data-stagger]:not([data-visible]) > .reveal-item {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(28px) scale(0.985);
+}
+/* Headings rise out of a mask: the text wipes up into view as it lifts */
+.reveal-title {
+  transition:
+    clip-path 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+.motion-ready .reveal-title:not([data-visible]) {
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(0.35em);
 }
 .reveal-line {
   transform-origin: left;
@@ -610,6 +890,80 @@ html body[data-scroll-locked] {
   }
 }
 
+/* ---------- Page transitions ----------
+   React <ViewTransition> (components/motion/page-transition.tsx). Going deeper slides the new page in
+   from the right, going back from the left. A category tile grows into its page header and a tool
+   icon flies into its tool page ("morph"). The header stays put so the eye has a fixed point. */
+.site-header {
+  view-transition-name: site-header;
+}
+.theme-switching .site-header {
+  view-transition-name: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 50;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(.nav-forward) {
+  --slide-offset: -64px;
+  animation:
+    160ms var(--ease-in-out) both vt-fade reverse,
+    420ms var(--ease-in-out) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 64px;
+  animation:
+    240ms var(--ease-out) 120ms both vt-fade,
+    420ms var(--ease-out) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 64px;
+  animation:
+    160ms var(--ease-in-out) both vt-fade reverse,
+    420ms var(--ease-in-out) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -64px;
+  animation:
+    240ms var(--ease-out) 120ms both vt-fade,
+    420ms var(--ease-out) both vt-slide;
+}
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: 20;
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-soften;
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes vt-soften {
+  35% {
+    filter: blur(2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -625,12 +979,21 @@ html body[data-scroll-locked] {
   .theme-switching::view-transition-new(root) {
     animation: none;
   }
+  /* pages swap at once: no slide, no morph */
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   /* nothing waits for a scroll to appear either: with less motion, every section is simply there */
   .motion-ready .reveal:not([data-visible]),
   .motion-ready [data-stagger]:not([data-visible]) > .reveal-item,
-  .motion-ready .reveal-line:not([data-visible]) {
+  .motion-ready .reveal-line:not([data-visible]),
+  .motion-ready .reveal-title:not([data-visible]) {
     opacity: 1;
     transform: none;
+    clip-path: none;
   }
 }
 

@@ -29,7 +29,7 @@ This plan explains how Toolbox gives users feedback, guidance and a feeling of c
 | --- | --- |
 | **Motion** (`motion`, the new name of Framer Motion) | Spring physics for hover and press, shared-layout animations (sliding highlights), enter and exit animations for lists, scroll reveals. Loaded with `LazyMotion` so only the needed features ship. |
 | **CSS animations** (Tailwind + `tw-animate-css`) | First-paint animations (hero headline, page headers) run before JavaScript loads, so content never waits for code to appear. |
-| **View Transitions API** (built into browsers) | The circular reveal when switching dark and light mode. Falls back to an instant switch in older browsers. |
+| **View Transitions API** (built into browsers, used through React's `<ViewTransition>`) | Page changes: going deeper slides the new page in from the right, going back slides it in from the left, a category tile grows into its page header, and a tool's icon flies into its tool page. Also the circular reveal when switching dark and light mode. Older browsers simply switch pages instantly. |
 
 Deliberately **not** used:
 
@@ -38,7 +38,8 @@ Deliberately **not** used:
 
 ## 4. Motion rules
 
-- **Durations:** micro feedback 150 ms, small moves 200 to 250 ms, bigger entrances 300 to 400 ms.
+- **Durations:** press feedback 160 ms, small moves 200 to 250 ms, bigger entrances 300 to 400 ms, page changes 420 to 480 ms (the tile-to-header morph is the longest, so the eye can follow it).
+- **Rare moments only:** the confetti burst plays once when a file comes through the Box or a tool finishes, never on a timer.
 - **Easing:** springs for things the user touches (they feel physical); ease-out for things that appear.
 - **Only `transform` and `opacity` are animated**, so the browser never has to recalculate layout. This keeps it smooth at 60 fps.
 - **Entrances happen once.** Sections reveal the first time they scroll into view, not every time.
@@ -46,47 +47,53 @@ Deliberately **not** used:
 
 ## 5. What moves, page by page
 
-The December 2026 redesign follows one path: **landing → choose a category → choose a tool → use it**.
-Each screen has one job.
+The site follows one path: **landing → choose a category → choose a tool → use it**. Each screen has
+one job. The second redesign (December 2026, "Lorry at night", see `redesign-v2-plan.md`) gave it its
+own look, taken from Pakistani truck art: a night-road background, marigold yellow, and one bright
+truck paint per kind of file (red for PDF, violet for video, teal for audio, green for images, pink
+for speech, grey for utilities). The same paint follows a category from its tile, to its page
+header, to every tool inside it, so colour tells people where they are (recognition over recall).
 
 ### Everywhere
 
-- Header with three links (Tools, How it works, About); a highlight follows the mouse and the current section has a marker.
+- Header with three links (Tools, How it works, About); a highlight follows the mouse and the current section has a marker. The header stays still while pages change, so the eye has a fixed point.
+- **Page transitions:** moving deeper slides the new page in from the right; the back links slide it in from the left (direction = where you are in the path). The tile you pressed grows into the next page's header, and a tool's icon flies into its tool page (object constancy: the user sees one object move, not two swap).
 - Theme switch: the sun and moon icons morph, and the new theme spreads out in a circle from the button.
-- Buttons press down slightly when clicked; links get an animated underline.
-- A "back to top" button appears on long pages.
-- Search: press `/` or `Ctrl+K` from anywhere.
+- Buttons and cards sink slightly when pressed (`scale 0.97`, 160 ms) and big buttons get a quick shine on hover and keyboard focus.
+- A "back to top" button appears on long pages. Search: press `/` or `Ctrl+K` from anywhere.
 
 ### Landing page
 
-- The headline "Fix any file. In one box." rises word by word; the numbers (35 tools, 22 on your device, 6 categories, 0 sign-ups) count up.
-- The "Start now" button leans a little toward the mouse (a magnetic button), only with a mouse and only without reduced motion.
-- **Live demo** with four tabs: a PDF shrinking from 4.2 MB to 1.1 MB, a background wiped away with a slider, a photo resized with a slider and shape buttons (the pixel numbers update live), and a video turning into MP3. Each tab links to the real tool. A Pause button stops all of it (WCAG 2.2.2).
-- A slow band of tool names scrolls past; it pauses while the pointer is on the names and with its own Pause button (Play starts it again straight away). With reduced motion it becomes a still list.
-- "Three steps. Every tool.": the line between the steps draws itself.
-- Benefit cards glow softly under the mouse (a spotlight that follows the pointer); this is off on touch screens.
-- The FAQ opens one answer at a time.
+- **The Box** (the first thing on the page): the user drags a file card through a machine and watches it come out changed — a PDF shrinks from 8.4 MB to 1.1 MB, a photo loses its background, a video becomes an MP3, an Urdu photo becomes text, and more. The size counts down as it passes, the card leans with the drag speed, Mistri's eyes follow it, and a small burst of paint marks the moment it comes through. It is a slider for the keyboard (arrow keys, Home, End, Enter) and screen readers, and it shows itself once with a short nudge if nobody touches it.
+- **How it works** is pinned while you scroll: one file falls into the drop box, a quality slider moves, a bar fills while the size counts down, and the Download button ticks. The three steps on the left light up in turn. With reduced motion it is a still picture of the finished state.
+- **Six category tiles** in a bento grid, each with a small moving scene of what its tools do (pages fanning out, a film strip running, sound bars, a crop frame, a voice turning into words, a QR code drawing). The scene plays once when the tile comes into view and again on hover or focus; on a desktop the tile leans toward the mouse.
+- A band of tool names runs past and speeds up (or reverses) with your scrolling; it has a Pause button and stops off screen and with reduced motion.
+- Live demo of four tools; Jugaad Mode band; drop-a-file section; a bento of reasons; FAQ answers that open smoothly; and a closing question, "What's your file?", that grows to full size as it scrolls in.
+- Section titles rise out of a mask the first time they come into view (once only).
 
-### Categories page ("What are you working on?")
+### Categories page ("What's your file?")
 
-- Six large cards, each a single link with an icon, the number of tools and examples of what it does.
+- The six painted tiles again, the PDF tile biggest because most people come for PDFs.
 - "Recently used on this device" chips appear once you have opened a tool (stored only in this browser, with a Clear button).
 
 ### Category page
 
-- One column of tool cards on phones, two on tablets, three on large screens; each card says in words whether the file stays on your device or goes to the server.
-- "Other categories" chips at the bottom, so there is no dead end.
+- A poster in the category's paint with its English and Urdu name and its scene, which plays when the page opens.
+- Filter chips: **All / On your device / Uses our server**, with counts. The highlight slides to the chosen chip and the cards move to their new places instead of jumping; a screen reader hears "Showing 4 tools that work on your device".
+- Tool cards: a paint-coloured icon that tilts on hover, the arrow turns, and labels say in words where the file goes, whether the tool is popular, and whether it is still coming.
+- "Something else?" blocks for the other five categories at the bottom, so there is no dead end.
 
 ### Tool page
 
+- The same paint as its category, with the tool's icon on a road-black tile and a back button to the category.
 - A step bar: ① Choose file → ② Adjust → ③ Download. The current step is highlighted and finished steps get a tick.
-- The drop zone's dashed border moves while you hover; files slide in when added and out when removed; each file shows a size bar against the limit.
-- On phones the main button sticks to the bottom of the screen.
-- Help is folded into three panels: How to use, Where your file goes, Real-life example.
+- **Drop zone:** a small stack of paper; on hover the back sheets fan out and the front one lifts. While a file is being dragged over the page, the whole screen becomes the drop target and **says what is being dragged before you let go** ("2 PDFs"). If the tool can't open it, Mistri looks worried, the frame turns red, gives a small shake and says "Compress PDF can't open this. It takes PDF." (error prevention, Nielsen #5).
+- **Success:** Mistri pops up, a green tick draws itself, paint confetti bursts once, and when the file got smaller the old size is struck through while the new size counts down to it, with "87% smaller".
+- On phones the main button sticks to the bottom of the screen. Help is folded into three panels: How to use, Where your file goes, Real-life example.
 
 ### 404 page
 
-- Mistri looks around with eyes that follow the mouse.
+- A giant "404" and Mistri looking around with eyes that follow the mouse.
 
 ## 6. Testing checklist
 

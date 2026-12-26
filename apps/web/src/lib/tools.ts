@@ -11,6 +11,8 @@ export interface Category {
   /** Label for the navbar */
   shortName: string
   localName: string
+  /** The local name in Urdu script (shown in Nastaliq next to the English name) */
+  urduName: string
   localMeaning: string
   description: string
   icon: IconName
@@ -49,6 +51,7 @@ export const categories: Category[] = [
     shortName: "PDF",
     name: "PDF & Documents",
     localName: "Kaagaz",
+    urduName: "کاغذ",
     localMeaning: "Paper",
     description: "Merge, split, sign, compress and convert PDFs and scans.",
     icon: "FileText",
@@ -58,6 +61,7 @@ export const categories: Category[] = [
     shortName: "Video",
     name: "Video",
     localName: "Filmy",
+    urduName: "فلمی",
     localMeaning: "Movie style",
     description: "Convert, compress, trim and turn videos into GIFs.",
     icon: "Clapperboard",
@@ -67,6 +71,7 @@ export const categories: Category[] = [
     shortName: "Audio",
     name: "Audio",
     localName: "Awaaz",
+    urduName: "آواز",
     localMeaning: "Voice",
     description: "Extract, cut, merge and clean up sound.",
     icon: "AudioWaveform",
@@ -76,6 +81,7 @@ export const categories: Category[] = [
     shortName: "Image",
     name: "Image",
     localName: "Tasveer",
+    urduName: "تصویر",
     localMeaning: "Picture",
     description: "Convert, compress, resize and make passport photos.",
     icon: "Image",
@@ -85,6 +91,7 @@ export const categories: Category[] = [
     shortName: "Speech",
     name: "Speech & Subtitles",
     localName: "Bol",
+    urduName: "بول",
     localMeaning: "Speak",
     description: "Turn speech into text and subtitles, and text into speech.",
     icon: "Speech",
@@ -94,6 +101,7 @@ export const categories: Category[] = [
     shortName: "Utilities",
     name: "Utilities",
     localName: "Auzaar",
+    urduName: "اوزار",
     localMeaning: "Tools",
     description: "Record your screen, share files and make QR codes.",
     icon: "Wrench",
@@ -791,6 +799,22 @@ export function fileTypeLabel(file: File) {
   const ext = file.name.includes(".") ? file.name.split(".").pop()!.toUpperCase() : ""
   return ext.length > 0 && ext.length <= 5 ? ext : "File"
 }
+
+/**
+ * The kind of file from its MIME type alone, which is all a page can see while a file is still being
+ * dragged. Null when the type does not say for sure (an empty type, or a format no tool takes).
+ */
+export function kindFromMime(mime: string): FileKind | null {
+  if (mime.startsWith("audio/")) return "audio"
+  if (mime.startsWith("video/")) return "video"
+  for (const kind of ["pdf", "heic", "image", "subtitle"] as const) {
+    if (kindDetails[kind].mimeTypes.includes(mime)) return kind
+  }
+  return null
+}
+
+/** The kind of file in words for a sentence: "PDF", "image", "video" */
+export const kindNoun = (kind: FileKind) => kindDetails[kind].noun
 
 export function acceptsFile(tool: Tool, file: File) {
   if (!tool.kinds || tool.kinds.includes("any")) return true

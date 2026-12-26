@@ -15,7 +15,7 @@ export function StartChainButton({ chain }: { chain: Chain }) {
         startChain(chain.id)
         router.push(`/tools/${chain.steps[0]}`)
       }}
-      className="inline-flex items-center gap-1.5 rounded-full bg-[oklch(0.86_0.15_88)] px-3 py-1.5 text-xs font-semibold text-[#1e2433] outline-none transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95"
+      className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0a0b1a] px-3.5 py-1.5 text-xs font-semibold text-[var(--marigold)] hover:-translate-y-0.5 hover:shadow-lg"
     >
       <Play className="size-3.5" aria-hidden="true" />
       Start

@@ -94,6 +94,7 @@ export function EditorWorkspace<Plan>({
     <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
       {takesFiles && (
         <DropOverlay
+          tool={tool}
           active={dragging && state.status === "idle"}
           title={tool.multiple ? "Drop to add more" : "Drop a file to use it"}
           description={tool.multiple ? "They'll be added to the end of the list." : "It replaces the current file."}

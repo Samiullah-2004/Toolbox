@@ -39,8 +39,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" className="flex-1">
       <div className="container-page max-w-3xl py-12 sm:py-16">
-        <p className="text-sm font-semibold tracking-wide text-primary uppercase">Privacy</p>
-        <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">Your files are your business</h1>
+        <h1 className="rise title text-[clamp(2.5rem,8vw,4.5rem)] leading-[0.95]">Your files are your business.</h1>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Toolbox is built so that most work happens on your own device. When a tool does need our server, it
           tells you before you start.
@@ -53,11 +52,11 @@ export default function PrivacyPage() {
 
         <ul className="mt-10 grid gap-4 sm:grid-cols-2">
           {points.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-3xl border bg-card p-6">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+            <li key={title} className="rounded-[1.4rem] border bg-card p-6">
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-marigold text-[#0a0b1a]">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <h2 className="mt-4 font-sans text-lg font-semibold tracking-normal">{title}</h2>
+              <h2 className="title mt-4 text-xl">{title}</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
             </li>
           ))}

@@ -115,3 +115,25 @@ export function StaggerItem({
     </Component>
   )
 }
+
+/** A heading that rises out of a mask the first time it scrolls into view */
+export function RevealTitle({
+  as: Tag = "h2",
+  className,
+  children,
+  id,
+  delay = 0,
+}: {
+  as?: "h1" | "h2" | "h3"
+  className?: string
+  children: React.ReactNode
+  id?: string
+  delay?: number
+}) {
+  const ref = useReveal<HTMLHeadingElement>()
+  return (
+    <Tag ref={ref} id={id} className={cn("reveal-title", className)} style={{ "--delay": `${delay}ms` } as React.CSSProperties}>
+      {children}
+    </Tag>
+  )
+}

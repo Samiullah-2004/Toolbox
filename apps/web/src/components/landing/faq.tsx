@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react"
 import { SectionTitle } from "@/components/landing/section-title"
 import { DAILY_SERVER_JOBS } from "@/lib/tools"
 
@@ -29,20 +28,29 @@ const faqs = [
   },
 ]
 
-/** Questions and answers. Native <details>: one opens at a time, and it works without JavaScript. */
+/**
+ * Questions and answers. Native <details>: one opens at a time, it works without JavaScript, and
+ * in browsers that can animate it the answer slides open (see "details" in globals.css).
+ */
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="py-24 sm:py-32">
-      <div className="container-page grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
-        <SectionTitle id="faq-title" align="left" eyebrow="Questions" title="Good to" accent="know." description="Short answers to what people ask most." />
-        <div className="divide-y rounded-3xl border bg-card">
+    <section id="faq" aria-labelledby="faq-title" className="py-20 sm:py-24">
+      <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+        <SectionTitle id="faq-title" title="Good to know." description="Short answers to what people ask most." />
+        <div className="border-t">
           {faqs.map((faq) => (
-            <details key={faq.q} name="faq" className="group px-5 sm:px-7">
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-base font-semibold transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
-                {faq.q}
-                <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+            <details key={faq.q} name="faq" className="faq group border-b">
+              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left transition-colors [&::-webkit-details-marker]:hidden">
+                <span className="title text-xl leading-snug sm:text-2xl">{faq.q}</span>
+                <span
+                  aria-hidden="true"
+                  className="relative flex size-10 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,rotate] duration-300 ease-[var(--ease-out)] group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground group-hover:border-foreground/40"
+                >
+                  <span className="absolute h-0.5 w-4 rounded-full bg-current" />
+                  <span className="absolute h-4 w-0.5 rounded-full bg-current" />
+                </span>
               </summary>
-              <p className="pb-5 leading-relaxed text-muted-foreground group-open:motion-safe:animate-in group-open:motion-safe:fade-in group-open:motion-safe:slide-in-from-top-1">{faq.a}</p>
+              <p className="max-w-2xl pb-6 text-lg leading-relaxed text-muted-foreground">{faq.a}</p>
             </details>
           ))}
         </div>

@@ -12,6 +12,8 @@ import { cn } from "cn"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { LiveMascot } from "@/components/brand/live-mascot"
 import { Mascot } from "@/components/brand/mascot"
+import { Burst } from "@/components/motion/burst"
+import { CountBetween } from "@/components/motion/count-between"
 import { DashedOutline } from "@/components/motion/dashed-outline"
 import { ToolIcon } from "@/components/tools/tool-icon"
 import { useToolSession } from "@/components/tools/tool-session"
@@ -132,22 +134,24 @@ export function FileDropzone({ tool, onChoose }: { tool: Tool; onChoose: () => v
       {...swapPreset}
       type="button"
       onClick={onChoose}
-      className="group relative flex min-h-72 w-full flex-col items-center justify-center gap-5 rounded-2xl px-6 py-10 text-center outline-none transition-colors hover:bg-primary/[0.03] focus-visible:ring-3 focus-visible:ring-ring/40"
+      className="group relative flex min-h-80 w-full flex-col items-center justify-center gap-6 rounded-[1.6rem] px-6 py-12 text-center outline-none transition-colors duration-300 hover:bg-[color-mix(in_oklch,var(--zone)_7%,transparent)] focus-visible:ring-3 focus-visible:ring-ring/40"
+      style={{ "--zone": `var(--fill-${tool.category})` } as React.CSSProperties}
     >
-      <DashedOutline />
-      <span
-        className={cn(
-          "flex size-16 animate-breathe items-center justify-center rounded-2xl transition-transform duration-300 group-hover:[animation-play-state:paused]",
-          categoryStyles[tool.category].tile
-        )}
-      >
-        <CloudUpload
-          className="size-8 transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"
-          aria-hidden="true"
-        />
+      <DashedOutline radius={24} />
+      {/* a little stack of paper: the back sheets fan out on hover, the front one lifts */}
+      <span aria-hidden="true" className="relative block h-28 w-24">
+        <span className="absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm transition-transform duration-500 ease-[var(--ease-spring)] [transform:rotate(-9deg)] group-hover:[transform:translateX(-22px)_rotate(-16deg)]" />
+        <span className="absolute inset-0 rounded-xl border border-black/10 bg-[#ecedf5] shadow-sm transition-transform duration-500 ease-[var(--ease-spring)] [transform:rotate(7deg)] group-hover:[transform:translateX(22px)_rotate(14deg)]" />
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border border-black/10 bg-white shadow-md transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-3">
+          <span className={cn("flex size-11 items-center justify-center rounded-lg", categoryStyles[tool.category].tile)}>
+            <CloudUpload className="size-6 animate-breathe group-hover:[animation-play-state:paused]" />
+          </span>
+          <span className="h-1 w-12 rounded-full bg-[#0a0b1a]/15" />
+          <span className="h-1 w-8 rounded-full bg-[#0a0b1a]/15" />
+        </span>
       </span>
-      <span className="space-y-1.5">
-        <span className="block font-heading text-xl font-semibold sm:text-2xl">
+      <span className="space-y-2">
+        <span className="title block text-2xl sm:text-3xl">
           <span className="sm:hidden">Tap to choose your {tool.multiple ? "files" : "file"}</span>
           <span className="hidden sm:inline">Drop your {tool.multiple ? "files" : "file"} here</span>
         </span>
@@ -156,7 +160,7 @@ export function FileDropzone({ tool, onChoose }: { tool: Tool; onChoose: () => v
           {hasPageLimit(tool) && ` · max ${SERVER_PAGE_LIMIT} pages`}
         </span>
       </span>
-      <span className={buttonVariants({ size: "lg", className: "group-hover:shadow-md" })}>
+      <span className={buttonVariants({ size: "lg", className: "rounded-full px-6 group-hover:shadow-md" })}>
         <FolderOpen className="transition-transform group-hover:-rotate-6" />
         Choose {tool.multiple ? "files" : "file"}
       </span>
@@ -431,7 +435,7 @@ export function WorkingPanel({ label, progress, onCancel }: { label: string; pro
     >
       <Mascot mood="working" className="w-32" label="Mistri at work" />
       <div>
-        <p className="font-heading text-xl font-semibold">Mistri is working on it...</p>
+        <p className="title text-2xl">Mistri is working on it...</p>
         <p className="mt-1 text-sm text-muted-foreground">{label}</p>
       </div>
       <div
@@ -597,6 +601,30 @@ function ResultPreview({ result }: { result: ToolResult }) {
   return null
 }
 
+/**
+ * When a file came out smaller as the same kind of file (compressing, resizing, merging), how much was saved,
+ * counted down from the old size to the new one. Other results (a PDF turned into text) don't compare.
+ */
+function SizeSaving({ result, type }: { result: ToolResult; type: string }) {
+  const { files } = useToolSession()
+  const before = files.reduce((sum, f) => sum + f.size, 0)
+  const after = result.bytes.length
+  // the same kind of file on both sides (image to image, PDF to PDF), so the sizes compare fairly
+  const family = (mime: string) => (mime === "application/pdf" ? "pdf" : mime.split("/")[0])
+  const sameFormat = files.length > 0 && ["pdf", "image", "video", "audio"].includes(family(type)) && files.every((f) => family(f.type) === family(type))
+  const saved = before > 0 ? 1 - after / before : 0
+  if (!sameFormat || saved < 0.05) return null
+  return (
+    <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl bg-success/10 px-4 py-2.5 text-success">
+      <span className="text-sm text-muted-foreground line-through decoration-1">{formatBytes(before)}</span>
+      <span className="title text-2xl tabular-nums">
+        <CountBetween from={before} to={after} format={(v) => formatBytes(Math.round(v))} />
+      </span>
+      <span className="rounded-full bg-success px-2.5 py-0.5 text-xs font-semibold text-white dark:text-[#0a0b1a]">{Math.round(saved * 100)}% smaller</span>
+    </p>
+  )
+}
+
 /** Shown when the result is ready: download it, or send it straight into another tool */
 export function ResultPanel({
   tool,
@@ -646,17 +674,31 @@ export function ResultPanel({
 
   return (
     <m.div ref={bringIntoView} key="done" {...swapPreset} className="flex flex-col items-center px-4 py-8 text-center sm:px-6">
-      <m.div
-        initial={{ scale: 0.6, rotate: -8 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 380, damping: 14 }}
-      >
-        <LiveMascot className="w-32" />
-      </m.div>
-      <p className="mt-3 font-heading text-2xl font-bold">
-        {finishedChain ? "All done. Jugaad complete!" : "Your file is ready. Chai time!"}
-      </p>
+      <div className="relative">
+        <Burst distance={110} />
+        <m.div
+          initial={{ scale: 0.6, rotate: -8 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 380, damping: 14 }}
+        >
+          <LiveMascot className="w-32" />
+        </m.div>
+        {/* the tick draws itself in a badge on Mistri's shoulder */}
+        <m.span
+          aria-hidden="true"
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 16, delay: 0.2 }}
+          className="absolute -right-2 bottom-1 flex size-11 items-center justify-center rounded-full bg-success text-white shadow-lg ring-4 ring-card"
+        >
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <m.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.38, ease: "easeOut" }} />
+          </svg>
+        </m.span>
+      </div>
+      <p className="title mt-4 text-2xl sm:text-3xl">{finishedChain ? "All done. Jugaad complete!" : "Your file is ready. Chai time!"}</p>
       <p className="mt-1 text-sm text-muted-foreground">{result.summary}</p>
+      <SizeSaving result={result} type={type} />
       {finishedChain && (
         <p className="mt-2 flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
           <Workflow className="size-3.5" aria-hidden="true" />

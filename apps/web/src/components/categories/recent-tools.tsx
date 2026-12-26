@@ -11,7 +11,7 @@ export function RecentTools() {
   const recent = useRecentTools()
   if (recent.length === 0) return null
   return (
-    <section aria-labelledby="recent-title" className="rise mx-auto mt-10 max-w-5xl rounded-3xl border bg-card/60 p-4 sm:p-5">
+    <section aria-labelledby="recent-title" className="rise mt-8 rounded-3xl border bg-card/60 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="recent-title" className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal">
           <History className="size-4 text-muted-foreground" aria-hidden="true" />

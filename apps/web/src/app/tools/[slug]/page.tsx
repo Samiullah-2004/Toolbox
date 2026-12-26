@@ -1,26 +1,18 @@
-import { Suspense } from "react"
+import { Suspense, ViewTransition } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, ChevronDown, CloudUpload, Lightbulb, ListChecks, Lock } from "lucide-react"
 import { cn } from "cn"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { LiveMascot } from "@/components/brand/live-mascot"
 import { ChainBar } from "@/components/tools/chain-bar"
 import { RememberTool } from "@/components/tools/remember-tool"
 import { StepBar } from "@/components/tools/step-bar"
 import { ToolSessionProvider } from "@/components/tools/tool-session"
 import { ToolCard } from "@/components/tools/tool-card"
-import { ToolIcon } from "@/components/tools/tool-icon"
 import { ToolWorkspace } from "@/components/tools/tool-workspace"
-import { categoryStyles } from "@/lib/category-styles"
+import { PageTransition } from "@/components/motion/page-transition"
+import { icons } from "@/lib/icons"
 import { riseDelay } from "@/lib/motion"
 import {
   DAILY_SERVER_JOBS,
@@ -70,58 +62,48 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
   const tool = getTool(slug)
   if (!tool) notFound()
   const category = getCategory(tool.category)
-  const styles = categoryStyles[tool.category]
+  const Glyph = icons[tool.icon]
   const onDevice = tool.runsOn === "browser"
 
   return (
-    <>
+    <PageTransition>
       <RememberTool slug={tool.slug} />
-      <section className="relative isolate">
-        <div aria-hidden="true" className={cn("absolute inset-x-0 top-0 -z-10 h-64 opacity-70 [mask-image:linear-gradient(to_bottom,black,transparent)]", styles.soft)} />
-        <div className="container-page max-w-5xl pt-5 pb-6 sm:pt-8 sm:pb-8">
-          <Breadcrumb className="rise hidden sm:block">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href="/">Home</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href="/tools">Categories</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href={`/category/${category.id}`}>{category.name}</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{tool.name}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          {/* on phones the trail is just the way back */}
-          <Link
-            href={`/category/${category.id}`}
-            className="rise inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:hidden"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            {category.name}
-          </Link>
+      <section aria-labelledby="tool-title" className="container-page max-w-5xl pt-4 pb-6 sm:pt-6 sm:pb-8">
+        <div
+          className="relative overflow-hidden rounded-[2rem] p-5 text-[#0a0b1a] ring-1 ring-black/10 sm:p-8 dark:ring-0"
+          style={{ background: `var(--fill-${category.id})` }}
+        >
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <Link
+              href={`/category/${category.id}`}
+              transitionTypes={["nav-back"]}
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0a0b1a]/10 pr-4 pl-3 transition-colors hover:bg-[#0a0b1a]/18"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {category.name}
+            </Link>
+            <span lang="ur" dir="rtl" className="urdu ml-auto text-3xl leading-none opacity-70 max-sm:hidden" aria-hidden="true">
+              {category.urduName}
+            </span>
+          </div>
 
-          <div className="rise mt-3 flex items-center gap-4 sm:mt-7 sm:gap-5" style={riseDelay(60)}>
-            <ToolIcon icon={tool.icon} category={tool.category} size="lg" className="max-sm:size-12 max-sm:rounded-xl" />
+          <div className="mt-6 flex items-start gap-4 sm:mt-8 sm:items-center sm:gap-6">
+            <ViewTransition name={`tool-icon-${tool.slug}`} share="morph" default="none">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[#0a0b1a] shadow-lg sm:size-20 sm:rounded-[1.4rem]">
+                <Glyph aria-hidden="true" className="size-7 sm:size-10" style={{ color: `var(--fill-${category.id})` }} />
+              </span>
+            </ViewTransition>
             <div className="min-w-0">
-              <h1 className="font-heading text-3xl font-extrabold sm:text-5xl">{tool.name}</h1>
-              <p className="mt-1.5 text-base text-muted-foreground sm:text-lg">{tool.description}</p>
+              <h1 id="tool-title" className="title rise text-[clamp(2rem,8vw,4rem)] leading-[0.95]" style={riseDelay(40)}>
+                {tool.name}
+              </h1>
+              <p className="rise mt-2 max-w-2xl text-base leading-snug font-medium text-[#0a0b1a]/80 sm:text-lg" style={riseDelay(90)}>
+                {tool.description}
+              </p>
             </div>
           </div>
-          <p className="rise mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground" style={riseDelay(120)}>
-            {onDevice ? <Lock className="size-4 text-success" aria-hidden="true" /> : <CloudUpload className="size-4 text-teal" aria-hidden="true" />}
+          <p className="rise mt-5 inline-flex items-center gap-2 rounded-full bg-white/65 px-3.5 py-1.5 text-sm font-semibold" style={riseDelay(140)}>
+            {onDevice ? <Lock className="size-4" aria-hidden="true" /> : <CloudUpload className="size-4" aria-hidden="true" />}
             {onDevice
               ? "Runs on your device. Your file is never uploaded."
               : tool.slug === "share-link"
@@ -153,12 +135,12 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
         </div>
       </ToolSessionProvider>
 
-      <section aria-labelledby="next-title" className="border-t bg-card/30">
+      <section aria-labelledby="next-title" className="border-t">
         <div className="container-page max-w-5xl py-12 sm:py-16">
-          <h2 id="next-title" className="eyebrow text-muted-foreground">
+          <h2 id="next-title" className="title text-2xl sm:text-3xl">
             You might need next
           </h2>
-          <ul className="mt-5 grid gap-3 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {relatedTools(tool, 3).map((related) => (
               <li key={related.slug}>
                 <ToolCard tool={related} />
@@ -167,7 +149,7 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
           </ul>
         </div>
       </section>
-    </>
+    </PageTransition>
   )
 }
 
@@ -213,7 +195,7 @@ function Help({ tool }: { tool: Tool }) {
   return (
     <div className="grid gap-3 pt-2 lg:grid-cols-3">
       {items.map(({ icon: Icon, title, body }) => (
-        <details key={title} className="group rounded-2xl border bg-card">
+        <details key={title} className="group rounded-[1.25rem] border bg-card transition-colors open:bg-muted/40">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
             <span className="flex-1">{title}</span>

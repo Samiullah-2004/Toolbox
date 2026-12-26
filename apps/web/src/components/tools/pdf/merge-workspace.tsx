@@ -89,7 +89,7 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
 
   return (
     <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
-      <DropOverlay active={dragging && state.status === "idle"} title="Drop to add PDFs" description="They'll be added to the end of the list." />
+      <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop to add PDFs" description="They'll be added to the end of the list." />
 
       {state.status === "idle" && failure && (
         <JobFailure message={failure} onRetry={retry} onDismiss={dismissFailure} />

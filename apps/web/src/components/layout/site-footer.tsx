@@ -36,6 +36,9 @@ export function SiteFooter() {
         <div className="space-y-4 sm:col-span-2 lg:col-span-1">
           <Logo />
           <p className="font-heading text-lg font-semibold">Har kaam ka tool, ek hi box mein.</p>
+          <p lang="ur" dir="rtl" className="urdu text-left text-xl text-muted-foreground">
+            ہر کام کا ٹول، ایک ہی باکس میں
+          </p>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             Free PDF, video, audio and image tools. Most of them run in your browser, so your files stay with
             you.
@@ -59,6 +62,23 @@ export function SiteFooter() {
             </ul>
           </div>
         ))}
+      </div>
+      {/* the name, as big as the page is wide */}
+      {/* drawn as SVG: it is decoration, not text to read, so it may be faint */}
+      <div aria-hidden="true" className="container-page overflow-hidden">
+        <svg viewBox="0 0 1000 150" className="block w-full text-foreground/[0.07] select-none">
+          <text
+            x="0"
+            y="172"
+            textLength="1000"
+            lengthAdjust="spacingAndGlyphs"
+            fill="currentColor"
+            className="font-heading"
+            style={{ fontSize: 236, fontWeight: 800, letterSpacing: "-0.035em" }}
+          >
+            TOOLBOX
+          </text>
+        </svg>
       </div>
       <div className="border-t">
         <div className="container-page flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

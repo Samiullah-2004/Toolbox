@@ -12,10 +12,10 @@ export default function NotFound() {
           {/* Mistri looks around for the missing page, following your mouse */}
           <LiveMascot mood="oops" className="w-48 animate-float sm:w-60" />
         </div>
-        <p className="rise mt-6 font-mono text-sm font-medium text-primary" style={riseDelay(100)}>
-          Error 404
+        <p className="rise display mt-4 text-[clamp(5rem,24vw,10rem)] leading-[0.85]" style={riseDelay(100)}>
+          <span className="sr-only">Error </span>404
         </p>
-        <h1 className="rise mt-2 text-3xl font-extrabold sm:text-5xl" style={riseDelay(160)}>
+        <h1 className="rise title mt-4 text-3xl sm:text-5xl" style={riseDelay(160)}>
           Oops, the toolbox got stuck.
         </h1>
         <p className="rise mt-3 max-w-md text-lg text-muted-foreground" style={riseDelay(220)}>

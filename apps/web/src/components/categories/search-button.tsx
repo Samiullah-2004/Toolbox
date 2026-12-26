@@ -10,7 +10,7 @@ export function SearchButton({ className }: { className?: string }) {
     <button
       type="button"
       onClick={openSearch}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full border bg-card px-5 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground ${className ?? ""}`}
+      className={`pressable inline-flex min-h-11 items-center gap-2 rounded-full border bg-card px-5 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground ${className ?? ""}`}
     >
       <Search className="size-4" aria-hidden="true" />
       Or search all {tools.length} tools

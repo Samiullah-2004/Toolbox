@@ -61,7 +61,7 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
 
   return (
     <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
-      <DropOverlay active={dragging && state.status === "idle"} title="Drop a PDF to organise" description="It replaces the current file." />
+      <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop a PDF to organise" description="It replaces the current file." />
 
       {state.status === "idle" && failure && (
         <JobFailure message={failure} onRetry={retry} onDismiss={dismissFailure} />
