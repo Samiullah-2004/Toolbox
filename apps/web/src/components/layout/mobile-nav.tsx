@@ -15,6 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { Logo } from "@/components/brand/logo"
+import { InstallMenuItem } from "@/components/layout/install-app"
 import { MotionSegmented } from "@/components/layout/motion-toggle"
 import { ThemeSegmented } from "@/components/layout/theme-toggle"
 import { ToolIcon } from "@/components/tools/tool-icon"
@@ -102,6 +103,7 @@ export function MobileNav() {
         </SheetHeader>
 
         <div className="flex-1 space-y-7 overflow-x-hidden overflow-y-auto p-4">
+          <InstallMenuItem onDone={() => setOpen(false)} />
           <div>
             <p className="mb-2 px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Tool categories

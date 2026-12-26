@@ -1,5 +1,6 @@
 "use client"
 
+import { installCaptureScript } from "@/lib/install"
 import { motionInitScript } from "@/lib/motion-pref"
 import { themeInitScript } from "@/lib/theme-script"
 
@@ -14,7 +15,7 @@ export function ThemeScript() {
     <script
       type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
       suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: themeInitScript + ";" + motionInitScript }}
+      dangerouslySetInnerHTML={{ __html: themeInitScript + ";" + motionInitScript + ";" + installCaptureScript }}
     />
   )
 }

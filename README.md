@@ -7,6 +7,8 @@ Toolbox is a free, privacy-friendly website with 35 tools for fixing everyday fi
 
 Everything is free, with no sign-up or login. Most tools run inside the browser, so files never leave the user's device. Heavier jobs like OCR run on a small Python server, and uploaded files are deleted after 1 hour.
 
+Toolbox can be installed as an app, for free: the **Install app** button (in the header on laptops, in the menu on phones) adds it to the desktop or home screen, where it opens in its own window. On iPhone the button shows the three Add to Home Screen steps. Pages already opened, and the tools that run on the device, also work offline.
+
 > University semester project by Sami.
 
 **Live:** https://toolbox-eta-weld.vercel.app (website, Vercel) · https://toolbox-api-urbt.onrender.com/health (server, Render, Frankfurt)

@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // a share link page: never tell anyone else its address
       { source: "/s/:id", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      // the service worker (installable app, offline pages): always check for a new version
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];
   },
   turbopack: {

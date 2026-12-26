@@ -3,6 +3,7 @@ import localFont from "next/font/local"
 import { Toaster } from "@/components/ui/sonner"
 import { BackToTop } from "@/components/layout/back-to-top"
 import { MotionProvider } from "@/components/motion/motion-provider"
+import { ServiceWorker } from "@/components/layout/service-worker"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { ThemeScript } from "@/components/layout/theme-script"
@@ -41,6 +42,8 @@ export const metadata: Metadata = {
   applicationName: "Toolbox",
   keywords: ["merge pdf", "compress pdf", "video to mp3", "heic to jpg", "image to text", "passport photo", "free tools"],
   authors: [{ name: "Sami" }],
+  // installed on an iPhone or iPad from "Add to Home Screen": opens full screen, named "Toolbox"
+  appleWebApp: { capable: true, title: "Toolbox", statusBarStyle: "default" },
 }
 
 export const viewport: Viewport = {
@@ -76,6 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             settings to use them; you can still read every page.
           </p>
         </noscript>
+        <ServiceWorker />
         <MotionProvider>
           <SiteHeader />
           {children}
