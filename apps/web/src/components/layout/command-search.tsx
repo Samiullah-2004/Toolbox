@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,10 @@ import { categories, commandFilter, searchKeywords, tools, toolsInCategory, type
 
 const noop = () => () => {}
 
+/** Fired by any "Search tools" button to open the search dialog */
+export const OPEN_SEARCH_EVENT = "toolbox:open-search"
+export const openSearch = () => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))
+
 function useModifierKey() {
   return useSyncExternalStore(
     noop,
@@ -30,6 +34,9 @@ function useModifierKey() {
 export function CommandSearch() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  // The dialog has no Radix trigger (several buttons and shortcuts open it), so it remembers what
+  // had focus when it opened and gives focus back there when it closes (WCAG 2.4.3 focus order).
+  const opener = useRef<HTMLElement | null>(null)
   const router = useRouter()
   const modifier = useModifierKey()
 
@@ -50,11 +57,18 @@ export function CommandSearch() {
         setOpen(true)
       }
     }
+    // buttons elsewhere on the page ("Or search all tools") open the same search
+    const onOpenRequest = () => setOpen(true)
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpenRequest)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener(OPEN_SEARCH_EVENT, onOpenRequest)
+    }
   }, [])
 
   const go = (slug: string) => {
+    opener.current = null // a new page opens; Next.js handles focus there
     setOpen(false)
     setQuery("")
     router.push(`/tools/${slug}`)
@@ -101,6 +115,15 @@ export function CommandSearch() {
       <CommandDialog
         open={open}
         onOpenChange={setOpen}
+        onOpenAutoFocus={() => {
+          // focus has not moved into the dialog yet, so this is still the button or field that opened it
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (opener.current?.isConnected) opener.current.focus()
+          opener.current = null
+        }}
         title="Search tools"
         description="Find a tool by its name or by what you want to do"
         className="sm:max-w-xl"

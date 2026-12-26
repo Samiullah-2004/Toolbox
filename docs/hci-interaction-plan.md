@@ -14,12 +14,12 @@ This plan explains how Toolbox gives users feedback, guidance and a feeling of c
 
 | Principle | Where you see it |
 | --- | --- |
-| Visibility of system status (Nielsen #1) | Live "How to use" steps that tick off as you go, a size bar on every file, result counts that update while filtering |
-| Recognition over recall (Nielsen #6) | Rotating example searches in the search box ("compress PDF", "HEIC to JPG"), icons and colors for every category |
+| Visibility of system status (Nielsen #1) | A step bar that ticks off as you go, a size bar on every file, progress with a percentage |
+| Recognition over recall (Nielsen #6) | Recently used tools, icons, colours and examples for every category |
 | Feedback and affordance (Norman) | Hover lift on cards, press-down on buttons, arrows that slide to say "this goes somewhere" |
-| Fitts's law | Large drop zones, full-width buttons on phones, big touch targets (at least 40 px) |
+| Fitts's law | Large drop zones, 56 px main buttons, a sticky main button on phones, big touch targets (at least 40 px for main controls, never under 24 px) |
 | Doherty threshold (< 400 ms) | All UI motion is 150 to 400 ms, so the site feels fast |
-| Continuity / object constancy | Sliding highlight in the navbar and filters, cards that glide to their new position when the list changes |
+| Continuity / object constancy | Sliding highlight in the navbar and the demo tabs, the resized photo in the demo growing smoothly to its new shape |
 | Error prevention (Nielsen #5) | File type and size are checked the moment a file is dropped, with a clear message |
 | Accessibility (WCAG 2.2: 2.3.3, 2.4.7) | `prefers-reduced-motion` respected everywhere, visible focus rings, full keyboard use, no motion needed to understand anything |
 
@@ -44,44 +44,45 @@ Deliberately **not** used:
 - **Entrances happen once.** Sections reveal the first time they scroll into view, not every time.
 - **Reduced motion:** with the system setting on, movement is removed and only quick fades remain.
 
-## 5. What changes, page by page
+## 5. What moves, page by page
+
+The December 2026 redesign follows one path: **landing → choose a category → choose a tool → use it**.
+Each screen has one job.
 
 ### Everywhere
 
-- Header gains a soft shadow once you scroll, so you know you are not at the top.
-- Navbar: a highlight follows your mouse between links, and the current section has its own marker.
+- Header with three links (Tools, How it works, About); a highlight follows the mouse and the current section has a marker.
 - Theme switch: the sun and moon icons morph, and the new theme spreads out in a circle from the button.
 - Buttons press down slightly when clicked; links get an animated underline.
 - A "back to top" button appears on long pages.
 - Search: press `/` or `Ctrl+K` from anywhere.
 
-### Home page
+### Landing page
 
-- The headline rises in line by line and the hand-drawn underline draws itself.
-- Small tool doodles (scissors, film, music note) float in the background and shift a little with the mouse (parallax).
-- The search box cycles through real example searches, showing new users what they can type.
-- **Mistri's eyes follow the mouse** and blink now and then. When you drag a file over the page, Mistri starts working.
-- The category cards reveal one after another as you scroll. On hover a card lifts, its colored top bar grows and the tool rows highlight smoothly.
-- AI-looking visual cliches (sparkle icons, blurry gradient blobs) are replaced with the truck-art identity.
+- The headline "Fix any file. In one box." rises word by word; the numbers (35 tools, 22 on your device, 6 categories, 0 sign-ups) count up.
+- The "Start now" button leans a little toward the mouse (a magnetic button), only with a mouse and only without reduced motion.
+- **Live demo** with four tabs: a PDF shrinking from 4.2 MB to 1.1 MB, a background wiped away with a slider, a photo resized with a slider and shape buttons (the pixel numbers update live), and a video turning into MP3. Each tab links to the real tool. A Pause button stops all of it (WCAG 2.2.2).
+- A slow band of tool names scrolls past; it pauses while the pointer is on the names and with its own Pause button (Play starts it again straight away). With reduced motion it becomes a still list.
+- "Three steps. Every tool.": the line between the steps draws itself.
+- Benefit cards glow softly under the mouse (a spotlight that follows the pointer); this is off on touch screens.
+- The FAQ opens one answer at a time.
 
-### All tools and category pages
+### Categories page ("What are you working on?")
 
-- Filter chips have a sliding highlight.
-- When you search or filter, cards fade out and the rest glide into their new positions.
-- The result count updates as you type.
-- Tool cards lift on hover with a spring, the icon tilts and the arrow slides in.
+- Six large cards, each a single link with an icon, the number of tools and examples of what it does.
+- "Recently used on this device" chips appear once you have opened a tool (stored only in this browser, with a Clear button).
+
+### Category page
+
+- One column of tool cards on phones, two on tablets, three on large screens; each card says in words whether the file stays on your device or goes to the server.
+- "Other categories" chips at the bottom, so there is no dead end.
 
 ### Tool page
 
-- The drop zone breathes gently while idle and its dashed border moves while you hover.
-- Files slide in when added and slide out when removed.
-- Each file shows a **size bar** against the tool's limit (green, amber near the limit).
-- **Live steps:** "How to use" ticks off step 1 when you add a file and highlights the next step.
-
-### About page
-
-- The three "How it works" steps appear in order, and the dashed line between them draws itself.
-- Tool counts count up when they come into view.
+- A step bar: ① Choose file → ② Adjust → ③ Download. The current step is highlighted and finished steps get a tick.
+- The drop zone's dashed border moves while you hover; files slide in when added and out when removed; each file shows a size bar against the limit.
+- On phones the main button sticks to the bottom of the screen.
+- Help is folded into three panels: How to use, Where your file goes, Real-life example.
 
 ### 404 page
 
@@ -89,14 +90,20 @@ Deliberately **not** used:
 
 ## 6. Testing checklist
 
-Tested on 27 October 2026 with an automated script driving Chrome (9 pages × 7 screen sizes = 63 combinations, plus 15 interaction checks).
+Tested again on 26 December 2026, after the redesign, with a script that drives headless Chrome
+through the DevTools Protocol: 20 pages × 7 screen sizes × light and dark = 280 combinations, the
+same 140 again with reduced motion, 80 accessibility scans, keyboard checks, and 26 checks of the
+fixes from the code review (marquee Play, every resize shape at 390, 1024 and 1280 px, demo bar,
+Back-to-top above the phone bar, focus returning after search and Clear, light-mode gradient).
 
 - [x] Screens: 360 px (small Android), 390 px (iPhone), 768 px (tablet), 1024 px (small laptop), 1280 px, 1440 px, 1920 px
 - [x] No sideways scrolling on any page, at any size
-- [x] No JavaScript errors on any page
-- [x] Interactions: eyes follow the mouse, rotating search examples, navbar highlight, drop zone outline, card lift, drop overlay, file suggestions, size bars, live steps, file removal, filter highlight, search filtering, theme switch, `/` shortcut
+- [x] No control smaller than 24 × 24 px, no cut-off text
+- [x] No JavaScript errors on any page (including mistyped tool addresses)
+- [x] Keyboard: demo tabs with arrow keys, Home and End; Pause buttons; FAQ; `/` search; Enter opens the top result; Escape closes search and focus goes back to where it was
+- [x] Interactions: live demo sliders and tabs, recently used tools (also across two tabs), step bar, sticky phone button (Back to top stays clear of it), theme switch
 - [x] Reduced-motion mode: nothing moves, and no content is left invisible
-- [x] Light and dark mode
-- [x] Type check, lint and production build pass
+- [x] Light and dark mode (axe: 0 violations after one contrast fix)
+- [x] Type check, lint, unit tests and production build pass
 
-Bug found and fixed during testing: the filter chips on the All tools page were cut off on laptops (one category was hidden). They now fit on one line from 1280 px and wrap to two lines at 1024 px.
+Bugs found and fixed during this round are listed in the HCI report (section 13, "Second heuristic pass").

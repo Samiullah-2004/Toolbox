@@ -143,7 +143,7 @@
   --success: oklch(0.48 0.12 155);
   --warning: oklch(0.6 0.14 70);
 
-  --cat-pdf: oklch(0.57 0.2 32);
+  --cat-pdf: oklch(0.54 0.2 32);
   --cat-video: oklch(0.55 0.21 5);
   --cat-audio: oklch(0.52 0.1 195);
   --cat-image: oklch(0.52 0.15 145);
@@ -151,26 +151,26 @@
   --cat-utility: oklch(0.53 0.13 65);
 }
 
-/* Dark: deep ink-teal, bright orange actions */
+/* Dark: near-black ink (like a stage), warm amber actions */
 .dark {
-  --background: oklch(0.17 0.02 240);
-  --foreground: oklch(0.96 0.008 80);
-  --card: oklch(0.205 0.022 240);
-  --card-foreground: oklch(0.96 0.008 80);
-  --popover: oklch(0.215 0.022 240);
-  --popover-foreground: oklch(0.96 0.008 80);
-  --primary: oklch(0.73 0.17 50);
-  --primary-foreground: oklch(0.18 0.02 245);
-  --secondary: oklch(0.28 0.04 215);
+  --background: oklch(0.145 0.012 260);
+  --foreground: oklch(0.965 0.006 80);
+  --card: oklch(0.185 0.014 260);
+  --card-foreground: oklch(0.965 0.006 80);
+  --popover: oklch(0.2 0.015 260);
+  --popover-foreground: oklch(0.965 0.006 80);
+  --primary: oklch(0.76 0.16 62);
+  --primary-foreground: oklch(0.17 0.02 260);
+  --secondary: oklch(0.26 0.03 230);
   --secondary-foreground: oklch(0.88 0.04 200);
-  --muted: oklch(0.245 0.02 240);
-  --muted-foreground: oklch(0.72 0.02 240);
-  --accent: oklch(0.27 0.035 240);
-  --accent-foreground: oklch(0.85 0.1 55);
+  --muted: oklch(0.225 0.014 260);
+  --muted-foreground: oklch(0.74 0.015 260);
+  --accent: oklch(0.25 0.02 260);
+  --accent-foreground: oklch(0.86 0.1 62);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.73 0.17 50);
+  --ring: oklch(0.76 0.16 62);
 
   --brand: oklch(0.73 0.17 50);
   --teal: oklch(0.72 0.1 200);
@@ -216,6 +216,18 @@
   /* Keep anchored sections clear of the sticky header */
   [id] {
     scroll-margin-top: 5.5rem;
+  }
+}
+
+/* On phones a tool's action bar sticks to the bottom of the screen. Keep the focused control
+   clear of it (WCAG 2.4.11), and lift the Back-to-top circle above it so it never covers a button.
+   (Outside any layer on purpose, so it wins over the button's bottom-4 utility.) */
+@media (max-width: 39.999rem) {
+  html:has([data-sticky-actions]) {
+    scroll-padding-bottom: 6.5rem;
+  }
+  body:has([data-sticky-actions]) [data-back-to-top] {
+    bottom: 6.5rem;
   }
 }
 
@@ -268,6 +280,194 @@
   animation-delay: var(--delay, 0ms);
 }
 
+/* ---------- The look: big uppercase headlines, small mono labels ---------- */
+
+/* Huge, heavy, uppercase: for one short headline per page, never for body text */
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  /* line-height comes from the text-* size class next to it (every display heading has one) */
+}
+
+/* The small label above a heading ("HOW IT WORKS") */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Amber-to-orange text, used for one accent line. The solid colour underneath keeps it readable
+   if gradients are off (forced colours, old browsers). */
+@utility text-glow {
+  color: var(--primary);
+  /* light: every stop is at least 3.6:1 on the page and on cards (large text needs 3:1) */
+  background-image: linear-gradient(100deg, oklch(0.62 0.16 68) 0%, var(--primary) 55%, oklch(0.62 0.2 44) 100%);
+  @variant dark {
+    /* dark: the bright saffron start is 12.9:1 on the dark page */
+    background-image: linear-gradient(100deg, var(--saffron) 0%, var(--primary) 55%, var(--brand) 100%);
+  }
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  @media (forced-colors: active) {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* A headline word rising out of a slot. Wrap each word in an overflow-hidden span. The text is
+   never transparent, so it counts as painted from the first frame. */
+@keyframes word-rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+@utility word-rise {
+  display: inline-block;
+  animation: word-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Endless row of tool names. Pauses while the pointer is on the names, or with the Pause button.
+   (Hover and focus on the button itself must not pause it, or the Play button could never restart it.) */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 45s linear infinite;
+}
+.marquee-track:hover,
+.marquee[data-paused] .marquee-track {
+  animation-play-state: paused;
+}
+
+/* A soft light that follows the pointer inside a card (set --spot-x/--spot-y on the card).
+   Only on devices with a mouse; touch screens keep the plain card. */
+@utility spotlight {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    background: radial-gradient(
+      22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
+      color-mix(in oklch, var(--spot-color, var(--primary)) 16%, transparent),
+      transparent 70%
+    );
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+}
+
+/* ---------- The landing page's live demo ----------
+   Short loops that show what a tool does. Everything pauses with the demo's Pause button
+   (data-paused) and stops for people who ask for less motion (rule at the end of this file). */
+.demo[data-paused] *,
+.demo[data-paused] *::before,
+.demo[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+/* the page gets squeezed smaller, waits, and starts again */
+/* the hero's "live" dot: a ring grows and fades (twice, so it stops within 5 s: WCAG 2.2.2) */
+@keyframes live-ring {
+  75%,
+  100% {
+    scale: 2;
+    opacity: 0;
+  }
+}
+@keyframes demo-squeeze {
+  0%,
+  30% {
+    transform: scale(1);
+  }
+  55%,
+  90% {
+    transform: scale(0.74);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* the progress bar fills while it is squeezed */
+@keyframes demo-fill {
+  /* animates `scale`, the same property Tailwind's scale-x-0 sets, so the two never multiply to 0 */
+  0%,
+  25% {
+    scale: 0 1;
+  }
+  55%,
+  90% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 0 1;
+  }
+}
+/* the "before" and "after" labels swap */
+@keyframes demo-out {
+  0%,
+  40% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  50%,
+  92% {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes demo-in {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  55%,
+  90% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+/* frames of a film strip slide past, like a video playing */
+@keyframes demo-roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* sound bars bounce */
+@keyframes demo-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 /* Draws an SVG stroke from start to end (the hero underline, the step connector) */
 @keyframes draw {
   from {
@@ -295,6 +495,17 @@
 }
 
 /* Underline that grows from the left on hover */
+/* A bigger invisible tap area around small text links (Fitts's law; WCAG 2.5.8 asks for 24 px).
+   Set --hit-y smaller where links are stacked close, so the areas never overlap. */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--hit-y, 10px) * -1) -6px;
+  }
+}
+
 @utility link-underline {
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
@@ -413,6 +624,13 @@ html body[data-scroll-locked] {
   }
   .theme-switching::view-transition-new(root) {
     animation: none;
+  }
+  /* nothing waits for a scroll to appear either: with less motion, every section is simply there */
+  .motion-ready .reveal:not([data-visible]),
+  .motion-ready [data-stagger]:not([data-visible]) > .reveal-item,
+  .motion-ready .reveal-line:not([data-visible]) {
+    opacity: 1;
+    transform: none;
   }
 }
 

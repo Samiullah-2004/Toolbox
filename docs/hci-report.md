@@ -108,7 +108,7 @@ and downloads a PDF where the number is removed for good.
 | Actor | Student |
 | Goal | A PDF under the portal's size limit |
 | Precondition | The student has the PDF (up to 10 MB, 20 pages) |
-| Main steps | 1. Open Compress PDF (from search, the PDF category or the home page). 2. Choose or drop the PDF. 3. Choose the size (1, 2, 5 or 10 MB). 4. Press "Compress PDF". 5. See progress, with Cancel. 6. Download the result. |
+| Main steps | 1. Open Compress PDF (Start now → PDF & Documents → Compress PDF, or search). 2. Choose or drop the PDF. 3. Choose the size (1, 2, 5 or 10 MB). 4. Press "Compress PDF". 5. See progress, with Cancel. 6. Download the result. |
 | Alternative steps | The PDF is already small enough: the button explains "Choose a size smaller than the PDF". The result can go straight to Sign PDF or Merge PDF. |
 | Error steps | Wrong file type, empty file, over 10 MB, over 20 pages, password-protected, damaged, server offline or daily limit reached: each gives its own message saying what to do (section 10). The file and settings stay. |
 | Expected result | A smaller PDF with every page and sharp text, and a message saying how much it shrank. |
@@ -123,7 +123,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 
 | Stage | Action | Feeling | Pain point elsewhere | What Toolbox does |
 | --- | --- | --- | --- | --- |
-| Find a tool | Search "compress pdf" | Hopeful | Adverts, look-alike buttons | One search box on every page (`/` or `Ctrl+K`), Urdu words work |
+| Find a tool | Press Start now, pick "PDF & Documents", or search "compress pdf" | Hopeful | Adverts, look-alike buttons, 30 tools on one screen | 6 big categories first, then only that category's tools; search on every page (`/` or `Ctrl+K`), Urdu words work |
 | Choose a file | Drop the file | Unsure it will work | Error only after uploading | Type and size checked at once, with a size bar against the limit |
 | Settings | Pick a size | Unsure what to pick | Technical terms (DPI, bitrate) | Choices in plain words: "2 MB, most online forms" |
 | Wait | Press the button | Impatient | No sign of progress | Progress bar with a percentage, Mistri at work, Cancel |
@@ -135,33 +135,35 @@ Without the chain the same work needs three uploads and two downloads; the chain
 | Principle | Where it is applied in Toolbox |
 | --- | --- |
 | Perception and attention | One main orange button per tool; warnings in amber with an icon; errors in red with an icon and text |
-| Memory, recognition over recall | Choices shown as cards; example searches rotate in the search box; categories with icons |
-| Cognitive load | One step at a time: file, then settings, then result; advanced options only where needed |
-| Mental and conceptual models | A familiar "drop a file, press a button, download" flow; a toolbox with compartments as the home page |
+| Memory, recognition over recall | Choices shown as cards; categories with icons and examples ("Merge, compress, sign"); "Recently used on this device" chips on the categories page |
+| Cognitive load | One screen, one job: landing → category → tool. On a tool, a numbered step bar (① Choose file ② Adjust ③ Download) shows where you are; help is folded away until asked for |
+| Mental and conceptual models | A familiar "pick, drop, download" flow, taught once on the landing page ("Three steps. Every tool.") and repeated by the step bar on every tool |
 | Affordance and signifiers | Drop zones with a moving dashed border; drag handles on lists; arrow on the main button |
 | Mapping | Reorder by dragging pages where they should go; scanner corners dragged onto the paper's corners |
 | Constraints | File types filtered in the picker; disabled buttons until ready, with the reason shown under them |
 | Feedback | Toasts for quick checks, a progress bar with percentage, a result panel, a lasting error panel |
-| Fitts's law | Large drop zones; full-width buttons on phones; all controls at least 24 px (checked automatically) |
-| Hick-Hyman law | Home page shows 6 categories, not 35 tools; each tool page has one main action |
+| Fitts's law | Large drop zones; 56 px main buttons; on phones the main action button sticks to the bottom of the screen, under the thumb; whole category and tool cards are one big link; small text links get an invisible 24 px+ tap area; all controls at least 24 px (checked automatically) |
+| Hick-Hyman law | 3 links in the header (Tools, How it works, About); the categories page shows 6 choices, not 35 tools; a category shows 3–11 tools; each tool page has one main action |
 | Gestalt (proximity, similarity, figure-ground) | Labels next to fields; one style per kind of button; dialogs and panels stand out from the page |
 | Consistency | Every tool uses the same frame, footer, buttons and wording |
-| Visibility and discoverability | Search everywhere; "How to use" on every tool; next tools offered after each result |
+| Visibility and discoverability | Search everywhere; a live demo on the landing page shows what four tools do before you upload anything; "How to use" on every tool; next tools offered after each result |
 | User control and freedom | Cancel during work; Replace and Remove for files; Start over asks first if the result wasn't saved |
 | Error prevention and recovery | Checks before uploading; plain error messages with what to do; "Try again" keeps all settings |
 | Flexibility and efficiency | Keyboard shortcuts for search; Jugaad chains for frequent multi-step jobs |
 | Typography, color, white space, hierarchy | Clear heading levels; color never the only signal; generous spacing; light and dark themes |
-| Responsive design | One column on phones, two on laptops; no sideways scrolling at any tested size |
+| Progressive disclosure | Help on tool pages ("How to use", "Where your file goes", "Real-life example") and the FAQ are closed `<details>` panels; extra settings sit behind "More options" |
+| Motion with a purpose | Animations explain (the demo shows a file shrinking, a background being cut out); every moving part has a Pause button (WCAG 2.2.2), and with reduced motion nothing moves and nothing waits to appear |
+| Responsive design | One column on phones, two on tablets, three on laptops; no sideways scrolling on 20 pages at 7 sizes in both themes (checked automatically) |
 
 ## 8. Interaction design (Lecture 05)
 
 | Interaction style | In Toolbox |
 | --- | --- |
 | Command-like | Search palette (`Ctrl+K` or `/`): type a tool's name and press Enter |
-| Menu-based | Category menu in the header, drawer menu on phones, breadcrumbs on tool pages |
+| Menu-based | Three links in the header, a drawer menu on phones, a categories page of 6 cards, breadcrumbs (and a "← Category" link on phones) on category and tool pages |
 | Form-based | Settings as labeled cards, checkboxes, sliders and text boxes |
-| Direct manipulation | Drag to reorder PDFs and pages; drag the scanner's corners; draw a signature |
-| Touch | Large targets; drag works with fingers; "Tap to choose your file" wording on phones |
+| Direct manipulation | Drag to reorder PDFs and pages; drag the scanner's corners; draw a signature; in the landing demo, drag a slider to wipe a background away or change a photo's width and watch the numbers follow |
+| Touch | Large targets; drag works with fingers; "Tap to choose your file" wording on phones; the main button stays in reach at the bottom of the screen |
 | Voice | Voice Recorder, Speech to Text and Text to Speech tools |
 
 **Dialogs and confirmations.** Destructive actions ask first only where something would be lost:
@@ -175,7 +177,17 @@ retested (see the git history: "review fixes" commits).
 
 ## 9. Accessibility review (Lecture 06)
 
-Checked on 28 November 2026 with the axe-core 4.14 accessibility engine in Chrome, by keyboard,
+**After the redesign (26 December 2026).** The new landing, categories, category and tool pages
+were scanned again with axe-core 4.14 through Chrome: 20 pages (landing, categories, all 6
+categories, 8 tools of every kind, About, Privacy and two 404 pages) × light and dark × phone
+(390 px) and desktop (1280 px) = 80 scans. One problem was found: the small "11 free tools" label
+on the PDF category page had a contrast of 4.39:1 in light mode (4.5:1 needed). **Fixed** by
+darkening the PDF colour slightly; the scan after the fix shows 0 violations. The new parts were
+also checked by keyboard: the demo tabs move with the arrow keys, Home and End (the ARIA tabs
+pattern); the Pause buttons on the demo and the moving tool list work with Enter and Space; the
+FAQ opens with Enter; `/` opens search from any page.
+
+The first review, before the redesign: checked on 28 November 2026 with the axe-core 4.14 accessibility engine in Chrome, by keyboard,
 and by inspecting the code.
 
 | Check | Result |
@@ -187,8 +199,8 @@ and by inspecting the code.
 | Names for controls | All 82 controls on the home page have an accessible name; icon-only buttons have labels ("Close this message", "Remove file.pdf") |
 | Screen readers | Progress is a real progress bar with a value; errors use `role="alert"`; status messages are announced politely; images have text alternatives |
 | Color | Never the only signal: every status has an icon and words |
-| Touch targets | No control smaller than 24 × 24 px |
-| Motion | All movement stops when the device asks for reduced motion |
+| Touch targets | No control smaller than 24 × 24 px (after the redesign: checked on 20 pages at 7 sizes; footer and breadcrumb links were 20 px tall and now have a larger invisible tap area) |
+| Motion | All movement stops when the device asks for reduced motion, and nothing is hidden waiting for a scroll; looping animations (demo, tool list) have a Pause button |
 | Language | Page language set; Urdu text shown right-to-left automatically (`dir="auto"`) |
 | Without JavaScript | A message explains that the tools need JavaScript |
 
@@ -261,24 +273,55 @@ what to do, notice the control, understand it, and see progress toward the goal?
 
 | Step | Knows what to do? | Notices the control? | Understands the result? | Notes |
 | --- | --- | --- | --- | --- |
-| 1. Open the site and find the tool | Yes: search box says "Search tools..." with rotating examples | Yes: large, at the top | Yes: results update while typing | "compress" finds Compress PDF first |
-| 2. Choose the PDF | Yes: "Tap to choose your file" | Yes: the whole area is a button | Yes: file name, pages and a size bar appear | Wrong files are refused with the accepted types |
+| 1. Open the site and find the tool | Yes: one large "Start now" button, then "What are you working on?" with 6 cards | Yes: the button is the brightest thing on the screen; "PDF & Documents" says "Merge, compress, sign" | Yes: the next page lists only the 11 PDF tools | Search (`/`) is a shortcut: "compress" finds Compress PDF first |
+| 2. Choose the PDF | Yes: step ① "Choose file" is highlighted; "Tap to choose your file" | Yes: the whole area is a button | Yes: file name, pages and a size bar appear, and the step bar moves to ② | Wrong files are refused with the accepted types |
 | 3. Choose the size | Yes: question "Make it smaller than" | Yes: four cards | Yes: each card says where that size is used | If already smaller, a note and the button explain it |
-| 4. Start | Yes: one orange button "Compress PDF" | Yes | Yes: "Mistri is working on it", progress with % | Cancel always visible |
+| 4. Start | Yes: one orange button "Compress PDF" | Yes: on phones it stays at the bottom of the screen | Yes: "Mistri is working on it", progress with % | Cancel always visible |
 | 5. Download | Yes: "Your file is ready" | Yes: large Download button | Yes: "Saved as ... Look in your Downloads folder" | Next tools offered for the same file |
 
 Result: no step needs knowledge the user doesn't have.
+
+**Second heuristic pass, after the redesign (26 December 2026).** The new screens were checked at
+7 screen sizes, from 360 px phones to 1920 px monitors, in both themes. Problems found and fixed:
+
+| Problem | Heuristic | Priority | Fix |
+| --- | --- | --- | --- |
+| On 360 px phones the current step was cut to "Choose…" | 1 Visibility of status | Medium | The current step's name always shows in full; the other two show only their numbers on phones |
+| On phones the demo tabs were cut off ("Remove ba…") | 6 Recognition | Medium | Tabs form a 2 × 2 grid on phones |
+| On tablets the "You might need next" cards were squeezed into three narrow columns | 8 Minimalist design | Low | One column until laptop width |
+| Footer and breadcrumb links were only 20 px tall | Fitts's law | Low | An invisible tap area makes them at least 30 px |
+| On a mistyped tool address (`/tools/nope`) the page showed an error in the console (the header and the 404 page disagreed about the address) | 9 Errors | Medium | The header only highlights "Tools" for real tool and category addresses |
+| The "22 never upload your file" number sat higher than its neighbours on phones | Gestalt (alignment) | Low | Numbers line up at the top |
+| Low contrast on one small label in light mode | Accessibility | Medium | See section 9 |
+
+A code review of the new screens (three reviewers, each finding checked again by a second reviewer)
+found more, all fixed and re-tested in the browser:
+
+| Problem | Heuristic | Priority | Fix |
+| --- | --- | --- | --- |
+| After Pause, the moving tool list's Play button did not restart it (hovering or focusing the button itself kept it paused) | 3 User control | Medium | Only the pointer on the names, or the Pause button, stops the list |
+| On phones the Back-to-top circle covered the end of the main action button in the sticky bar | Fitts's law | Medium | On tool pages the circle sits above the bar |
+| The sticky bar could hide the control that has keyboard focus | WCAG 2.4.11 Focus not obscured | Medium | The page keeps room for the bar when it scrolls to a focused control |
+| On laptops the "Passport" shape in the resize demo showed nothing | 1 Visibility of status | Medium | The preview area has a fixed size, so every shape shows |
+| The Compress PDF demo bar never filled | 1 Visibility of status | Medium | The animation and the starting size now use the same CSS property |
+| The resize demo read out all three numbers on every slider step | Screen readers | Medium | The slider says its own value ("1280 by 720 pixels"); the numbers below are not announced |
+| Closing search left keyboard focus nowhere | WCAG 2.4.3 Focus order | Low | Focus goes back to the button or field that opened it |
+| "Clear" on the recently used list dropped focus | WCAG 2.4.3 Focus order | Low | Focus moves to the first category |
+| Using tools in two tabs could lose one tab's "recently used" tool | Consistency | Low | Each tab reads the saved list again before changing it, and listens for the other tab |
+| The green "live" dot pulsed for 7 seconds, or without end | WCAG 2.2.2 Pause, stop, hide | Low | Two pulses, under 5 seconds |
+| In light mode the start of the orange gradient words was pale yellow (1.6:1) | Accessibility | Medium | Light mode uses deeper colours, every part at least 3.6:1 |
+| "See how it works" in the hero went to the demo, while "How it works" in the menu went to the steps | 4 Consistency | Low | The hero button now says "Watch it work", like the demo's title |
 
 ## 14. Testing (Lecture 14)
 
 | Kind | What | Result |
 | --- | --- | --- |
-| Website unit tests (Vitest) | Page ranges, sizes and times, file recognition, search, tool list consistency, Jugaad hand-off, error translation, server calls (progress, errors, offline, cancel) | 94 tests pass (`npm test` in `apps/web`) |
+| Website unit tests (Vitest) | Page ranges, sizes and times, file recognition, search, tool list consistency, Jugaad hand-off, error translation, server calls (progress, errors, offline, cancel) | 103 tests pass (`npm test` in `apps/web`), including the "recently used" list (order, limit of 4, broken or blocked storage, two tabs) and which header link is active (also on mistyped addresses) |
 | Server tests (pytest) | Every server tool, share links, daily limits, Supabase and Upstash requests, security headers, upload limits, memory bombs | 99 pass, 5 skip until the speech models are installed (`pytest` in `apps/api`) |
 | Rust engine tests | Merge, split, reorder, rotate | `cargo test` in `packages/pdf-wasm` (could not run on this computer: Windows App Control blocks the test program; the same code is checked through the browser tests) |
 | Browser checks | Every engine under the security policy (PDF engine, video/audio engine, image worker, pdf.js, AI cut-out, server tools); failure panel; Start over confirmation; hints | Pass, no policy violations |
 | Accessibility | axe-core scans, keyboard walk, focus contrast | See section 9 |
-| Responsive | 7 screen sizes, 9 pages | See [the interaction plan](hci-interaction-plan.md) |
+| Responsive (after the redesign) | 20 pages × 7 screen sizes (360, 390, 768, 1024, 1280, 1440, 1920 px) × light and dark = 280 checks with headless Chrome, plus 140 more with reduced motion: sideways scrolling, controls under 24 px, cut-off text, console errors. 26 more browser checks cover each fix from the code review | All pass after the fixes in section 13; see [the interaction plan](hci-interaction-plan.md) |
 
 ## 15. Usability test plan (Lecture 06)
 

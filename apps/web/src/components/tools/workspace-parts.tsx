@@ -193,8 +193,10 @@ export function SizeBar({ size, maxMB }: { size: number; maxMB: number }) {
 /** The bar under a workspace: where the file goes on the left, actions on the right */
 export function WorkspaceFooter({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col-reverse gap-3 rounded-b-3xl border-t bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+    // On phones the action bar sticks to the bottom of the screen, where the thumb is (Fitts's law);
+    // the privacy line is already in the page header there, so the bar stays slim.
+    <div data-sticky-actions className="flex flex-col-reverse gap-3 rounded-b-3xl border-t bg-muted/40 p-4 max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:bg-card/95 max-sm:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.25)] max-sm:backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <p className="flex items-center gap-2 text-xs text-muted-foreground max-sm:hidden">
         {tool.runsOn === "browser" || !tool.live ? (
           <Lock className="size-3.5 shrink-0 text-success" aria-hidden="true" />
         ) : (

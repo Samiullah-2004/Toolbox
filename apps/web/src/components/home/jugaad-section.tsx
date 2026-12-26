@@ -22,7 +22,9 @@ export function JugaadSection() {
                 <Workflow className="size-4" aria-hidden="true" />
                 Jugaad Mode
               </p>
-              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Chain tools together. Upload once.</h2>
+              <h2 className="display mt-5 text-4xl sm:text-5xl">
+                Chain tools. <span className="text-[oklch(0.86_0.15_88)]">Upload once.</span>
+              </h2>
               <p className="mt-4 text-base leading-relaxed text-white/75 sm:text-lg">
                 The result of one tool goes straight into the next one. No downloading and uploading the same
                 file again and again. Press Start, and Toolbox walks you through each step.

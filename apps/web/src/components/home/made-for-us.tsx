@@ -56,7 +56,7 @@ export function MadeForUs() {
               <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
               <Link
                 href={href}
-                className="group/link mt-5 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary"
+                className="group/link hit-area mt-5 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary"
               >
                 <span className="link-underline">{link}</span>
                 <ArrowRight className="size-4 transition-transform group-hover/link:translate-x-1" aria-hidden="true" />

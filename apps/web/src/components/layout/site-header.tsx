@@ -11,11 +11,11 @@ export function SiteHeader() {
     <HeaderShell>
       <div className="truck-stripe h-1" aria-hidden="true" />
       <div className="container-page flex h-16 items-center gap-2">
-        <Logo className="mr-2 xl:mr-6" />
-        <div className="hidden lg:flex">
+        <Logo className="mr-4" />
+        <div className="ml-auto hidden md:flex">
           <MainNav />
         </div>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-2">
           <CommandSearch />
           <ThemeToggle />
           <MobileNav />

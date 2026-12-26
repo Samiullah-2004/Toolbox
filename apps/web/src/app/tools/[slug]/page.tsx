@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Check, CloudUpload, Lightbulb, Lock } from "lucide-react"
+import { ArrowLeft, ChevronDown, CloudUpload, Lightbulb, ListChecks, Lock } from "lucide-react"
 import { cn } from "cn"
 import {
   Breadcrumb,
@@ -13,23 +13,22 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { LiveMascot } from "@/components/brand/live-mascot"
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal"
 import { ChainBar } from "@/components/tools/chain-bar"
-import { LiveSteps } from "@/components/tools/live-steps"
+import { RememberTool } from "@/components/tools/remember-tool"
+import { StepBar } from "@/components/tools/step-bar"
 import { ToolSessionProvider } from "@/components/tools/tool-session"
-import { PrivacyBadge } from "@/components/tools/privacy-badge"
 import { ToolCard } from "@/components/tools/tool-card"
 import { ToolIcon } from "@/components/tools/tool-icon"
 import { ToolWorkspace } from "@/components/tools/tool-workspace"
 import { categoryStyles } from "@/lib/category-styles"
 import { riseDelay } from "@/lib/motion"
 import {
+  DAILY_SERVER_JOBS,
   fileNoun,
   getCategory,
   getTool,
   hasPageLimit,
   maxFileSizeMB,
-  DAILY_SERVER_JOBS,
   relatedTools,
   SERVER_PAGE_LIMIT,
   tools,
@@ -62,23 +61,25 @@ export default function ToolPage({ params }: PageProps<"/tools/[slug]">) {
   )
 }
 
+/**
+ * Step 3 of the flow: do the job. A short header, the three steps, the work area at full width,
+ * and the help folded away below it (progressive disclosure).
+ */
 async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">["params"] }) {
   const { slug } = await params
   const tool = getTool(slug)
   if (!tool) notFound()
   const category = getCategory(tool.category)
   const styles = categoryStyles[tool.category]
+  const onDevice = tool.runsOn === "browser"
 
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b">
-        <div aria-hidden="true" className={cn("absolute inset-0 -z-10", styles.soft)} />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 dot-grid [mask-image:linear-gradient(to_bottom,black,transparent)]"
-        />
-        <div className="container-page py-6 sm:py-10">
-          <Breadcrumb className="rise">
+      <RememberTool slug={tool.slug} />
+      <section className="relative isolate">
+        <div aria-hidden="true" className={cn("absolute inset-x-0 top-0 -z-10 h-64 opacity-70 [mask-image:linear-gradient(to_bottom,black,transparent)]", styles.soft)} />
+        <div className="container-page max-w-5xl pt-5 pb-6 sm:pt-8 sm:pb-8">
+          <Breadcrumb className="rise hidden sm:block">
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
@@ -88,47 +89,50 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
+                  <Link href="/tools">Categories</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
                   <Link href={`/category/${category.id}`}>{category.name}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden sm:block" />
-              <BreadcrumbItem className="hidden sm:inline-flex">
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
                 <BreadcrumbPage>{tool.name}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
+          {/* on phones the trail is just the way back */}
+          <Link
+            href={`/category/${category.id}`}
+            className="rise inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:hidden"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {category.name}
+          </Link>
 
-          <div className="rise mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6" style={riseDelay(80)}>
-            <ToolIcon icon={tool.icon} category={tool.category} size="lg" className="shadow-sm transition-transform duration-300 hover:-rotate-6 hover:scale-110" />
-            <div className="min-w-0 space-y-2">
-              <p className={cn("text-sm font-semibold", styles.text)}>
-                {category.name} &middot; {category.localName}
-              </p>
-              <h1 className="text-3xl font-extrabold sm:text-4xl lg:text-5xl">{tool.name}</h1>
-              <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{tool.description}</p>
+          <div className="rise mt-3 flex items-center gap-4 sm:mt-7 sm:gap-5" style={riseDelay(60)}>
+            <ToolIcon icon={tool.icon} category={tool.category} size="lg" className="max-sm:size-12 max-sm:rounded-xl" />
+            <div className="min-w-0">
+              <h1 className="font-heading text-3xl font-extrabold sm:text-5xl">{tool.name}</h1>
+              <p className="mt-1.5 text-base text-muted-foreground sm:text-lg">{tool.description}</p>
             </div>
           </div>
-
-          <ul className="rise mt-5 flex flex-wrap gap-2" style={riseDelay(160)}>
-            <li>
-              <PrivacyBadge runsOn={tool.runsOn} />
-            </li>
-            {["Free", "No sign-up", "No watermark"].map((label) => (
-              <li
-                key={label}
-                className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs font-medium"
-              >
-                <Check className="size-3.5 text-primary" aria-hidden="true" />
-                {label}
-              </li>
-            ))}
-          </ul>
+          <p className="rise mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground" style={riseDelay(120)}>
+            {onDevice ? <Lock className="size-4 text-success" aria-hidden="true" /> : <CloudUpload className="size-4 text-teal" aria-hidden="true" />}
+            {onDevice
+              ? "Runs on your device. Your file is never uploaded."
+              : tool.slug === "share-link"
+                ? "Uses our server. Deleted when the link stops working."
+                : "Uses our server. Your file is deleted after 1 hour."}
+          </p>
         </div>
       </section>
 
       <ToolSessionProvider>
-      <div className="container-page grid gap-6 py-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="rise min-w-0 space-y-4" style={riseDelay(220)}>
+        <div className="container-page max-w-5xl space-y-4 pb-14">
           {!tool.live && (
             <div className="flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-3 pr-4 sm:gap-4">
               <LiveMascot mood="working" className="w-16 shrink-0 sm:w-20" label="Mistri at work" />
@@ -139,38 +143,86 @@ async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">[
             </div>
           )}
           <ChainBar slug={tool.slug} />
-          <ToolWorkspace slug={tool.slug} />
-        </div>
-
-        <aside className="rise space-y-4" style={riseDelay(300)}>
-          <LiveSteps title={`How to use ${tool.name}`} steps={howToSteps(tool)} input={tool.input} />
-          <PrivacyCard tool={tool} />
-          <div className="rounded-3xl border bg-card p-5">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Lightbulb className="size-4 text-saffron" aria-hidden="true" />
-              Real-life example
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tool.example}.</p>
+          <div className="rise" style={riseDelay(160)}>
+            <StepBar input={tool.input} />
           </div>
-        </aside>
-      </div>
+          <div className="rise" style={riseDelay(200)}>
+            <ToolWorkspace slug={tool.slug} />
+          </div>
+          <Help tool={tool} />
+        </div>
       </ToolSessionProvider>
 
-      <section className="border-t bg-muted/40">
-        <div className="container-page py-12 sm:py-16">
-          <Reveal>
-            <h2 className="text-2xl font-bold sm:text-3xl">You might also need</h2>
-          </Reveal>
-          <Stagger as="ul" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedTools(tool).map((related) => (
-              <StaggerItem as="li" key={related.slug}>
+      <section aria-labelledby="next-title" className="border-t bg-card/30">
+        <div className="container-page max-w-5xl py-12 sm:py-16">
+          <h2 id="next-title" className="eyebrow text-muted-foreground">
+            You might need next
+          </h2>
+          <ul className="mt-5 grid gap-3 lg:grid-cols-3">
+            {relatedTools(tool, 3).map((related) => (
+              <li key={related.slug}>
                 <ToolCard tool={related} />
-              </StaggerItem>
+              </li>
             ))}
-          </Stagger>
+          </ul>
         </div>
       </section>
     </>
+  )
+}
+
+/** Help, folded away under the work area: open only what you need (one level of hiding) */
+function Help({ tool }: { tool: Tool }) {
+  const onDevice = tool.runsOn === "browser"
+  const sharing = tool.slug === "share-link"
+  const items = [
+    {
+      icon: ListChecks,
+      title: "How to use",
+      body: (
+        <ol className="list-decimal space-y-1.5 pl-5">
+          {howToSteps(tool).map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      ),
+    },
+    {
+      icon: onDevice ? Lock : CloudUpload,
+      title: "Where your file goes",
+      body: (
+        <>
+          <p>
+            {onDevice
+              ? "This tool runs inside your browser. Nothing is uploaded, so not even we can see your file."
+              : sharing
+                ? "Your file is kept on our server only until the link stops working (up to 7 days, or after one download), then deleted. Anyone with the link can download it."
+                : "This tool needs our server. Your file is sent over a secure connection, used only for this job and deleted on its own after 1 hour."}
+          </p>
+          {tool.input === "files" && (
+            <p className="mt-2">
+              Limit: {maxFileSizeMB(tool)} MB per file
+              {hasPageLimit(tool) && `, ${SERVER_PAGE_LIMIT} pages`}.{!onDevice && ` Free: ${DAILY_SERVER_JOBS} server jobs a day.`}
+            </p>
+          )}
+        </>
+      ),
+    },
+    { icon: Lightbulb, title: "Real-life example", body: <p>{tool.example}.</p> },
+  ]
+  return (
+    <div className="grid gap-3 pt-2 lg:grid-cols-3">
+      {items.map(({ icon: Icon, title, body }) => (
+        <details key={title} className="group rounded-2xl border bg-card">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span className="flex-1">{title}</span>
+            <ChevronDown className="size-4 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{body}</div>
+        </details>
+      ))}
+    </div>
   )
 }
 
@@ -178,33 +230,19 @@ function ToolPageSkeleton() {
   const block = "animate-pulse rounded-lg bg-muted"
   return (
     <div role="status" aria-busy="true" aria-label="Loading tool">
-      <section className="border-b">
-        <div className="container-page py-6 sm:py-10">
-          <div className={cn(block, "h-4 w-56")} />
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-            <div className={cn(block, "size-14 rounded-2xl")} />
-            <div className="flex-1 space-y-3">
-              <div className={cn(block, "h-4 w-40")} />
-              <div className={cn(block, "h-10 w-72 max-w-full")} />
-              <div className={cn(block, "h-5 w-full max-w-xl")} />
-            </div>
-          </div>
-          <div className="mt-5 flex gap-2">
-            <div className={cn(block, "h-6 w-40 rounded-full")} />
-            <div className={cn(block, "h-6 w-16 rounded-full")} />
-            <div className={cn(block, "h-6 w-28 rounded-full")} />
+      <div className="container-page max-w-5xl pt-5 pb-6 sm:pt-8 sm:pb-8">
+        <div className={cn(block, "h-4 w-72")} />
+        <div className="mt-7 flex items-center gap-5">
+          <div className={cn(block, "size-14 rounded-2xl")} />
+          <div className="flex-1 space-y-3">
+            <div className={cn(block, "h-10 w-72 max-w-full")} />
+            <div className={cn(block, "h-5 w-full max-w-xl")} />
           </div>
         </div>
-      </section>
-      <div className="container-page grid gap-6 py-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-4">
-          <div className={cn(block, "h-20 rounded-2xl")} />
-          <div className={cn(block, "h-96 rounded-3xl")} />
-        </div>
-        <div className="space-y-4">
-          <div className={cn(block, "h-52 rounded-3xl")} />
-          <div className={cn(block, "h-36 rounded-3xl")} />
-        </div>
+      </div>
+      <div className="container-page max-w-5xl space-y-4 pb-14">
+        <div className={cn(block, "h-7 w-full max-w-md")} />
+        <div className={cn(block, "h-96 rounded-3xl")} />
       </div>
     </div>
   )
@@ -220,32 +258,4 @@ function howToSteps(tool: Tool) {
   const last =
     tool.input === "record" ? "Stop when you're done and download the recording." : `Press "${tool.actionLabel}" and download the result.`
   return [first, tool.step, last]
-}
-
-function PrivacyCard({ tool }: { tool: Tool }) {
-  const onDevice = tool.runsOn === "browser"
-  const sharing = tool.slug === "share-link"
-  const Icon = onDevice ? Lock : CloudUpload
-  return (
-    <div className={cn("rounded-3xl border p-5", onDevice ? "bg-success/[0.06]" : "bg-teal/[0.06]")}>
-      <p className={cn("flex items-center gap-2 text-sm font-semibold", onDevice ? "text-success" : "text-teal")}>
-        <Icon className="size-4" aria-hidden="true" />
-        {onDevice ? "Your file stays on your device" : sharing ? "Deleted when the link stops working" : "Deleted after 1 hour"}
-      </p>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        {onDevice
-          ? "This tool runs inside your browser. Nothing is uploaded, so not even we can see your file."
-          : sharing
-            ? "Your file is kept on our server only until the link stops working (up to 7 days, or after one download), then deleted. Anyone with the link can download it."
-            : "This tool needs our server. Your file is sent over a secure connection, used only for this job and deleted on its own after 1 hour."}
-      </p>
-      {tool.input === "files" && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Limit: {maxFileSizeMB(tool)} MB per file
-          {hasPageLimit(tool) && `, ${SERVER_PAGE_LIMIT} pages`}.
-          {!onDevice && ` Free: ${DAILY_SERVER_JOBS} server jobs a day.`}
-        </p>
-      )}
-    </div>
-  )
 }

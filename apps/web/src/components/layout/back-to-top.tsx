@@ -14,6 +14,7 @@ export function BackToTop() {
         <m.button
           type="button"
           aria-label="Back to top"
+          data-back-to-top
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           initial={{ opacity: 0, y: 16, scale: 0.8 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

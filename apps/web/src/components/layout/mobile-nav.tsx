@@ -20,7 +20,9 @@ import { riseDelay } from "@/lib/motion"
 import { categories, tools, toolsInCategory } from "@/lib/tools"
 
 const links = [
-  { href: "/tools", label: `All ${tools.length} tools` },
+  { href: "/", label: "Home" },
+  { href: "/tools", label: `All categories (${tools.length} tools)` },
+  { href: "/#how", label: "How it works" },
   { href: "/about", label: "About Toolbox" },
   { href: "/privacy", label: "Privacy" },
 ]
@@ -30,7 +32,7 @@ export function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="size-10 md:hidden" aria-label="Open menu">
           <Menu />
         </Button>
       </SheetTrigger>

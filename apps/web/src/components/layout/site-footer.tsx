@@ -18,9 +18,10 @@ const columns = [
   {
     title: "Toolbox",
     links: [
-      { href: "/tools", label: "All tools" },
+      { href: "/tools", label: "All categories" },
+      { href: "/#how", label: "How it works" },
+      { href: "/#faq", label: "FAQ" },
       { href: "/about", label: "About Toolbox" },
-      { href: "/about#faq", label: "FAQ" },
       { href: "/privacy", label: "Privacy" },
       { href: GITHUB_URL, label: "Source code on GitHub" },
     ],
@@ -48,7 +49,7 @@ export function SiteFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="link-underline inline-block text-sm text-muted-foreground transition-[color,translate,background-size] duration-200 hover:translate-x-0.5 hover:text-foreground"
+                    className="link-underline hit-area inline-block text-sm [--hit-y:5px] text-muted-foreground transition-[color,translate,background-size] duration-200 hover:translate-x-0.5 hover:text-foreground"
                     {...(link.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
                   >
                     {link.label}

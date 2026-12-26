@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           </p>
           <p className="mt-3">
             Questions? Read the{" "}
-            <Link href="/about#faq" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/#faq" className="font-medium text-primary underline-offset-4 hover:underline">
               FAQ
             </Link>{" "}
             or browse the{" "}
