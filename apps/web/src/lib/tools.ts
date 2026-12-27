@@ -426,7 +426,7 @@ export const tools: Tool[] = [
   {
     slug: "whatsapp-voice-note",
     name: "WhatsApp Voice Note",
-    description: "Save any audio in the format WhatsApp plays as a voice note.",
+    description: "Turn any audio or video into a WhatsApp voice note, then send it.",
     example: "Send a clean recording as a voice message",
     category: "audio",
     runsOn: "browser",
@@ -434,7 +434,7 @@ export const tools: Tool[] = [
     input: "files",
     kinds: ["audio", "video"],
     actionLabel: "Make voice note",
-    step: "We convert it to OGG Opus, the voice note format.",
+    step: "We convert it to OGG Opus, the voice note format. Then press Send on WhatsApp.",
     keywords: ["whatsapp", "voice note", "ogg", "opus", "voice message"],
     week: 3,
     live: true,

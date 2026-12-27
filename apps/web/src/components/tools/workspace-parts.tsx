@@ -14,6 +14,7 @@ import { CountBetween } from "@/components/motion/count-between"
 import { Slab } from "@/components/stack/slab"
 import { useOffscreenPause } from "@/components/motion/use-offscreen-pause"
 import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
+import { SendOnWhatsApp } from "@/components/tools/send-whatsapp"
 import { ToolIcon } from "@/components/tools/tool-icon"
 import { useToolSession } from "@/components/tools/tool-session"
 import { useBringIntoView } from "@/hooks/use-bring-into-view"
@@ -944,6 +945,21 @@ export function ResultPanel({
     setDownloaded(true)
     setConfirming(false)
   }
+  // sent to another app: the result is safe there, so starting over needs no warning
+  const [shared, setShared] = useState(false)
+  const link = result.view?.kind === "link" ? result.view.url : undefined
+  // sending on WhatsApp is the whole point of a voice note, so there it is the main button
+  const whatsappFirst = tool.slug === "whatsapp-voice-note" && !chainNext
+  const send = (
+    <SendOnWhatsApp
+      file={file}
+      link={link}
+      text={result.view?.kind === "text" ? result.view.text : undefined}
+      primary={whatsappFirst}
+      onDownload={download}
+      onShared={() => setShared(true)}
+    />
+  )
 
   const title = finishedChain
     ? "Chain finished."
@@ -1070,17 +1086,19 @@ export function ResultPanel({
           </div>
         </m.div>
       ) : (
-        <m.div key="actions" variants={resultItem} className="mt-5 flex w-full max-w-md flex-col gap-2 sm:flex-row">
-          <Button ref={downloadButton} size="lg" variant={chainNext ? "outline" : "default"} className="group sm:flex-1" onClick={download}>
+        <m.div key="actions" variants={resultItem} className="mt-5 flex w-full max-w-md flex-col gap-2">
+          {whatsappFirst && send}
+          <Button ref={downloadButton} size="lg" variant={chainNext || whatsappFirst ? "outline" : "default"} className="group" onClick={download}>
             {downloaded ? <Check /> : <Download className="transition-transform duration-[var(--dur-2)] motion-safe:group-hover:translate-y-0.5" />}
             {downloaded ? "Download again" : "Download"}
           </Button>
+          {!whatsappFirst && send}
           <Button
             ref={startOverButton}
             size="lg"
             variant="outline"
             // a share link lives on the server, so starting over loses nothing
-            onClick={() => (downloaded || result.view?.kind === "link" ? onStartOver() : setConfirming(true))}
+            onClick={() => (downloaded || shared || link ? onStartOver() : setConfirming(true))}
           >
             <RotateCcw />
             Start over
@@ -1088,7 +1106,7 @@ export function ResultPanel({
         </m.div>
       )}
       <p role="status" className="mt-2 min-h-5 text-sm text-muted-foreground">
-        {downloaded && `Saved as "${result.fileName}". Look in your Downloads folder.`}
+        {downloaded ? `Saved as "${result.fileName}". Look in your Downloads folder.` : shared && "Handed to the app you picked."}
       </p>
 
       {others.length > 0 && (
