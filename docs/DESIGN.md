@@ -1,7 +1,7 @@
 # Toolbox design system, v4: "Exploded view"
 
-This file records what the site looks like, why, and the rules that keep it that way. It is the
-short version of the build spec ([redesign-v4-plan.md](redesign-v4-plan.md)), written for anyone
+This file records what the site looks like, why, and the rules that keep it that way. It is
+written for anyone
 who changes the site and for the HCI marker. Every value below is the one in the code:
 `apps/web/src/app/globals.css` for colours, type and motion, and `src/components/stack/*` and
 `src/components/three/*` for the 3D.
