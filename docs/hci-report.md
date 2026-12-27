@@ -43,7 +43,7 @@ sign up, and upload every file to unknown servers.
 6. The user can turn speech into text and subtitles, translate subtitles, and turn text into speech.
 7. The user can hide CNIC numbers, phone numbers, IBANs and emails in a document (Auto-Redact).
 8. The user can share a file with a link that stops working after a chosen time or one download.
-9. The user can send a result straight into the next tool without downloading it (Jugaad Mode).
+9. The user can send a result straight into the next tool without downloading it (Chains; called "Jugaad Mode" before v4).
 10. The user can find any tool by searching, from every page.
 
 **Non-functional requirements**
@@ -113,9 +113,9 @@ and downloads a PDF where the number is removed for good.
 | Error steps | Wrong file type, empty file, over 10 MB, over 20 pages, password-protected, damaged, server offline or daily limit reached: each gives its own message saying what to do (section 10). The file and settings stay. |
 | Expected result | A smaller PDF with every page and sharp text, and a message saying how much it shrank. |
 
-**Task analysis: passport photo from an iPhone selfie (with Jugaad Mode)**
+**Task analysis: passport photo from an iPhone selfie (with Chains)**
 
-Open Jugaad chain → HEIC to JPG (drop photo, convert) → Next step → Remove Background (choose white,
+Open the chain → HEIC to JPG (drop photo, convert) → Next step → Remove Background (choose white,
 start) → Next step → Passport Photo (choose size, single photo or print sheet) → Download.
 Without the chain the same work needs three uploads and two downloads; the chain removes four steps.
 
@@ -126,7 +126,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 | Find a tool | Press Start now, pick "PDF & Documents", or search "compress pdf" | Hopeful | Adverts, look-alike buttons, 30 tools on one screen | 6 big categories first, then only that category's tools; search on every page (`/` or `Ctrl+K`) |
 | Choose a file | Drop the file | Unsure it will work | Error only after uploading | Type and size checked at once, with a size bar against the limit |
 | Settings | Pick a size | Unsure what to pick | Technical terms (DPI, bitrate) | Choices in plain words: "2 MB, most online forms" |
-| Wait | Press the button | Impatient | No sign of progress | Progress bar with a percentage, Mistri at work, Cancel |
+| Wait | Press the button | Impatient | No sign of progress | Progress bar with a percentage, a scan line over the layer being changed, Cancel |
 | Result | Download | Relieved | Unclear if download started | "Saved as ... Look in your Downloads folder", result preview |
 | Next | Need another tool | Tired of re-uploading | Download and upload again | "Keep going with this file" sends it on directly |
 
@@ -134,25 +134,25 @@ Without the chain the same work needs three uploads and two downloads; the chain
 
 | Principle | Where it is applied in Toolbox |
 | --- | --- |
-| Perception and attention | One main button per tool (marigold yellow in dark mode, road-black in light mode); each kind of file has its own truck-paint colour that follows it from tile to tool; warnings in amber with an icon; errors in red with an icon and text |
+| Perception and attention | One main button per tool, in ink (near-black in light mode, near-white in dark mode), so colour is free to mean something; each kind of file has one colour, and in every drawing only the layer being changed carries it (pre-attentive pop-out); warnings in amber with an icon; errors in red with an icon and text |
 | Memory, recognition over recall | Choices shown as cards; categories with icons and examples ("Merge, compress, sign"); "Recently used on this device" chips on the categories page |
 | Cognitive load | One screen, one job: landing → category → tool. On a tool, a numbered step bar (① Choose file ② Adjust ③ Download) shows where you are; help is folded away until asked for |
 | Mental and conceptual models | A familiar "pick, drop, download" flow, taught once on the landing page ("Three steps. Every tool.") and repeated by the step bar on every tool |
-| Affordance and signifiers | Drop zones with a moving dashed border; drag handles on lists; arrow on the main button |
+| Affordance and signifiers | Drop zones drawn as a paper slab that lifts when a file is dragged over it; dash-double-dot "phantom" outlines that show what a file can become, each one a link to that tool; drag handles on lists; arrow on the main button |
 | Mapping | Reorder by dragging pages where they should go; scanner corners dragged onto the paper's corners |
 | Constraints | File types filtered in the picker; disabled buttons until ready, with the reason shown under them |
 | Feedback | Toasts for quick checks, a progress bar with percentage, a result panel, a lasting error panel |
 | Fitts's law | Large drop zones; 56 px main buttons; on phones the main action button sticks to the bottom of the screen, under the thumb; whole category and tool cards are one big link; small text links get an invisible 24 px+ tap area; all controls at least 24 px (checked automatically) |
-| Hick-Hyman law | 3 links in the header (Tools, How it works, About); the categories page shows 6 choices, not 35 tools; a category shows 3–11 tools; each tool page has one main action |
+| Hick-Hyman law | 3 links in the header (Tools, About, Privacy); the Tools page shows 6 file types, not 35 tools; a category shows 3–11 tools; each tool page has one main action |
 | Gestalt (proximity, similarity, figure-ground) | Labels next to fields; one style per kind of button; dialogs and panels stand out from the page |
 | Consistency | Every tool uses the same frame, footer, buttons and wording |
-| Visibility and discoverability | Search everywhere; a live demo on the landing page shows what four tools do before you upload anything; "How to use" on every tool; next tools offered after each result |
+| Visibility and discoverability | Search everywhere (a field-like button in the header that shows its shortcut, Ctrl K); the landing page draws an example file of each type as an exploded 3D stack of its parts, so a visitor sees which part each tool changes before uploading anything; "How to use" on every tool; next tools offered after each result |
 | User control and freedom | Cancel during work; Replace and Remove for files; Start over asks first if the result wasn't saved |
 | Error prevention and recovery | Checks before uploading; plain error messages with what to do; "Try again" keeps all settings |
-| Flexibility and efficiency | Keyboard shortcuts for search; Jugaad chains for frequent multi-step jobs |
+| Flexibility and efficiency | Keyboard shortcuts for search; Chains (until v4 called "Jugaad Mode") for frequent multi-step jobs |
 | Typography, color, white space, hierarchy | Clear heading levels; color never the only signal; generous spacing; light and dark themes |
 | Progressive disclosure | Help on tool pages ("How to use", "Where your file goes", "Real-life example") and the FAQ are closed `<details>` panels; extra settings sit behind "More options" |
-| Motion with a purpose | Animations explain (the demo shows a file shrinking, a background being cut out); every moving part has a Pause button (WCAG 2.2.2). An Animations switch in the header (On / Calm / Device) lets each person choose; by default it follows the device, and calm mode keeps fades and colour changes but stops all movement |
+| Motion with a purpose | Animations explain: a stack opens to show a file's layers, the layer a tool changes is the one that moves, and a finished file lifts out of the stack. Nothing loops except while a task runs, so nothing needs a Pause button (WCAG 2.2.2). A Motion switch in the header, the phone menu and the footer (On / Calm / Device) lets each person choose; by default it follows the device, and calm mode shows every drawing in its finished state with fades and colour changes only |
 | Responsive design | One column on phones, two on tablets, three on laptops; no sideways scrolling on 20 pages at 7 sizes in both themes (checked automatically) |
 
 ## 8. Interaction design (Lecture 05)
@@ -160,9 +160,9 @@ Without the chain the same work needs three uploads and two downloads; the chain
 | Interaction style | In Toolbox |
 | --- | --- |
 | Command-like | Search palette (`Ctrl+K` or `/`): type a tool's name and press Enter |
-| Menu-based | Three links in the header, a drawer menu on phones, a categories page of 6 cards, breadcrumbs (and a "← Category" link on phones) on category and tool pages |
+| Menu-based | Three links in the header (the current page underlined); on phones a side menu with the 6 file types and their tool counts, the pages, and the theme and Motion settings; a Tools page of 6 file types |
 | Form-based | Settings as labeled cards, checkboxes, sliders and text boxes |
-| Direct manipulation | Drag to reorder PDFs and pages; drag the scanner's corners; draw a signature; in the landing demo, drag a slider to wipe a background away or change a photo's width and watch the numbers follow |
+| Direct manipulation | Drag to reorder PDFs and pages; drag the scanner's corners; draw a signature; on the landing page, drag the 3D example file apart and back together (or use the "Layers" slider from the keyboard) |
 | Touch | Large targets; drag works with fingers; "Tap to choose your file" wording on phones; the main button stays in reach at the bottom of the screen |
 | Voice | Voice Recorder, Speech to Text and Text to Speech tools |
 
@@ -199,7 +199,7 @@ and by inspecting the code.
 | Names for controls | All 82 controls on the home page have an accessible name; icon-only buttons have labels ("Close this message", "Remove file.pdf") |
 | Screen readers | Progress is a real progress bar with a value; errors use `role="alert"`; status messages are announced politely; images have text alternatives |
 | Color | Never the only signal: every status has an icon and words |
-| Touch targets | No control smaller than 24 × 24 px (after the redesign: checked on 20 pages at 7 sizes; footer and breadcrumb links were 20 px tall and now have a larger invisible tap area) |
+| Touch targets | No control smaller than 24 × 24 px (after the redesign: checked on 20 pages at 7 sizes; footer and breadcrumb links were 20 px tall and now have a larger invisible tap area). Since v4 every control in the header, menus, dialogs and footer is at least 44 × 44 px, and the breadcrumbs are gone |
 | Motion | The Animations switch (header, and in the phone menu) turns movement off for the whole site, and starts in calm mode when the device asks for reduced motion (WCAG 2.3.3: a site setting and the device setting both count). Calm mode keeps fades and colour changes, nothing is hidden waiting for a scroll, and looping animations (demo, tool list) have a Pause button |
 | Language | Page language set; Urdu text shown right-to-left automatically (`dir="auto"`) |
 | Without JavaScript | A message explains that the tools need JavaScript |
@@ -261,7 +261,7 @@ rated with the course's scale and fixed the same day.
 | 4 | Consistency and standards | One shared frame for all 35 tools | Share Link's footer said "deleted after 1 hour" (it keeps the file until the link expires) | Low | Fixed |
 | 5 | Error prevention | Type and size checked before any upload | Empty (0-byte) files were accepted and failed later; disabled buttons didn't say why | Medium | Fixed: empty files refused with advice; the reason shown under the button |
 | 6 | Recognition rather than recall | Cards, icons, example searches | None | – | – |
-| 7 | Flexibility and efficiency | Search shortcuts, Jugaad chains, keyboard-movable controls | None | – | – |
+| 7 | Flexibility and efficiency | Search shortcuts, Chains, keyboard-movable controls | None | – | – |
 | 8 | Aesthetic and minimalist design | One main action per screen, no adverts | None | – | – |
 | 9 | Recognize, diagnose, recover from errors | Plain messages from Toolbox's own code | Errors from the browser or engines were shown raw (e.g. "Failed to fetch"), and only in a toast that vanished after a few seconds | High | Fixed: every error translated; a lasting panel with *Try again* |
 | 10 | Help and documentation | "How to use" steps on every tool, FAQ, Privacy page | None | – | – |
@@ -273,10 +273,10 @@ what to do, notice the control, understand it, and see progress toward the goal?
 
 | Step | Knows what to do? | Notices the control? | Understands the result? | Notes |
 | --- | --- | --- | --- | --- |
-| 1. Open the site and find the tool | Yes: the first screen shows a PDF being pushed through the Box and shrinking, and one large "Choose your file type" button; then "What's your file?" with 6 painted tiles | Yes: the button is the brightest thing on the screen; the red "PDF & Documents" tile is the biggest and says "Merge, compress, sign" | Yes: the tile grows into the next page, which lists only the 11 PDF tools (with a filter for tools that keep the file on the device) | Search (`/`) is a shortcut: "compress" finds Compress PDF first |
+| 1. Open the site and find the tool | Yes: the first screen says "Take any file apart.", shows an example PDF drawn as a stack of its pages with the heaviest page measured, and one large "Choose your file type" button; then "What's your file?" with the 6 file types | Yes: the button is the strongest thing on the screen; the "PDF & Documents" cell comes first and shows its tool count | Yes: the tile grows into the next page, which lists only the 11 PDF tools (with a filter for tools that keep the file on the device) | Search (`/`) is a shortcut: "compress" finds Compress PDF first |
 | 2. Choose the PDF | Yes: step ① "Choose file" is highlighted; "Tap to choose your file" | Yes: the whole area is a button | Yes: file name, pages and a size bar appear, and the step bar moves to ② | Wrong files are refused with the accepted types |
 | 3. Choose the size | Yes: question "Make it smaller than" | Yes: four cards | Yes: each card says where that size is used | If already smaller, a note and the button explain it |
-| 4. Start | Yes: one big button "Compress PDF" | Yes: on phones it stays at the bottom of the screen | Yes: "Mistri is working on it", progress with % | Cancel always visible |
+| 4. Start | Yes: one big button "Compress PDF" | Yes: on phones it stays at the bottom of the screen | Yes: "Working on your file…", progress with % | Cancel always visible |
 | 5. Download | Yes: "Your file is ready" | Yes: large Download button | Yes: "Saved as ... Look in your Downloads folder" | Next tools offered for the same file |
 
 Result: no step needs knowledge the user doesn't have.
@@ -334,11 +334,21 @@ sixteen different problems), all fixed and re-tested in the browser:
 | With reduced motion the tool-name band was one long line with half the names off screen | WCAG 2.3.3, 1.4.10 | Medium | It becomes a still list that wraps |
 | The band's Pause button changed its name and said "pressed" at the same time ("Play, pressed") | Screen readers | Low | One fixed name, "Pause the moving list", with pressed on or off |
 
+**Fourth design, v4 "Exploded view" (27 December 2026).** The owner found round 3 childish, so v4
+replaced the look again (see [DESIGN.md](DESIGN.md)). The Box, the mascot (Mistri), the truck-paint
+colours and borders, the confetti burst, the breadcrumbs and every Roman-Urdu phrase are gone; the
+findings above about the Box are kept as a record of the earlier evaluation. "Jugaad Mode" is now
+called **Chains** in the interface (the code keeps its old file names). What replaced them: files drawn
+as exploded 3D stacks of their parts, an ink main button, one category colour per drawing, a
+field-like search button in the header, and a footer laid out as an engineering title block. The
+behaviour (the flow, the tools, the keyboard and screen-reader support, the Motion switch) did not
+change.
+
 ## 14. Testing (Lecture 14)
 
 | Kind | What | Result |
 | --- | --- | --- |
-| Website unit tests (Vitest) | Page ranges, sizes and times, file recognition, search, tool list consistency, Jugaad hand-off, error translation, server calls (progress, errors, offline, cancel) | 103 tests pass (`npm test` in `apps/web`), including the "recently used" list (order, limit of 4, broken or blocked storage, two tabs) and which header link is active (also on mistyped addresses) |
+| Website unit tests (Vitest) | Page ranges, sizes and times, file recognition, search, tool list consistency, chain hand-off, error translation, server calls (progress, errors, offline, cancel) | 103 tests pass (`npm test` in `apps/web`), including the "recently used" list (order, limit of 4, broken or blocked storage, two tabs) and which header link is active (also on mistyped addresses) |
 | Server tests (pytest) | Every server tool, share links, daily limits, Supabase and Upstash requests, security headers, upload limits, memory bombs | 99 pass, 5 skip until the speech models are installed (`pytest` in `apps/api`) |
 | Rust engine tests | Merge, split, reorder, rotate | `cargo test` in `packages/pdf-wasm` (could not run on this computer: Windows App Control blocks the test program; the same code is checked through the browser tests) |
 | Browser checks | Every engine under the security policy (PDF engine, video/audio engine, image worker, pdf.js, AI cut-out, server tools); failure panel; Start over confirmation; hints | Pass, no policy violations |
@@ -384,3 +394,8 @@ their priority (High, Medium, Low), and a recommendation for each. Fix, then tes
 | Rendering | PDF pages are drawn (rasterized) with pdf.js for previews, and at 200–300 dpi on the server for OCR |
 | Frames and frame rate | Extract Frames, Video to GIF and the screen recorder work with frames per second |
 | CPU and GPU | Video and AI models run in background workers so the page stays responsive |
+| Perspective projection | The landing hero is a three.js scene seen through a perspective camera (20° field of view on wide screens, 22° on phones, 12° above the object): far layers of the file are drawn smaller, like a photograph. The CSS 3D stacks elsewhere use `perspective` set to the same 20° so both kinds of stack look like one object |
+| 3D transforms | Each layer of a file is a thin box moved along one axis (translation) to pull the stack apart; the whole stack is turned (rotation about the vertical axis) and tilted towards the viewer; the pointer adds a small extra turn. In CSS the same pose is `rotateX(-12deg) rotateY(-34deg)` with `translate3d` per layer, inside `transform-style: preserve-3d` |
+| Lighting and shading | One warm key light from the top left (a directional light) plus a soft sky-and-ground fill (a hemisphere light) and a small studio environment map for reflections; layers use physically based (Standard) materials, so their faces and edges get different brightness. Every CSS shadow on the site falls the same way, down and to the right, so the flat page and the 3D share one light |
+| Tone mapping and colour space | Lit colours can be brighter than a screen can show. Neutral tone mapping compresses them back while keeping hues, and the output is in sRGB, so the rendered paper and category colours match the CSS colour tokens exactly |
+| Real-time rendering on weak devices | The scene renders only when something changes, lowers its pixel ratio and then its material quality when frames are slow (a frame-time governor), and falls back to a pre-rendered still picture; calm mode uses that still picture and never downloads three.js |

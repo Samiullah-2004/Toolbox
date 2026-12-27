@@ -9,27 +9,35 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { ThemeScript } from "@/components/layout/theme-script"
 import "./globals.css"
 
-// The fonts are part of the site (src/app/fonts, SIL Open Font License), so it never waits on a
-// font service: it builds and works offline, for example on a classroom network that drops.
-const geistSans = localFont({
-  src: "./fonts/Geist-Variable.woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+// The fonts are part of the site (src/app/fonts, SIL Open Font License; built by scripts/build-fonts.mjs),
+// so it never waits on a font service: it builds and works offline, for example on a classroom
+// network that drops. The variables are --ff-*, never --font-*, because globals.css maps them into
+// Tailwind's --font-* theme keys (a next/font variable named --font-display would refer to itself).
+
+// Archivo, subset to its normal-to-expanded widths and medium-to-extra-bold weights: headings only
+const display = localFont({
+  src: "./fonts/Archivo-Display.woff2",
+  variable: "--ff-display",
+  weight: "500 800",
   display: "swap",
+  declarations: [{ prop: "font-stretch", value: "100% 125%" }],
 })
 
-const geistMono = localFont({
-  src: "./fonts/GeistMono-Variable.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  display: "swap",
-})
-
-const bricolage = localFont({
-  src: "./fonts/BricolageGrotesque-Variable.woff2",
-  variable: "--font-bricolage",
+// Atkinson Hyperlegible Next: the text face, drawn for low-vision readers
+const text = localFont({
+  src: "./fonts/AtkinsonHyperlegibleNext-Variable.woff2",
+  variable: "--ff-text",
   weight: "200 800",
   display: "swap",
+})
+
+// Atkinson Hyperlegible Mono: sizes, counts and file facts. Not preloaded: no first view needs it early
+const figures = localFont({
+  src: "./fonts/AtkinsonHyperlegibleMono-Variable.woff2",
+  variable: "--ff-figures",
+  weight: "200 800",
+  display: "swap",
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -48,8 +56,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf8f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d12" },
+    { media: "(prefers-color-scheme: light)", color: "#EFEFEB" },
+    { media: "(prefers-color-scheme: dark)", color: "#111110" },
   ],
 }
 
@@ -61,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       // keeps CSS smooth scrolling for in-page links, but jumps instantly on route changes
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
+      className={`${display.variable} ${text.variable} ${figures.variable} h-full antialiased`}
     >
       <head>
         <ThemeScript />

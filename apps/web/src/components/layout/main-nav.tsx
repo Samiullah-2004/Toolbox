@@ -5,18 +5,28 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { m } from "motion/react"
 import { cn } from "cn"
-import { activeSection, type Section } from "@/lib/nav"
+import { activeSection } from "@/lib/nav"
+
+type NavId = "tools" | "about" | "privacy"
 
 // Three links, not nine: the categories live on the Tools page (Hick-Hyman law)
-const items: { id: Section; href: string; label: string }[] = [
+const items: { id: NavId; href: string; label: string }[] = [
   { id: "tools", href: "/tools", label: "Tools" },
-  { id: "how", href: "/#how", label: "How it works" },
   { id: "about", href: "/about", label: "About" },
+  { id: "privacy", href: "/privacy", label: "Privacy" },
 ]
 
-function NavLinks({ active }: { active: Section | null }) {
-  // The soft highlight slides to whichever link the mouse is over
-  const [hovered, setHovered] = useState<Section | null>(null)
+/** lib/nav.ts groups About and Privacy into one section; the header shows them as two links */
+function activeItem(pathname: string): NavId | null {
+  const section = activeSection(pathname)
+  if (section === "tools") return "tools"
+  if (section === "about") return pathname.split("/")[1] === "privacy" ? "privacy" : "about"
+  return null
+}
+
+function NavLinks({ active }: { active: NavId | null }) {
+  // A soft pill slides to whichever link the mouse or keyboard is on
+  const [hovered, setHovered] = useState<NavId | null>(null)
   // The active underline slides from link to link. When there was no underline before (coming from
   // a page with no active link), it grows out from its centre instead. Not on first paint: the server
   // HTML must show it, so it is there before (and without) JavaScript.
@@ -28,7 +38,7 @@ function NavLinks({ active }: { active: Section | null }) {
   }
 
   return (
-    <ul className="flex items-center gap-1" onMouseLeave={() => setHovered(null)}>
+    <ul className="flex items-center gap-0.5" onMouseLeave={() => setHovered(null)}>
       {items.map((item) => {
         const isActive = active === item.id
         return (
@@ -40,21 +50,21 @@ function NavLinks({ active }: { active: Section | null }) {
               onFocus={() => setHovered(item.id)}
               onBlur={() => setHovered(null)}
               className={cn(
-                "relative isolate flex h-10 items-center rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground",
+                "relative isolate flex h-11 items-center rounded-sm px-3 text-[0.9375rem] font-semibold whitespace-nowrap text-muted-foreground",
+                "transition-colors duration-[var(--dur-2)] ease-[var(--ease-ui)] hover:text-foreground",
                 isActive && "text-foreground"
               )}
             >
-              {hovered === item.id && (
-                <m.span layoutId="nav-hover" className="absolute inset-0 -z-10 rounded-lg bg-muted" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
-              )}
+              {hovered === item.id && <m.span layoutId="nav-hover" aria-hidden="true" className="absolute inset-0 -z-10 rounded-sm bg-hover" />}
               {item.label}
               {isActive && (
+                // 2px ink line that sits on the header's bottom border (the bar is 64px, the link 44px)
                 <m.span
                   layoutId="nav-active"
-                  className="absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-primary"
+                  aria-hidden="true"
+                  className="absolute inset-x-3 -bottom-[11px] h-0.5 bg-foreground"
                   initial={grow ? { scaleX: 0, opacity: 0 } : false}
                   animate={{ scaleX: 1, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 34, opacity: { duration: 0.2 } }}
                 />
               )}
             </Link>
@@ -66,13 +76,13 @@ function NavLinks({ active }: { active: Section | null }) {
 }
 
 function ActiveNavLinks() {
-  return <NavLinks active={activeSection(usePathname())} />
+  return <NavLinks active={activeItem(usePathname())} />
 }
 
 export function MainNav() {
   return (
     <nav aria-label="Main">
-      {/* The links render right away; the highlight appears once the current page is known */}
+      {/* The links render right away; the underline appears once the current page is known */}
       <Suspense fallback={<NavLinks active={null} />}>
         <ActiveNavLinks />
       </Suspense>

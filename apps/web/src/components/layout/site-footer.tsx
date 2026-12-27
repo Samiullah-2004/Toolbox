@@ -1,77 +1,121 @@
 import Link from "next/link"
-import { Coffee } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
-import { TruckBorder } from "@/components/brand/truck-border"
-import { FooterWordmark } from "@/components/layout/footer-wordmark"
-import { Stagger, StaggerItem } from "@/components/motion/reveal"
-import { categories, popularTools } from "@/lib/tools"
+import { InstallMenuItem } from "@/components/layout/install-app"
+import { MotionSegmented } from "@/components/layout/motion-toggle"
+import { ThemeSegmented } from "@/components/layout/theme-toggle"
+import { categories, tools } from "@/lib/tools"
 
 export const GITHUB_URL = "https://github.com/Samiullah-2004/Toolbox"
 
-const columns = [
-  {
-    title: "Popular tools",
-    links: popularTools.slice(0, 6).map((t) => ({ href: `/tools/${t.slug}`, label: t.name })),
-  },
-  {
-    title: "Categories",
-    links: categories.map((c) => ({ href: `/category/${c.id}`, label: c.name })),
-  },
-  {
-    title: "Toolbox",
-    links: [
-      { href: "/tools", label: "All categories" },
-      { href: "/#how", label: "How it works" },
-      { href: "/#faq", label: "FAQ" },
-      { href: "/about", label: "About Toolbox" },
-      { href: "/privacy", label: "Privacy" },
-      { href: GITHUB_URL, label: "Source code on GitHub" },
-    ],
-  },
+// Every number in the footer is counted from lib/tools.ts, so it can never drift from the site
+const TOOL_COUNT = tools.length
+const ON_DEVICE = tools.filter((tool) => tool.runsOn === "browser").length
+const ON_SERVER = TOOL_COUNT - ON_DEVICE
+
+const siteLinks = [
+  { href: "/tools", label: "All tools" },
+  { href: "/about", label: "About" },
+  { href: "/privacy", label: "Privacy" },
 ]
 
+const linkRow =
+  "flex min-h-11 items-center text-[0.9375rem] text-muted-foreground transition-colors duration-[var(--dur-2)] ease-[var(--ease-ui)] hover:text-foreground"
+
+function CellHeading({ id, children }: { id?: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="type-label mb-2 text-ink-3">
+      {children}
+    </h2>
+  )
+}
+
+/**
+ * The footer is drawn as the title block of an engineering drawing (ISO 7200): one ruled grid that
+ * says what the drawing is, who made it and how it was made. Row 1 holds the name and the links;
+ * row 2 holds the facts in the figures face, each counted from the tool list. Nothing in it moves
+ * or waits for JavaScript; the two settings controls hydrate in place.
+ */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t bg-muted/40">
-      <TruckBorder id="footer" />
-      {/* the columns rise in one after another the first time the footer comes into view */}
-      <Stagger gap={90} className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:py-14">
-        <StaggerItem className="space-y-4 sm:col-span-2 lg:col-span-1">
-          <Logo />
-          <p className="font-heading text-lg font-semibold">Every file tool, in one box.</p>
-          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Free PDF, video, audio and image tools. Most of them run in your browser, so your files stay with
-            you.
-          </p>
-        </StaggerItem>
-        {columns.map((column) => (
-          <StaggerItem key={column.title}>
-            <h2 className="mb-3 font-sans text-sm font-semibold tracking-normal">{column.title}</h2>
-            <ul className="space-y-2.5">
-              {column.links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="link-underline hit-area inline-block text-sm [--hit-y:5px] text-muted-foreground transition-[color,translate,background-size] duration-200 hover:text-foreground motion-safe:hover:translate-x-0.5"
-                    {...(link.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
-                  >
-                    {link.label}
+    <footer className="mt-auto border-t bg-background">
+      <div className="container-page py-10 sm:py-14">
+        <div className="hairline-grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr]">
+          <div className="p-5 sm:col-span-2 sm:p-6 lg:col-span-1">
+            <Logo className="-ml-0.5" />
+            <p className="mt-3 max-w-xs text-[0.9375rem] text-foreground">Free file tools. No sign-up, ever.</p>
+            <p className="type-figures mt-2 text-muted-foreground">
+              {TOOL_COUNT} tools · {ON_DEVICE} on your device
+            </p>
+          </div>
+
+          <nav aria-labelledby="footer-file-types" className="p-5 sm:p-6">
+            <CellHeading id="footer-file-types">File types</CellHeading>
+            <ul>
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <Link href={`/category/${category.id}`} className={linkRow}>
+                    {category.name}
                   </Link>
                 </li>
               ))}
             </ul>
-          </StaggerItem>
-        ))}
-      </Stagger>
-      {/* the name, as big as the page is wide; its letters rise when the footer comes into view */}
-      <FooterWordmark />
-      <div className="border-t">
-        <div className="container-page flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; 2026 Toolbox. A university project by Sami.</p>
-          <p className="group flex items-center gap-1.5">
-            Made with <Coffee className="size-3.5 text-primary group-hover:animate-nudge" aria-label="chai" /> in Pakistan
-          </p>
+          </nav>
+
+          <nav aria-labelledby="footer-site" className="p-5 sm:p-6">
+            <CellHeading id="footer-site">Site</CellHeading>
+            <ul>
+              {siteLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={linkRow}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={`${linkRow} gap-1`}>
+                  Source code on GitHub
+                  <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+            </ul>
+            <div className="mt-2 -ml-2">
+              <InstallMenuItem />
+            </div>
+          </nav>
+
+          <div className="p-5 sm:col-span-2 sm:p-6 lg:col-span-1">
+            <CellHeading>Settings</CellHeading>
+            <div className="space-y-4 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0 lg:block lg:space-y-4">
+              <div>
+                <p id="footer-motion" className="mb-1.5 text-[0.9375rem] text-muted-foreground">
+                  Motion
+                </p>
+                <MotionSegmented labelledBy="footer-motion" />
+              </div>
+              <div>
+                <p id="footer-theme" className="mb-1.5 text-[0.9375rem] text-muted-foreground">
+                  Theme
+                </p>
+                <ThemeSegmented labelledBy="footer-theme" />
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* Row 2 of the title block: the facts, ruled into cells (2 by 2 on a phone) */}
+        <ul className="hairline-grid type-figures-lg -mt-px grid-cols-2 text-foreground lg:grid-cols-4">
+          <li className="px-5 py-4 sm:px-6">{TOOL_COUNT} tools</li>
+          <li className="px-5 py-4 sm:px-6">{ON_DEVICE} on your device</li>
+          <li className="px-5 py-4 sm:px-6">{ON_SERVER} on our server</li>
+          <li className="px-5 py-4 text-muted-foreground sm:px-6">© 2026 Toolbox. A university project by Sami, made in Pakistan.</li>
+        </ul>
+
+        <p className="mt-5 max-w-3xl text-[0.8125rem] leading-relaxed text-ink-3">
+          Set in Archivo and Atkinson Hyperlegible. The drawings are real-time 3D made from flat layers in three.js,
+          with a still picture when animations are off.
+        </p>
       </div>
     </footer>
   )

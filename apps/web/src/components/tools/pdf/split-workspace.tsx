@@ -41,7 +41,7 @@ export function SplitWorkspace({ tool }: { tool: Tool }) {
   }
 
   return (
-    <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div {...dismissOnEdit} className="rounded-2xl border bg-card">
       <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop a PDF to split" description="It replaces the current file." />
 
       {state.status === "idle" && failure && (
@@ -49,7 +49,7 @@ export function SplitWorkspace({ tool }: { tool: Tool }) {
       )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label="Taking out your pages" progress={state.progress} onCancel={cancel} />
+          <WorkingPanel key="working" label="Taking out your pages" progress={state.progress} onCancel={cancel} category={tool.category} />
         ) : state.status === "done" ? (
           <ResultPanel
             key="done"
@@ -256,17 +256,17 @@ function PagePicker({
                       aria-label={`Page ${page}`}
                       onClick={() => toggle(page)}
                       className={cn(
-                        "group relative w-full rounded-xl border-2 p-1.5 pb-1 transition-all duration-200 active:scale-95",
+                        "group relative w-full rounded-md border-2 p-1.5 pb-1 transition-[border-color,background-color,opacity,scale] duration-[var(--dur-2)] motion-safe:active:scale-[0.98]",
                         on ? "border-primary bg-primary/[0.06]" : "border-transparent opacity-60 hover:opacity-100"
                       )}
                     >
                       <PdfPageThumb file={file} page={page} width={130} frame={1.35} className="w-full" />
                       <span className="mt-1 block text-center text-xs font-medium tabular-nums">{page}</span>
-                      {/* the badge fills on a springy curve and the tick springs in (CSS, so a
-                          hundred pages chosen at once stay cheap; calm mode: they simply appear) */}
+                      {/* the badge fills and the tick grows in (CSS, so a hundred pages chosen at
+                          once stay cheap; calm mode: they fade in) */}
                       <span
                         className={cn(
-                          "absolute top-1 right-1 flex size-6 items-center justify-center rounded-full border-2 transition-[scale,background-color,border-color,color] duration-300 ease-[var(--ease-spring)]",
+                          "absolute top-1 right-1 flex size-6 items-center justify-center rounded-full border-2 transition-[scale,background-color,border-color,color] duration-[var(--dur-3)] ease-[var(--ease-enter)]",
                           on ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-muted-foreground/40 bg-background"
                         )}
                         aria-hidden="true"

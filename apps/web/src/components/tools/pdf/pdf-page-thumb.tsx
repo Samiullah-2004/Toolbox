@@ -86,7 +86,7 @@ export function PdfPageThumb({
         ref={canvasRef}
         aria-hidden="true"
         className={cn(
-          "max-h-full max-w-full rounded-sm bg-white shadow-sm ring-1 ring-foreground/10 transition-[rotate,scale,opacity] duration-300 ease-out",
+          "max-h-full max-w-full rounded-xs bg-white shadow-print ring-1 ring-foreground/10 transition-[rotate,scale,opacity] duration-300 ease-out",
           state === "ready" ? "opacity-100" : "opacity-0"
         )}
         style={{ rotate: `${rotate}deg`, scale: String(scale) }}

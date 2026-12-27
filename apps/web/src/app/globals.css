@@ -4,6 +4,7 @@
 @import "../styles/motion-landing.css";
 @import "../styles/motion-chrome.css";
 @import "../styles/motion-tools.css";
+@import "../styles/stack.css";
 
 @custom-variant dark (&:is(.dark *));
 /* motion-safe: / motion-reduce: follow the site's Motion switch (<html data-motion>, see
@@ -11,12 +12,23 @@
 @custom-variant motion-safe (&:where([data-motion="full"], [data-motion="full"] *));
 @custom-variant motion-reduce (&:where([data-motion="calm"], [data-motion="calm"] *));
 
+/* Radii chosen by material: paper 0 (slabs), controls 4px, panels 6px, dialogs and sheets 10px.
+   Explicit values, not multiples of --radius. rounded-full is only for status dots, slider thumbs,
+   the BackToTop ring and the StepBar circles. */
+@theme {
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 12px;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-bricolage);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -29,20 +41,26 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-
-  /* Brand */
-  --color-brand: var(--brand);
-  --color-teal: var(--teal);
-  --color-teal-foreground: var(--teal-foreground);
-  --color-saffron: var(--saffron);
   --color-success: var(--success);
   --color-warning: var(--warning);
 
-  /* Tool categories */
+  /* Surfaces and lines of the exploded-view drawings */
+  --color-ink-3: var(--ink-3);
+  --color-hover: var(--hover);
+  --color-stage: var(--stage);
+  --color-leader: var(--leader);
+  --color-paper: var(--paper);
+  --color-paper-edge: var(--paper-edge);
+  --color-on-fill: var(--on-fill);
+  --color-highlight: var(--highlight);
+  --color-scrim: var(--scrim);
+
+  /* Tool categories: fill (the same in both themes, ink on it), cat (text-safe), tint (stage bands) */
   --color-cat-pdf: var(--cat-pdf);
   --color-cat-video: var(--cat-video);
   --color-cat-audio: var(--cat-audio);
@@ -55,169 +73,149 @@
   --color-fill-image: var(--fill-image);
   --color-fill-speech: var(--fill-speech);
   --color-fill-utility: var(--fill-utility);
-  --color-road: var(--road);
-  --color-marigold: var(--marigold);
+  --color-tint-pdf: var(--tint-pdf);
+  --color-tint-video: var(--tint-video);
+  --color-tint-audio: var(--tint-audio);
+  --color-tint-image: var(--tint-image);
+  --color-tint-speech: var(--tint-speech);
+  --color-tint-utility: var(--tint-utility);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Fonts (layout.tsx). next/font sets --ff-*; never name one --font-*, or these would refer to themselves */
+  --font-sans: var(--ff-text);
+  --font-heading: var(--ff-display);
+  --font-display: var(--ff-display);
+  --font-mono: var(--ff-figures);
+  --font-figures: var(--ff-figures);
 
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-wrench: wrench 1.2s ease-in-out infinite;
-  --animate-breathe: breathe 3.2s ease-in-out infinite;
-  --animate-blink: blink 5s ease-in-out infinite;
-  --animate-nudge: nudge 0.5s ease-in-out;
-
-  @keyframes breathe {
-    0%,
-    100% {
-      transform: translateY(0) scale(1);
-    }
-    50% {
-      transform: translateY(-4px) scale(1.04);
-    }
-  }
-
-  /* closes the eyes briefly near the end of each cycle */
-  @keyframes blink {
-    0%,
-    92%,
-    100% {
-      transform: scaleY(1);
-    }
-    95% {
-      transform: scaleY(0.1);
-    }
-  }
-
-  @keyframes nudge {
-    0%,
-    100% {
-      transform: rotate(0deg);
-    }
-    25% {
-      transform: rotate(-10deg);
-    }
-    75% {
-      transform: rotate(8deg);
-    }
-  }
-
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-8px);
-    }
-  }
-
-  @keyframes wrench {
-    0%,
-    100% {
-      transform: rotate(0deg);
-    }
-    50% {
-      transform: rotate(-18deg);
-    }
-  }
+  /* Elevation: print (thumbnails, slabs), float (menus, popovers, toasts), lift (dialogs, dragged rows).
+     Inline, so each element resolves its own theme (the dark studio band inside the light theme). */
+  --shadow-print: var(--shadow-1);
+  --shadow-float: var(--shadow-2);
+  --shadow-lift: var(--shadow-3);
+  --shadow-lg: var(--shadow-2);
+  --shadow-xl: var(--shadow-2);
+  --shadow-2xl: var(--shadow-3);
 }
 
 /*
- * "Lorry at night": Pakistani truck art on a dark road. Solid truck-paint colour blocks (one per
- * category), one marigold action colour, cool paper for the light theme. See docs/redesign-v2-plan.md.
+ * "Exploded View" (docs/DESIGN.md): graphite, ink and paper, with one category colour per drawing
+ * for the layer being changed. One light from the top-left, so every shadow falls down and to the right.
+ * Every text pair below was checked with the WCAG 2 formula (build spec §3.2).
  *
- * --fill-*  the truck-paint block colours: the same in both themes, always with --road text on them
- *           (every pair is at least 6.3:1)
- * --cat-*   the same hues made safe as TEXT on the page background of each theme (4.5:1 or more)
+ * --fill-*  the six CAD layer colours: the same in both themes, always with --on-fill ink on them
+ * --cat-*   the same hues made safe as text on the page (light); in dark they equal the fills
+ * --tint-*  the category stage bands
  */
 :root {
-  --radius: 0.875rem;
+  color-scheme: light;
+  --radius: 0.375rem;
 
-  --road: #0a0b1a;
-  --marigold: #ffc727;
-  --fill-pdf: #ff5a4e;
-  --fill-video: #8b97ff;
-  --fill-audio: #2dd4bf;
-  --fill-image: #8be04e;
-  --fill-speech: #ff77c0;
-  --fill-utility: #c9d1e0;
+  --fill-pdf: #f47c6e;
+  --fill-video: #71a7ef;
+  --fill-audio: #6bc987;
+  --fill-image: #eec55e;
+  --fill-speech: #e67fc2;
+  --fill-utility: #6bc8d3;
+  --on-fill: #141413;
 
-  /* motion tokens (Emil Kowalski's curves): never ease-in on UI */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-press: 160ms;
-  --dur-small: 220ms;
-  --dur-large: 380ms;
+  /* Motion. Durations: press, hover, menus, morphs, layers, the whole job-done sequence */
+  --dur-1: 80ms;
+  --dur-2: 140ms;
+  --dur-3: 240ms;
+  --dur-4: 420ms;
+  --dur-5: 560ms;
+  --dur-6: 900ms;
+  --ease-ui: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+  /* legacy names: they retime the old code at once, and nothing overshoots any more */
+  --ease-out: var(--ease-enter);
+  --ease-in-out: var(--ease-move);
+  --dur-press: var(--dur-1);
+  --dur-small: var(--dur-3);
+  --dur-large: var(--dur-4);
 
-  /* Light: cool paper, ink type, ink buttons with marigold letters */
-  --background: #f7f7fb;
-  --foreground: #0a0b1a;
-  --card: #ffffff;
-  --card-foreground: #0a0b1a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0b1a;
-  --primary: #0a0b1a;
-  --primary-foreground: #ffc727;
-  --secondary: #ecedf5;
-  --secondary-foreground: #1e2140;
-  --muted: #eeeff6;
-  --muted-foreground: #50546e;
-  --accent: #fff3c4;
-  --accent-foreground: #4d3900;
-  --destructive: #d92d20;
-  --border: #e1e2ee;
-  --input: #cfd1e1;
-  --ring: #0a0b1a;
+  /* Light: warm paper, ink type, ink buttons */
+  --background: #efefeb;
+  --foreground: #141413;
+  --card: #fafaf7;
+  --card-foreground: #141413;
+  --popover: #fafaf7;
+  --popover-foreground: #141413;
+  --primary: #141413;
+  --primary-foreground: #fafaf7;
+  --primary-hover: #2c2c2a;
+  --secondary: #e4e4de;
+  --secondary-foreground: #141413;
+  --muted: #e4e4de;
+  --muted-foreground: #4a4943;
+  --ink-3: #5f5d57;
+  --accent: #e4e4de;
+  --accent-foreground: #141413;
+  --hover: #e9e9e4;
+  --stage: #e2e2dc;
+  /* a decorative hairline: never the only edge of a control (controls use --input) */
+  --border: #d2d1ca;
+  --input: #7a7870;
+  --ring: #141413;
+  --leader: #71716d;
+  --destructive: #b42318;
+  --success: #1e6b3a;
+  --warning: #8a5a00;
 
-  --brand: #ffc727;
-  --teal: oklch(0.5 0.09 190);
-  --teal-foreground: #ffffff;
-  --saffron: #ffc727;
-  --success: #126b33;
-  --warning: #9a5b00;
+  --cat-pdf: #b6322b;
+  --cat-video: #2462b1;
+  --cat-audio: #186f3b;
+  --cat-image: #785c00;
+  --cat-speech: #a63584;
+  --cat-utility: #086a73;
+  --tint-pdf: #dfd7d1;
+  --tint-video: #d7dad9;
+  --tint-audio: #d6dbd2;
+  --tint-image: #dcdacf;
+  --tint-speech: #ded8d7;
+  --tint-utility: #d5dbd6;
 
-  --cat-pdf: oklch(0.53 0.2 28);
-  --cat-video: oklch(0.5 0.2 275);
-  --cat-audio: oklch(0.5 0.09 185);
-  --cat-image: oklch(0.5 0.14 140);
-  --cat-speech: oklch(0.52 0.2 352);
-  --cat-utility: oklch(0.48 0.03 262);
+  /* CSS slabs */
+  --paper: #fcfcfa;
+  --paper-edge: #d9d7cf;
+  --paper-line: rgb(20 20 19 / 0.28);
+
+  --shadow-color: 20 20 19;
+  --shadow-1: 1px 2px 4px rgb(var(--shadow-color) / 0.06), 0 1px 0 rgb(var(--shadow-color) / 0.05);
+  --shadow-2: 2px 6px 16px -4px rgb(var(--shadow-color) / 0.14), 0 1px 2px rgb(var(--shadow-color) / 0.08);
+  --shadow-3: 6px 18px 48px -12px rgb(var(--shadow-color) / 0.28), 0 2px 6px rgb(var(--shadow-color) / 0.1);
 }
 
-/* Dark: the road at night. Marigold buttons with ink letters; the paints used at full strength */
+/* Dark: graphite. Also used by the landing hero's studio band in both themes (class="dark studio") */
 .dark {
-  --background: #0a0b1a;
-  --foreground: #f2f3fa;
-  --card: #12142b;
-  --card-foreground: #f2f3fa;
-  --popover: #161936;
-  --popover-foreground: #f2f3fa;
-  --primary: #ffc727;
-  --primary-foreground: #0a0b1a;
-  --secondary: #1b1e3d;
-  --secondary-foreground: #dce0f5;
-  --muted: #171a33;
-  --muted-foreground: #a6abc8;
-  --accent: #1d2042;
-  --accent-foreground: #ffd866;
-  --destructive: #ff6b5e;
-  --border: rgb(255 255 255 / 9%);
-  --input: rgb(255 255 255 / 16%);
-  --ring: #ffc727;
-
-  --brand: #ffc727;
-  --teal: #2dd4bf;
-  --teal-foreground: #0a0b1a;
-  --saffron: #ffc727;
-  --success: #4ade80;
-  --warning: #ffb020;
+  color-scheme: dark;
+  --background: #111110;
+  --foreground: #eeece6;
+  --card: #1a1a18;
+  --card-foreground: #eeece6;
+  --popover: #201f1c;
+  --popover-foreground: #eeece6;
+  --primary: #eeece6;
+  --primary-foreground: #111110;
+  --primary-hover: #d9d7d0;
+  --secondary: #24241f;
+  --secondary-foreground: #eeece6;
+  --muted: #24241f;
+  --muted-foreground: #aba89f;
+  --ink-3: #8f8c84;
+  --accent: #24241f;
+  --accent-foreground: #eeece6;
+  --hover: #21211e;
+  --stage: #161614;
+  --border: #33322e;
+  --input: #706e67;
+  --ring: #eeece6;
+  --leader: #747470;
+  --destructive: #ff8a7a;
+  --success: #7fd69a;
+  --warning: #f2c46b;
 
   --cat-pdf: var(--fill-pdf);
   --cat-video: var(--fill-video);
@@ -225,6 +223,37 @@
   --cat-image: var(--fill-image);
   --cat-speech: var(--fill-speech);
   --cat-utility: var(--fill-utility);
+  --tint-pdf: #261d1a;
+  --tint-video: #1c2023;
+  --tint-audio: #1c231c;
+  --tint-image: #252219;
+  --tint-speech: #251d20;
+  --tint-utility: #1c2221;
+
+  --paper: #f2f0e9;
+  --paper-edge: #c9c6bc;
+  --paper-line: rgb(0 0 0 / 0.35);
+
+  --shadow-color: 0 0 0;
+  --shadow-1: 1px 2px 4px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-2: 2px 6px 16px -4px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-3: 6px 18px 48px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+/* Derived surfaces, declared on .dark too so they re-resolve inside a dark subtree (a custom property
+   that uses var() is computed where it is declared, then inherited as that value).
+   --highlight  the selected row in menus and search: the popover pulled 8% toward the ink, so it shows
+                in both themes (--hover is too close to --popover in dark)
+   --scrim      the veil behind dialogs and sheets, in the shadow colour of the one top-left light */
+:root {
+  --scrim: rgb(var(--shadow-color) / 0.28);
+}
+.dark {
+  --scrim: rgb(0 0 0 / 0.6);
+}
+:root,
+.dark {
+  --highlight: color-mix(in oklch, var(--popover), var(--foreground) 8%);
 }
 
 @layer base {
@@ -241,21 +270,33 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* no tracking here: each type-* utility sets its own */
   h1,
   h2,
   h3 {
-    @apply font-heading tracking-tight text-balance;
+    @apply font-heading text-balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   ::selection {
-    background: color-mix(in oklch, var(--brand) 30%, transparent);
+    background: color-mix(in oklch, var(--foreground) 18%, transparent);
   }
   /* Keep anchored sections clear of the sticky header */
   [id] {
     scroll-margin-top: 5.5rem;
+  }
+}
+
+/* The cell rule of hairline-grid sits in the components layer, so any utility on a cell
+   (bg-card, hover:bg-hover) wins over it without a specificity fight. Use the class unprefixed. */
+@layer components {
+  :where(.hairline-grid) > * {
+    background-color: var(--background);
   }
 }
 
@@ -271,6 +312,8 @@
   }
 }
 
+/* ---------- Layout ---------- */
+
 @utility container-page {
   margin-inline: auto;
   width: 100%;
@@ -284,432 +327,246 @@
   }
 }
 
-/* Truck-art ribbon: the six truck paints repeating, used on the header and footer */
-@utility truck-stripe {
-  background-image: linear-gradient(
-    90deg,
-    var(--fill-pdf) 0 16.66%,
-    var(--marigold) 16.66% 33.33%,
-    var(--fill-audio) 33.33% 50%,
-    var(--fill-speech) 50% 66.66%,
-    var(--fill-video) 66.66% 83.33%,
-    var(--fill-image) 83.33% 100%
-  );
-  background-size: 240px 100%;
+/* The rhythm between page sections: 64px on a 320px phone, up to 128px on a wide screen */
+@utility section-y {
+  padding-block: clamp(4rem, 2.5rem + 5vw, 8rem);
 }
 
-/* Soft dotted paper texture for hero backgrounds */
-@utility dot-grid {
-  background-image: radial-gradient(
-    color-mix(in oklch, var(--foreground) 12%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-}
-
-/* ---------- Motion that must work before JavaScript loads ---------- */
-
-/* Rise into place on first paint. Stagger with style={{ "--delay": "120ms" }} */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+/* The page grid: 4 columns on phones, 8 from 40rem, 12 from 64rem */
+@utility grid-page {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 }
-@utility rise {
-  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--delay, 0ms);
+
+/* A ruled table of cells: 1px hairlines between and around them, like a drawing's title block.
+   Cells get the page background (the components-layer rule above); give a cell its own bg-* to change it. */
+@utility hairline-grid {
+  display: grid;
+  gap: 1px;
+  background-color: var(--border);
+  border: 1px solid var(--border);
 }
 
-/* ---------- The look ---------- */
+/* The landing hero band: dark in both themes (the section also has class="dark"). The hero sets
+   --hero-tint to the active example's dark tint; it crossfades. Hero text uses only --foreground and
+   --muted-foreground (never --ink-3); leaders and control borders use the two hero tokens. */
+@utility studio {
+  --hero-leader: #858580;
+  --hero-input: #807e76;
+  background-color: var(--hero-tint, #161614);
+  background-image: radial-gradient(55% 60% at 70% 55%, rgb(255 255 255 / 0.04), transparent 70%);
+  transition: background-color 400ms var(--ease-move);
+  :where([data-motion="calm"]) & {
+    transition-duration: 200ms;
+  }
+}
 
-/* Poster type: huge, heavy, uppercase. Only the hero and the closing line use it */
-@utility display {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  text-transform: uppercase;
+/* ---------- Type (build spec §4.4). Each font-stretch maps to Archivo's width axis ---------- */
+
+/* The landing H1 only */
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 1.6rem + 5.75vw, 6.75rem);
+  font-weight: 760;
+  font-stretch: 100%;
+  line-height: 0.92;
   letter-spacing: -0.035em;
-  /* line-height comes from the text-* size class next to it (every display heading has one) */
+  @media (width >= 40rem) {
+    font-stretch: 106%;
+  }
+  @media (width >= 64rem) {
+    font-stretch: 112%;
+  }
 }
 
-/* Section headings: the same face, heavy, sentence case, tight */
-@utility title {
-  font-family: var(--font-heading);
-  font-weight: 750;
-  letter-spacing: -0.04em;
+/* A page's H1 */
+@utility type-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 3.75vw, 4.5rem);
+  font-weight: 740;
+  font-stretch: 100%;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  @media (width >= 40rem) {
+    font-stretch: 108%;
+  }
 }
 
-/* A small plain label (sentence case; no tracking, no capitals) */
-@utility eyebrow {
+/* A tool page's H1 */
+@utility type-tool-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.45rem + 2.1vw, 3.25rem);
+  font-weight: 720;
+  font-stretch: 100%;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  @media (width >= 40rem) {
+    font-stretch: 104%;
+  }
+}
+
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.3rem + 2.25vw, 2.75rem);
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  @media (width >= 40rem) {
+    font-stretch: 108%;
+  }
+}
+
+@utility type-h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  font-weight: 650;
+  font-stretch: 100%;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+}
+
+/* Panel and row titles */
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 640;
+  font-stretch: 100%;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  @media (width >= 40rem) {
+    font-size: 1.25rem;
+  }
+}
+
+@utility type-lead {
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  max-width: 52ch;
+  color: var(--muted-foreground);
+}
+
+@utility type-prose {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  max-width: 66ch;
+}
+
+@utility type-small {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.45;
   letter-spacing: 0;
 }
 
-/* A word painted over with a stroke of truck paint. Dark: marigold letters. Light: ink letters on a
-   marigold brush stroke (marigold text alone would be unreadable on white). */
-@utility paint {
-  color: var(--foreground);
-  background-image: linear-gradient(transparent 58%, var(--marigold) 58% 92%, transparent 92%);
-  background-repeat: no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  padding-inline: 0.06em;
-  @variant dark {
-    color: var(--marigold);
-    background-image: none;
-    padding-inline: 0;
-  }
-}
-@utility text-glow {
-  /* kept for older markup: the same as paint */
-  color: var(--foreground);
-  background-image: linear-gradient(transparent 58%, var(--marigold) 58% 92%, transparent 92%);
-  background-repeat: no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  @variant dark {
-    color: var(--marigold);
-    background-image: none;
-  }
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
+/* Sizes, counts and file facts, in the mono face with tabular figures */
+@utility type-figures {
+  font-family: var(--font-figures);
+  font-size: 0.8125rem;
+  font-weight: 460;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
 
-/* Everything you can press sinks a little: on phones this is most of what makes a page feel alive */
+@utility type-figures-lg {
+  font-family: var(--font-figures);
+  font-size: 0.9375rem;
+  font-weight: 460;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A keyboard key, e.g. "Ctrl K" */
+@utility kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding-inline: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-figures);
+  font-size: 0.8125rem;
+  font-weight: 460;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Section heading line reveal (amendment A2.3) ----------
+   Each line of a landing, about or privacy H2 sits in its own clip and slides up into it as the line
+   scrolls into view. Pure CSS (scroll-driven), so there is no JavaScript, and only where the browser
+   supports view timelines and the Motion switch is on: everywhere else the heading is simply there.
+     <h2 class="type-h2"><span class="lm-line"><span>Every tool does</span></span>
+                         <span class="lm-line"><span>one of five things.</span></span></h2>
+   The clip box is padded (and pulled back by the same amount) so descenders and accents are not cut. */
+.lm-line,
+.lm-line > span {
+  display: block;
+}
+@supports (animation-timeline: view()) {
+  [data-motion="full"] .lm-line {
+    overflow-y: clip;
+    padding-block: 0.08em 0.12em;
+    margin-block: -0.08em -0.12em;
+    view-timeline: --lm-line block;
+  }
+  [data-motion="full"] .lm-line > span {
+    animation: lm-line-in linear both;
+    animation-timeline: --lm-line;
+    animation-range: entry 10% cover 30%;
+  }
+}
+@keyframes lm-line-in {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+[data-motion="calm"] .lm-line > span {
+  animation: none !important;
+  transform: none;
+}
+
+/* ---------- Small interactions ---------- */
+
+/* Everything you can press sinks a little (motion only); colours change in both modes */
 @utility pressable {
-  transition-property: transform, translate, scale, background-color, border-color, color, box-shadow, opacity;
-  transition-duration: var(--dur-press);
-  transition-timing-function: var(--ease-out);
-  &:active:not(:disabled, [aria-disabled="true"]) {
-    scale: 0.97;
+  transition-property: scale, translate, transform, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-ui);
+  &:active {
+    transition-duration: var(--dur-1);
   }
-}
-
-/* Chamak-patti: the reflective tape on Pakistani lorries. A band of light sweeps across once when
-   the element is hovered or focused (and once on first paint when it has .chamak-once). */
-@keyframes chamak {
-  from {
-    translate: -120% 0;
-  }
-  to {
-    translate: 220% 0;
-  }
-}
-@utility chamak {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -20% auto -20% 0;
-    width: 45%;
-    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
-    translate: -120% 0;
-    pointer-events: none;
-    z-index: 1;
-  }
-  @media (hover: hover) {
-    &:hover::after {
-      animation: chamak 0.9s var(--ease-out);
-    }
-  }
-  &:focus-visible::after,
-  &.chamak-once::after {
-    animation: chamak 1.1s var(--ease-out) var(--chamak-delay, 0.6s) both;
-  }
-}
-
-/* A headline word rising out of a slot. Wrap each word in an overflow-hidden span. The text is
-   never transparent, so it counts as painted from the first frame. */
-@keyframes word-rise {
-  from {
-    transform: translateY(110%);
-  }
-}
-@utility word-rise {
-  display: inline-block;
-  animation: word-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--delay, 0ms);
-}
-
-/* Endless row of tool names. Pauses while the pointer is on the names, or with the Pause button.
-   (Hover and focus on the button itself must not pause it, or the Play button could never restart it.) */
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.marquee-track {
-  animation: marquee 45s linear infinite;
-}
-.marquee-track:hover,
-.marquee[data-paused] .marquee-track {
-  animation-play-state: paused;
-}
-
-/* A soft light that follows the pointer inside a card (set --spot-x/--spot-y on the card).
-   Only on devices with a mouse; touch screens keep the plain card. */
-@utility spotlight {
-  position: relative;
-  isolation: isolate;
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    opacity: 0;
-    background: radial-gradient(
-      22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
-      color-mix(in oklch, var(--spot-color, var(--primary)) 16%, transparent),
-      transparent 70%
-    );
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    &:hover::before {
-      opacity: 1;
-    }
-  }
-}
-
-/* ---------- The landing page's live demo ----------
-   Short loops that show what a tool does. Everything pauses with the demo's Pause button
-   (data-paused) and stops for people who ask for less motion (rule at the end of this file). */
-.demo[data-paused] *,
-.demo[data-paused] *::before,
-.demo[data-paused] *::after {
-  animation-play-state: paused !important;
-}
-/* the page gets squeezed smaller, waits, and starts again */
-/* the hero's "live" dot: a ring grows and fades (twice, so it stops within 5 s: WCAG 2.2.2) */
-@keyframes live-ring {
-  75%,
-  100% {
-    scale: 2;
-    opacity: 0;
-  }
-}
-@keyframes demo-squeeze {
-  0%,
-  30% {
-    transform: scale(1);
-  }
-  55%,
-  90% {
-    transform: scale(0.74);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-/* the progress bar fills while it is squeezed */
-@keyframes demo-fill {
-  /* animates `scale`, the same property Tailwind's scale-x-0 sets, so the two never multiply to 0 */
-  0%,
-  25% {
-    scale: 0 1;
-  }
-  55%,
-  90% {
-    scale: 1 1;
-  }
-  100% {
-    scale: 0 1;
-  }
-}
-/* the "before" and "after" labels swap */
-@keyframes demo-out {
-  0%,
-  40% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  50%,
-  92% {
-    opacity: 0;
-    transform: translateY(-40%);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes demo-in {
-  0%,
-  45% {
-    opacity: 0;
-    transform: translateY(40%);
-  }
-  55%,
-  90% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(40%);
-  }
-}
-/* frames of a film strip slide past, like a video playing */
-@keyframes demo-roll {
-  to {
-    transform: translateX(-50%);
-  }
-}
-/* sound bars bounce */
-@keyframes demo-bar {
-  0%,
-  100% {
-    transform: scaleY(0.25);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-/* ---------- Category scenes ----------
-   Each category tile has a small picture of what its tools do. It plays once whenever the tile
-   sets data-play (first time in view, then on hover, focus or press). Nothing loops. */
-.tile[data-play] .sc-page-0 {
-  animation: sc-fan-left 1.3s var(--ease-in-out);
-}
-.tile[data-play] .sc-page-2 {
-  animation: sc-fan-right 1.3s var(--ease-in-out);
-}
-.tile[data-play] .sc-page-1 {
-  animation: sc-lift 1.3s var(--ease-in-out);
-}
-@keyframes sc-fan-left {
-  35%,
-  65% {
-    transform: translateX(-58px) rotate(-12deg);
-  }
-}
-@keyframes sc-fan-right {
-  35%,
-  65% {
-    transform: translateX(58px) rotate(12deg);
-  }
-}
-@keyframes sc-lift {
-  35%,
-  65% {
-    transform: translateY(-8px);
-  }
-}
-.tile[data-play] .sc-film {
-  animation: sc-film 1.6s var(--ease-in-out);
-}
-@keyframes sc-film {
-  to {
-    transform: translateX(-192px);
-  }
-}
-.tile[data-play] .sc-bar {
-  animation: sc-bar 0.9s var(--ease-in-out) both;
-}
-@keyframes sc-bar {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  30% {
-    transform: scaleY(0.35);
-  }
-  60% {
-    transform: scaleY(1.15);
-  }
-}
-.tile[data-play] .sc-photo {
-  animation: sc-photo 1.3s var(--ease-in-out);
-}
-@keyframes sc-photo {
-  40%,
-  70% {
-    transform: scale(0.92);
-  }
-}
-.tile[data-play] .sc-crop-tl {
-  animation: sc-crop-tl 1.3s var(--ease-in-out);
-}
-.tile[data-play] .sc-crop-tr {
-  animation: sc-crop-tr 1.3s var(--ease-in-out);
-}
-.tile[data-play] .sc-crop-br {
-  animation: sc-crop-br 1.3s var(--ease-in-out);
-}
-.tile[data-play] .sc-crop-bl {
-  animation: sc-crop-bl 1.3s var(--ease-in-out);
-}
-@keyframes sc-crop-tl {
-  40%,
-  70% {
-    transform: translate(18px, 14px);
-  }
-}
-@keyframes sc-crop-tr {
-  40%,
-  70% {
-    transform: translate(-18px, 14px);
-  }
-}
-@keyframes sc-crop-br {
-  40%,
-  70% {
-    transform: translate(-18px, -14px);
-  }
-}
-@keyframes sc-crop-bl {
-  40%,
-  70% {
-    transform: translate(18px, -14px);
-  }
-}
-.tile[data-play] .sc-voice {
-  animation: sc-voice 1.2s var(--ease-in-out) both;
-}
-@keyframes sc-voice {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  25% {
-    transform: scaleY(1.25);
-  }
-  50% {
-    transform: scaleY(0.3);
-  }
-}
-.tile[data-play] .sc-word {
-  animation: sc-word 0.7s var(--ease-out) both;
-}
-@keyframes sc-word {
-  from {
-    transform: scaleX(0.08);
-    opacity: 0.2;
-  }
-}
-.tile[data-play] .sc-qr {
-  animation: sc-qr 0.5s var(--ease-spring) both;
-}
-@keyframes sc-qr {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-}
-
-/* The WhatsApp meter on the landing page: a 48 MB video shrinks under the 16 MB line */
-.motion-ready [data-stagger][data-visible] .meter-fill {
-  animation: meter-shrink 1.6s var(--ease-in-out) 0.5s both;
-}
-@keyframes meter-shrink {
-  to {
-    transform: scaleX(0.36);
+  :where([data-motion="full"]) &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.98;
   }
 }
 
@@ -732,33 +589,6 @@ details.faq[open]::details-content {
   transition: content-visibility var(--dur-large) allow-discrete;
 }
 
-/* Draws an SVG stroke from start to end (the hero underline, the step connector) */
-@keyframes draw {
-  from {
-    stroke-dashoffset: var(--length, 320);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@utility draw-in {
-  stroke-dasharray: var(--length, 320);
-  animation: draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-  animation-delay: var(--delay, 0ms);
-}
-
-/* Dashes that move along an SVG outline, for drop zones the user is aiming at */
-@keyframes dash-march {
-  to {
-    stroke-dashoffset: -18;
-  }
-}
-@utility dash-march {
-  stroke-dasharray: 10 8;
-  animation: dash-march 0.9s linear infinite;
-}
-
-/* Underline that grows from the left on hover */
 /* A bigger invisible tap area around small text links (Fitts's law; WCAG 2.5.8 asks for 24 px).
    Set --hit-y smaller where links are stacked close, so the areas never overlap. */
 @utility hit-area {
@@ -770,12 +600,13 @@ details.faq[open]::details-content {
   }
 }
 
+/* Underline that grows from the left on hover */
 @utility link-underline {
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
   background-position: 0 100%;
   background-size: 0% 1px;
-  transition: background-size 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-size var(--dur-3) var(--ease-enter);
   &:hover,
   &:focus-visible,
   :is(a, button):hover > &,
@@ -786,12 +617,8 @@ details.faq[open]::details-content {
 }
 
 /* ---------- Scrollbars ----------
-   One slim, rounded scrollbar in the site's colors for every page and scrolling panel.
-   The track matches the page, so only the thumb shows; it turns orange when grabbed. */
-:root {
-  --scrollbar-thumb: color-mix(in oklch, var(--foreground) 22%, transparent);
-  --scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 38%, transparent);
-}
+   One slim scrollbar for every page and scrolling panel. The track matches the page, so only the
+   thumb shows: the control border colour, ink while it is held. */
 /* Chrome, Edge, Safari */
 ::-webkit-scrollbar {
   width: 12px;
@@ -802,7 +629,7 @@ details.faq[open]::details-content {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
+  background-color: var(--input);
   border-radius: 999px;
   /* a transparent border makes the thumb look slimmer and float off the edge */
   border: 3px solid transparent;
@@ -810,10 +637,10 @@ details.faq[open]::details-content {
   min-height: 48px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
+  background-color: color-mix(in oklch, var(--input), var(--foreground) 40%);
 }
 ::-webkit-scrollbar-thumb:active {
-  background-color: var(--primary);
+  background-color: var(--foreground);
 }
 ::-webkit-scrollbar-button {
   display: none;
@@ -828,42 +655,8 @@ html body[data-scroll-locked] {
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-color: var(--input) transparent;
   }
-}
-
-/* Scroll reveals. Content is only hidden after JavaScript adds `motion-ready` to <html>,
-   so without JavaScript (or before it loads) everything is simply visible. */
-.reveal,
-.reveal-item {
-  transition:
-    opacity 0.7s var(--ease-out),
-    transform 0.8s var(--ease-out);
-  transition-delay: var(--delay, 0ms);
-}
-.motion-ready .reveal:not([data-visible]),
-.motion-ready [data-stagger]:not([data-visible]) > .reveal-item {
-  opacity: 0;
-  transform: translateY(28px) scale(0.985);
-}
-/* Headings rise out of a mask: the text wipes up into view as it lifts */
-.reveal-title {
-  transition:
-    clip-path 0.9s var(--ease-out),
-    transform 0.9s var(--ease-out);
-  transition-delay: var(--delay, 0ms);
-}
-.motion-ready .reveal-title:not([data-visible]) {
-  clip-path: inset(0 0 100% 0);
-  transform: translateY(0.35em);
-}
-.reveal-line {
-  transform-origin: left;
-  transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1);
-  transition-delay: var(--delay, 300ms);
-}
-.motion-ready .reveal-line:not([data-visible]) {
-  transform: scaleX(0);
 }
 
 /* Theme switch: the new theme grows out of the toggle button as a circle.
@@ -874,7 +667,7 @@ html body[data-scroll-locked] {
   mix-blend-mode: normal;
 }
 .theme-switching::view-transition-new(root) {
-  animation: theme-reveal 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  animation: theme-reveal var(--dur-4) var(--ease-move);
 }
 @keyframes theme-reveal {
   from {
@@ -886,9 +679,10 @@ html body[data-scroll-locked] {
 }
 
 /* ---------- Page transitions ----------
-   React <ViewTransition> (components/motion/page-transition.tsx). Going deeper slides the new page in
-   from the right, going back from the left. A category tile grows into its page header and a tool
-   icon flies into its tool page ("morph"). The header stays put so the eye has a fixed point. */
+   React <ViewTransition> (components/motion/page-transition.tsx). Going deeper, the old page steps
+   left and fades quickly while the new one arrives from the right; going back mirrors it. A category
+   stack and a tool icon morph into their page headers ("morph"). The header stays put so the eye has
+   a fixed point. */
 .site-header {
   view-transition-name: site-header;
 }
@@ -905,33 +699,36 @@ html body[data-scroll-locked] {
 ::view-transition-new(site-header) {
   animation: none;
 }
+::view-transition {
+  pointer-events: none;
+}
 ::view-transition-old(.nav-forward) {
-  --slide-offset: -64px;
+  --slide-offset: -24px;
   animation:
-    160ms var(--ease-in-out) both vt-fade reverse,
-    420ms var(--ease-in-out) both vt-slide reverse;
+    140ms var(--ease-exit) both vt-fade reverse,
+    140ms var(--ease-exit) both vt-slide reverse;
 }
 ::view-transition-new(.nav-forward) {
-  --slide-offset: 64px;
+  --slide-offset: 40px;
   animation:
-    240ms var(--ease-out) 120ms both vt-fade,
-    420ms var(--ease-out) both vt-slide;
+    240ms var(--ease-enter) 60ms both vt-fade,
+    360ms var(--ease-enter) 60ms both vt-slide;
 }
 ::view-transition-old(.nav-back) {
-  --slide-offset: 64px;
+  --slide-offset: 24px;
   animation:
-    160ms var(--ease-in-out) both vt-fade reverse,
-    420ms var(--ease-in-out) both vt-slide reverse;
+    140ms var(--ease-exit) both vt-fade reverse,
+    140ms var(--ease-exit) both vt-slide reverse;
 }
 ::view-transition-new(.nav-back) {
-  --slide-offset: -64px;
+  --slide-offset: -40px;
   animation:
-    240ms var(--ease-out) 120ms both vt-fade,
-    420ms var(--ease-out) both vt-slide;
+    240ms var(--ease-enter) 60ms both vt-fade,
+    360ms var(--ease-enter) 60ms both vt-slide;
 }
 ::view-transition-group(.morph) {
-  animation-duration: 480ms;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-duration: var(--dur-4);
+  animation-timing-function: var(--ease-move);
   z-index: 20;
 }
 ::view-transition-image-pair(.morph) {
@@ -954,17 +751,17 @@ html body[data-scroll-locked] {
   }
 }
 @keyframes vt-soften {
-  35% {
+  40% {
     filter: blur(2px);
   }
 }
 
 /* ---------- Calm mode ----------
    <html data-motion="calm">: the site's Motion switch is off, or the device asks for less motion
-   and nothing was chosen. Nothing travels, zooms, loops or parallaxes, but the page is not dead:
-   things still fade in, colours still change on hover, and pages crossfade (fades are safe for
-   people who get dizzy from movement). Movement-only keyframes stop; transitions (hover, press,
-   open) stay, because they answer the person's own hand. */
+   and nothing was chosen. Calm is a finished drawing, not a frozen animation: nothing travels, zooms,
+   loops or parallaxes, colours still change on hover, and pages crossfade (fades are safe for people
+   who get dizzy from movement). Movement-only keyframes stop; transitions (hover, press, open) stay,
+   because they answer the person's own hand. Every new keyframe also gets its own calm rule. */
 [data-motion="calm"] *,
 [data-motion="calm"] *::before,
 [data-motion="calm"] *::after {
@@ -972,31 +769,6 @@ html body[data-scroll-locked] {
   animation-iteration-count: 1 !important;
   animation-delay: 0ms !important;
   scroll-behavior: auto !important;
-}
-/* entrances become plain fades */
-[data-motion="calm"] .rise {
-  animation: calm-fade 0.5s var(--ease-out) both !important;
-  animation-delay: var(--delay, 0ms) !important;
-}
-@keyframes calm-fade {
-  from {
-    opacity: 0;
-  }
-}
-[data-motion="calm"].motion-ready .reveal:not([data-visible]),
-[data-motion="calm"].motion-ready [data-stagger]:not([data-visible]) > .reveal-item {
-  transform: none;
-}
-[data-motion="calm"].motion-ready .reveal-title:not([data-visible]) {
-  clip-path: none;
-  transform: none;
-  opacity: 0;
-}
-[data-motion="calm"] .reveal-title {
-  transition: opacity 0.6s var(--ease-out);
-}
-[data-motion="calm"].motion-ready .reveal-line:not([data-visible]) {
-  transform: none;
 }
 [data-motion="calm"].theme-switching::view-transition-new(root) {
   animation: none;
@@ -1016,10 +788,14 @@ html body[data-scroll-locked] {
 
 /*
  * A clear keyboard focus mark on everything that can be focused (WCAG 2.4.7 focus visible, and 1.4.11:
- * at least 3:1 against the page). The soft glow some controls add stays as well; this solid line is
- * what makes it easy to see on both themes. Only for the keyboard: mouse clicks don't show it.
+ * at least 3:1 against the page). Only for the keyboard: mouse clicks don't show it.
  */
 :focus-visible {
   outline: 2px solid var(--ring) !important;
   outline-offset: 2px;
+}
+/* A workspace panel that takes over the focus (use-catch-focus.ts) is a place to continue from, not a
+   control: nothing happens on Enter, so it gets no frame. */
+[data-focus-panel]:focus-visible {
+  outline: none !important;
 }

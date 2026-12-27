@@ -29,15 +29,21 @@ function applyToMountedElements(mode: MotionMode) {
 }
 
 /**
+ * The default for every m.* animation and layout move: a critically damped spring that settles in
+ * about 350 ms and never overshoots. (The only bounce in the site is a drag release, set where it
+ * happens.) Module scope, so MotionConfig gets the same object on every render.
+ */
+const DEFAULT_TRANSITION = { type: "spring", visualDuration: 0.35, bounce: 0 } as const
+
+/**
  * One place for motion settings:
  * - LazyMotion loads only the animation features we use (layout + gestures), and `strict`
  *   makes sure every animated element uses the lightweight `m` components.
  * - The site's Motion switch (lib/motion-pref.ts) decides: in calm mode Motion keeps fades and
  *   colour changes but drops movement ("always" reduces transforms and layout animations); in
  *   full mode everything moves, whatever the device setting says, because the person chose it.
- * - `motion-ready` on <html> lets CSS scroll reveals hide content only once JavaScript is
- *   running. Child layout effects run first, so content already on screen is marked visible
- *   before this class is added, and nothing flickers.
+ * - `motion-ready` on <html> marks that JavaScript is running (CSS no longer hides anything
+ *   waiting for it; a few old effects still key off the class).
  */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const mode = useConfigMode()
@@ -45,6 +51,27 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     document.documentElement.classList.add("motion-ready")
+  }, [])
+
+  // Remember whether the last input was a key or a pointer, on <html data-input>, so a menu or dialog
+  // opened from the keyboard appears at once instead of animating (motion-chrome.css). Modifier keys
+  // alone (Shift, Ctrl) and Tab inside a pointer session still count: any key means the keyboard.
+  useEffect(() => {
+    const root = document.documentElement
+    const mark = (input: "keyboard" | "pointer") => () => {
+      if (root.dataset.input === input) return
+      // An open panel keeps the way it was opened: changing it now would replay its opening animation
+      if (document.querySelector(":is([role=dialog], [role=menu])[data-state=open]")) return
+      root.dataset.input = input
+    }
+    const onKey = mark("keyboard")
+    const onPointer = mark("pointer")
+    window.addEventListener("keydown", onKey, true)
+    window.addEventListener("pointerdown", onPointer, true)
+    return () => {
+      window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("pointerdown", onPointer, true)
+    }
   }, [])
 
   useEffect(() => {
@@ -55,7 +82,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LazyMotion features={domMax} strict>
-      <MotionConfig reducedMotion={mode === "calm" ? "always" : "never"} transition={{ type: "spring", stiffness: 380, damping: 30 }}>
+      <MotionConfig reducedMotion={mode === "calm" ? "always" : "never"} transition={DEFAULT_TRANSITION}>
         {children}
       </MotionConfig>
     </LazyMotion>

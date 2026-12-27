@@ -1,32 +1,32 @@
 "use client"
 
-import { m, useScroll, useSpring, useTransform, type MotionValue } from "motion/react"
+import { m, useScroll, useSpring, type MotionValue } from "motion/react"
 import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe"
 
-/** Reveals the bright ribbon from the left up to `progress` (0 to 1), so the paint pattern never stretches */
-function Fill({ progress }: { progress: MotionValue<number> }) {
-  const clipPath = useTransform(progress, (value) => `inset(0 ${(1 - Math.min(1, Math.max(0, value))) * 100}% 0 0)`)
-  return <m.div className="truck-stripe absolute inset-0" style={{ clipPath }} />
+/** A 2px ink-3 line that grows from the left to `progress` (0 to 1). Only its transform changes. */
+function Line({ progress }: { progress: MotionValue<number> }) {
+  return <m.div className="absolute inset-x-0 top-0 h-0.5 origin-left bg-ink-3" style={{ scaleX: progress }} />
 }
 
-function SmoothFill({ progress }: { progress: MotionValue<number> }) {
+/** Overdamped (damping ratio about 1.9), so the line trails the scroll a little and never overshoots */
+function SmoothLine({ progress }: { progress: MotionValue<number> }) {
   const smooth = useSpring(progress, { stiffness: 260, damping: 36, mass: 0.35, restDelta: 0.0005 })
-  return <Fill progress={smooth} />
+  return <Line progress={smooth} />
 }
 
 /**
- * The truck-paint stripe under the header doubles as a reading-progress bar: a faint ribbon runs the
- * full width, and the bright one fills from the left as the page scrolls. In full mode it trails
- * the scroll on a soft spring; in calm mode it follows the scroll exactly (the person's own scrolling
- * drives it, so it is not motion they did not ask for). 4px tall, like the plain stripe it replaces.
+ * The 4px band at the very top of the header doubles as a reading-progress bar, like the scale bar
+ * on a drawing: a thin line runs out from the left as the page is read. In full mode it trails the
+ * scroll on a soft spring; in calm mode it follows the scroll exactly (the person's own scrolling
+ * drives it, so it is not motion they did not ask for). The band keeps its 4px either way, because the
+ * sticky offsets depend on the 69px header.
  */
 export function ReadingProgress() {
   const { scrollYProgress } = useScroll()
   const calm = useReducedMotionSafe()
   return (
     <div aria-hidden="true" className="pointer-events-none relative h-1 overflow-hidden">
-      <div className="truck-stripe absolute inset-0 opacity-30" />
-      {calm ? <Fill progress={scrollYProgress} /> : <SmoothFill progress={scrollYProgress} />}
+      {calm ? <Line progress={scrollYProgress} /> : <SmoothLine progress={scrollYProgress} />}
     </div>
   )
 }

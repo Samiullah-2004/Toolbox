@@ -92,7 +92,7 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
   }
 
   return (
-    <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div {...dismissOnEdit} className="rounded-2xl border bg-card">
       <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop to add PDFs" description="They'll be added to the end of the list." />
 
       {state.status === "idle" && failure && (
@@ -100,7 +100,7 @@ export function MergeWorkspace({ tool }: { tool: Tool }) {
       )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label={`Joining ${files.length} files`} progress={state.progress} onCancel={cancel} />
+          <WorkingPanel key="working" label={`Joining ${files.length} files`} progress={state.progress} onCancel={cancel} category={tool.category} plural />
         ) : state.status === "done" ? (
           <ResultPanel
             key="done"
@@ -222,12 +222,15 @@ function SortableFileRow({
   // inner one while it is dragged, so the two never fight over the same transform
   return (
     <m.li layout="position" layoutDependency={layoutDependency} {...rowMotion} inert={leaving} className={cn("relative", isDragging && "z-10")}>
+      {/* A print: grip, numbered first page, name and facts, then the actions. On phones the actions sit
+          under the name, so every button keeps its 44px at 320px wide. A dragged row lifts (shadow-lift,
+          1.02) and settles back without bounce. */}
       <div
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
         className={cn(
-          "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
-          isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40",
+          "relative grid min-h-[72px] grid-cols-[2.75rem_2.75rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 rounded-md border bg-card p-2 transition-[box-shadow,scale] duration-[var(--dur-3)] ease-[var(--ease-enter)] sm:grid-cols-[2.75rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3",
+          isDragging && "z-10 scale-[1.02] shadow-lift",
           problem && "border-destructive/50"
         )}
       >
@@ -235,34 +238,37 @@ function SortableFileRow({
           ref={setActivatorNodeRef}
           type="button"
           aria-label={`Drag to reorder ${file.name}`}
-          className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
+          className="flex h-14 w-11 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[var(--dur-2)] hover:bg-hover hover:text-foreground active:cursor-grabbing max-sm:row-span-2"
           {...attributes}
           {...listeners}
         >
           <GripVertical className="size-4" />
         </button>
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
-          {index + 1}
+        <span className="relative max-sm:row-span-2">
+          <PdfPageThumb file={file} page={1} width={56} className="w-11 shrink-0 sm:w-14" />
+          <span className="type-figures absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center rounded-xs bg-foreground text-background">
+            <span className="sr-only">Number </span>
+            {index + 1}
+          </span>
         </span>
-        <PdfPageThumb file={file} page={1} width={44} className="w-11 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{file.name}</p>
+        <div className="min-w-0 self-end sm:self-center">
+          <p className="type-label truncate">{file.name}</p>
           {problem ? (
-            <p className="flex items-center gap-1 text-xs text-destructive">
+            <p className="flex items-center gap-1 text-sm text-destructive">
               <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
               {problem}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              {info.status === "ready" ? `${info.pages} ${info.pages === 1 ? "page" : "pages"}` : "Reading..."} &middot;{" "}
-              {formatBytes(file.size)}
+            <p className="type-figures text-muted-foreground">
+              PDF &middot; {formatBytes(file.size)} &middot;{" "}
+              {info.status === "ready" ? `${info.pages} ${info.pages === 1 ? "page" : "pages"}` : "Reading..."}
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center">
+        <div className="flex items-center max-sm:col-start-3">
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             aria-label={`Move ${file.name} up`}
             disabled={index === 0}
             onClick={() => onMove(index, index - 1)}
@@ -271,14 +277,14 @@ function SortableFileRow({
           </Button>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             aria-label={`Move ${file.name} down`}
             disabled={index === count - 1}
             onClick={() => onMove(index, index + 1)}
           >
             <ArrowDown />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+          <Button variant="ghost" size="icon" aria-label={`Remove ${file.name}`} onClick={onRemove}>
             <X />
           </Button>
         </div>

@@ -8,22 +8,22 @@ import { Button } from "@/components/ui/button"
 import { leaveChain, useChainStep } from "@/lib/jugaad-store"
 import { getTool } from "@/lib/tools"
 
-const ease = [0.23, 1, 0.32, 1] as const
+const ease = [0.16, 1, 0.3, 1] as const
 
-// the steps come in one after another; the line before a finished step fills from the left
-const list: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.12 } } }
-const pill: Variants = {
-  hidden: { opacity: 0, y: 8, scale: 0.9 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 460, damping: 26, opacity: { duration: 0.2 } } },
+// the steps come in one after another (30ms apart, no overshoot); the line before a finished step fills from the left
+const list: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.03, delayChildren: 0.06 } } }
+const chip: Variants = {
+  hidden: { opacity: 0, y: 6 },
+  show: { opacity: 1, y: 0 },
 }
 const line: Variants = {
   hidden: { scaleX: 0 },
-  show: { scaleX: 1, transition: { duration: 0.45, ease, delay: 0.1 } },
+  show: { scaleX: 1, transition: { duration: 0.42, ease, delay: 0.1 } },
 }
 
 /**
- * Shown above a tool when it is a step of a Jugaad chain: where you are, and what comes next.
- * The steps stagger in; calm mode keeps it to fades (Motion drops the movement).
+ * Shown above a tool when it is a step of a chain: where you are, and what comes next.
+ * Numbered 44px step chips joined by hairlines. Calm mode keeps it to fades (Motion drops the movement).
  */
 export function ChainBar({ slug }: { slug: string }) {
   const step = useChainStep(slug)
@@ -32,27 +32,28 @@ export function ChainBar({ slug }: { slug: string }) {
 
   return (
     <m.nav
-      aria-label="Jugaad Mode steps"
-      initial={{ opacity: 0, y: -8 }}
+      aria-label="Chain steps"
+      initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-primary/25 bg-primary/[0.05] p-3 sm:p-4"
+      className="rounded-md border bg-card p-3 sm:p-4"
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm">
-          <Workflow className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span>
-            <span className="font-semibold">Jugaad Mode:</span> {chain.title}
-            <span className="text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="flex min-w-0 items-center gap-2 text-[0.9375rem]">
+          <Workflow className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="font-semibold">Chain:</span> {chain.title}
+            <span className="type-figures text-muted-foreground">
               {" "}
               &middot; step {index + 1} of {chain.steps.length}
             </span>
           </span>
         </p>
-        <Button variant="ghost" size="icon-sm" aria-label="Leave Jugaad Mode" title="Leave Jugaad Mode" onClick={leaveChain}>
+        <Button variant="ghost" size="sm" onClick={leaveChain} className="-mr-1.5 text-muted-foreground">
           <X />
+          Leave this chain
         </Button>
       </div>
-      <m.ol variants={list} initial="hidden" animate="show" className="mt-3 flex flex-wrap items-center gap-1.5">
+      <m.ol variants={list} initial="hidden" animate="show" className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1">
         {chain.steps.map((stepSlug, i) => {
           const tool = getTool(stepSlug)!
           const state = i < index ? "done" : i === index ? "current" : "next"
@@ -60,32 +61,36 @@ export function ChainBar({ slug }: { slug: string }) {
             <>
               <span
                 className={cn(
-                  "flex size-5 items-center justify-center rounded-full text-[0.7rem] font-bold tabular-nums",
-                  state === "done" ? "bg-success text-white" : state === "current" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  "type-figures flex size-5 shrink-0 items-center justify-center rounded-full leading-none",
+                  state === "next" ? "border-[1.5px] border-input text-muted-foreground" : "bg-foreground text-background"
                 )}
                 aria-hidden="true"
               >
                 {state === "done" ? <Check className="size-3" strokeWidth={3} /> : i + 1}
               </span>
-              {tool.name}
+              {state === "done" && <span className="sr-only">Done:</span>}
+              <span className="min-w-0 truncate">{tool.name}</span>
             </>
           )
           return (
-            <m.li key={stepSlug} variants={pill} className="flex items-center gap-1.5">
+            <m.li key={stepSlug} variants={chip} className="flex min-w-0 max-w-full items-center gap-1">
               {i > 0 && (
-                <span className="relative h-px w-3 overflow-hidden bg-border" aria-hidden="true">
-                  {i <= index && <m.span variants={line} className="absolute inset-0 origin-left bg-success" />}
+                <span className="relative h-px w-3 shrink-0 overflow-hidden bg-border" aria-hidden="true">
+                  {i <= index && <m.span variants={line} className="absolute inset-0 origin-left bg-foreground" />}
                 </span>
               )}
               {state === "current" ? (
-                <span aria-current="step" className="flex items-center gap-1.5 rounded-full bg-card py-1 pr-2.5 pl-1 text-xs font-semibold shadow-sm ring-1 ring-primary/30">
+                <span
+                  aria-current="step"
+                  className="type-label flex min-h-11 min-w-0 items-center gap-2 rounded-sm bg-muted px-2.5 shadow-[inset_0_0_0_1.5px_var(--foreground)]"
+                >
                   {label}
                 </span>
               ) : (
                 <Link
                   href={`/tools/${stepSlug}`}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 text-xs transition-colors hover:bg-card",
+                    "flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2.5 text-[0.9375rem] transition-colors duration-[var(--dur-2)] hover:bg-hover",
                     state === "next" && "text-muted-foreground"
                   )}
                 >

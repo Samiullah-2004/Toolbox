@@ -1,11 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { CloudUpload, EyeOff, Lock, Timer } from "lucide-react"
+import { WhereFilesGo } from "@/components/landing/where-files-go"
 import { PageTransition } from "@/components/motion/page-transition"
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal"
-import { RisingWords } from "@/components/motion/rising-words"
-import { PrivacyBadge } from "@/components/tools/privacy-badge"
-import { riseDelay } from "@/lib/motion"
 import { DAILY_SERVER_JOBS, tools } from "@/lib/tools"
 
 export const metadata: Metadata = {
@@ -43,36 +40,32 @@ export default function PrivacyPage() {
   return (
     <PageTransition>
       <main id="main" className="flex-1">
-        <div className="container-page max-w-3xl py-12 sm:py-16">
-          <h1 className="title text-[clamp(2.5rem,8vw,4.5rem)] leading-[0.95]">
-            <RisingWords text="Your files are your business." delay={40} gap={70} />
-          </h1>
-          <p className="rise mt-4 text-lg leading-relaxed text-muted-foreground" style={riseDelay(360)}>
+        <div className="container-page pt-[clamp(4rem,2.5rem+5vw,8rem)] pb-20 sm:pb-28">
+          <h1 className="type-h1 text-balance">Where your file goes.</h1>
+          <p className="type-lead mt-5">
             Toolbox is built so that most work happens on your own device. When a tool does need our server, it
             tells you before you start.
           </p>
 
-          <div className="rise mt-6 flex flex-wrap gap-2" style={riseDelay(440)}>
-            <PrivacyBadge runsOn="browser" />
-            <PrivacyBadge runsOn="server" />
+          <div className="mt-12 sm:mt-16">
+            <WhereFilesGo variant="page" />
           </div>
 
-          {/* the four promises rise in one after another; each icon pops in after its card */}
-          <Stagger as="ul" gap={90} className="mt-10 grid gap-4 sm:grid-cols-2">
+          <ul className="hairline-grid mt-16 sm:mt-20 sm:grid-cols-2">
             {points.map(({ icon: Icon, title, text }) => (
-              <StaggerItem as="li" key={title}>
-                <div className="group chrome-card h-full rounded-[1.4rem] border bg-card p-6">
-                  <span className="chrome-pop flex size-11 items-center justify-center rounded-2xl bg-marigold text-[#0a0b1a] transition-[scale,rotate] duration-300 ease-[var(--ease-spring)] motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-6">
-                    <Icon className="size-5" aria-hidden="true" />
+              <li key={title} className="p-6 sm:p-8">
+                <Icon className="size-6 text-foreground" strokeWidth={1.75} aria-hidden="true" />
+                <h2 className="type-title mt-4">
+                  <span className="lm-line">
+                    <span>{title}</span>
                   </span>
-                  <h2 className="title mt-4 text-xl">{title}</h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
-                </div>
-              </StaggerItem>
+                </h2>
+                <p className="type-prose mt-2 text-muted-foreground">{text}</p>
+              </li>
             ))}
-          </Stagger>
+          </ul>
 
-          <Reveal className="mt-10 rounded-3xl border bg-muted/50 p-6 text-sm leading-relaxed text-muted-foreground">
+          <div className="type-prose mt-12 rounded-md bg-card p-6 text-muted-foreground sm:p-8">
             <p>
               <span className="font-semibold text-foreground">No accounts, no login.</span> Toolbox never asks for
               your name, email or password, so there is no personal data for us to store.
@@ -103,16 +96,16 @@ export default function PrivacyPage() {
             </p>
             <p className="mt-3">
               Questions? Read the{" "}
-              <Link href="/#faq" className="font-medium text-primary underline-offset-4 hover:underline">
+              <Link href="/#faq" className="link-underline font-semibold text-foreground">
                 FAQ
               </Link>{" "}
               or browse the{" "}
-              <Link href="/tools" className="font-medium text-primary underline-offset-4 hover:underline">
+              <Link href="/tools" className="link-underline font-semibold text-foreground">
                 tools
               </Link>
               .
             </p>
-          </Reveal>
+          </div>
         </div>
       </main>
     </PageTransition>

@@ -155,7 +155,17 @@ function RecorderEditor({ tool, onRun }: EditorProps) {
         input.connect(mixer)
         input.connect(meter)
       }
-      const tracks = [...(wantsScreen ? parts[0].getVideoTracks() : []), ...mixer.stream.getAudioTracks()]
+      // A shared window often has no sound. An audio track that never gets any data makes the browser
+      // hold back the whole recording, so it is left out then. When there is sound, a silent source
+      // keeps the track going through the quiet parts.
+      const hasSound = parts.some((stream) => stream.getAudioTracks().length > 0)
+      if (hasSound) {
+        const silence = context.createConstantSource()
+        silence.offset.value = 0
+        silence.connect(mixer)
+        silence.start()
+      }
+      const tracks = [...(wantsScreen ? parts[0].getVideoTracks() : []), ...(hasSound ? mixer.stream.getAudioTracks() : [])]
       const combined = new MediaStream(tracks)
 
       // stopping from the browser's own "Stop sharing" bar ends the recording too

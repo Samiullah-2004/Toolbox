@@ -1,0 +1,1 @@
+Toolbox: a PDF drawn as an exploded view, its five pages pulled apart.

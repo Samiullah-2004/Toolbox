@@ -1,8 +1,5 @@
 // Shared motion helpers, so timing and presets stay the same everywhere.
 
-/** Inline style that staggers the CSS `rise` entrance: <p className="rise" style={riseDelay(120)}> */
-export const riseDelay = (ms: number) => ({ "--delay": `${ms}ms` }) as React.CSSProperties
-
 /** Enter/exit preset for swapping one block for another (e.g. empty drop zone -> file list) */
 export const swapPreset = {
   initial: { opacity: 0, y: 10 },

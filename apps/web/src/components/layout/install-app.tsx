@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { Download, Share, SquarePlus } from "lucide-react"
 import { toast } from "sonner"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getInstallState, promptInstall, subscribeInstall, type InstallState } from "@/lib/install"
@@ -37,7 +36,7 @@ export function InstallButton() {
   if (state === "none") return help
   return (
     <>
-      <Button variant="outline" size="sm" onClick={install} className="hidden gap-1.5 lg:inline-flex">
+      <Button variant="outline" onClick={install} className="hidden px-3.5 lg:inline-flex">
         <Download aria-hidden="true" />
         Install app
       </Button>
@@ -46,7 +45,10 @@ export function InstallButton() {
   )
 }
 
-/** A row in the phone menu */
+/**
+ * A row in the phone menu and the footer: a plain row like the links around it (an icon, a name and
+ * one line of help), so installing is offered without shouting.
+ */
 export function InstallMenuItem({ onDone }: { onDone?: () => void }) {
   const { state, install, help } = useInstall()
   if (state === "none") return help
@@ -58,14 +60,14 @@ export function InstallMenuItem({ onDone }: { onDone?: () => void }) {
           await install()
           if (state === "prompt") onDone?.()
         }}
-        className="flex w-full items-center gap-3 rounded-2xl bg-[var(--marigold)] px-4 py-3 text-left text-[#0a0b1a] transition-[scale,filter] duration-150 hover:brightness-105 active:scale-[0.98]"
+        className="group flex min-h-13 w-full items-center gap-3 rounded-sm px-2 py-2 text-left transition-colors duration-[var(--dur-2)] ease-[var(--ease-ui)] hover:bg-hover"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0a0b1a] text-[var(--marigold)]">
-          <Download className="size-5" aria-hidden="true" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-sm border bg-card text-foreground">
+          <Download className="size-4" aria-hidden="true" />
         </span>
         <span className="min-w-0">
-          <span className="block font-semibold">Install the Toolbox app</span>
-          <span className="block text-sm text-[#0a0b1a]/75">Free. Opens from your home screen, no browser bar.</span>
+          <span className="block font-semibold text-foreground">Install the app</span>
+          <span className="block text-[0.8125rem] leading-snug text-muted-foreground">Opens from your home screen, with no browser bar.</span>
         </span>
       </button>
       {help}
@@ -93,7 +95,7 @@ export function InstallOffer() {
       } catch {}
     }
     const timer = window.setTimeout(() => {
-      toast("Install Toolbox on your phone?", {
+      toast("Install Toolbox on this device?", {
         description: "It opens from your home screen like any other app. Free, with nothing to sign up for.",
         duration: 15000,
         action: {
@@ -116,7 +118,7 @@ export function InstallOffer() {
   return help
 }
 
-/** The steps for browsers without an install dialog */
+/** The steps for browsers without an install dialog: a numbered list, each step with the icon to look for */
 function InstallHelp({ open, onOpenChange, state }: { open: boolean; onOpenChange: (open: boolean) => void; state: InstallState }) {
   const mac = state === "mac-safari"
   const steps = mac
@@ -125,29 +127,42 @@ function InstallHelp({ open, onOpenChange, state }: { open: boolean; onOpenChang
         { icon: Download, text: "Choose Add to Dock, then Add." },
       ]
     : [
-        { icon: Share, text: "Tap the Share button (a square with an arrow pointing up)." },
+        { icon: Share, text: "Tap the Share button (a square with an arrow pointing up). If you cannot see it, tap the three dots first." },
         { icon: SquarePlus, text: "Scroll down and tap Add to Home Screen." },
         { icon: Download, text: "Tap Add. Toolbox appears on your home screen." },
       ]
+  const opener = useRef<HTMLElement | null>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onOpenAutoFocus={() => {
+          // focus has not moved into the dialog yet, so this is still the button that opened it
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (opener.current?.isConnected) opener.current.focus()
+          opener.current = null
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Install Toolbox</DialogTitle>
           <DialogDescription>
-            {mac ? "Safari adds Toolbox to your Dock in two steps." : "Your phone adds Toolbox to the home screen in three steps."}
+            {mac ? "Safari adds Toolbox to your Dock in two steps." : "Your iPhone or iPad adds Toolbox to the home screen in three steps."}
           </DialogDescription>
         </DialogHeader>
-        <ol className="grid gap-3">
+        <ol className="hairline-grid rounded-md">
           {steps.map(({ icon: Icon, text }, i) => (
-            <li key={text} className="flex items-start gap-3 rounded-2xl bg-muted/60 p-3">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--marigold)] text-[#0a0b1a]")}>
-                <Icon className="size-5" aria-hidden="true" />
+            <li key={text} className="flex items-start gap-3 bg-popover p-3">
+              <span aria-hidden="true" className="w-5 shrink-0 pt-0.5 font-figures text-[0.9375rem] text-ink-3">
+                {i + 1}
               </span>
-              <span className="pt-1.5 leading-snug">
+              <span className="flex-1 leading-snug">
                 <span className="sr-only">Step {i + 1}: </span>
                 {text}
               </span>
+              <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </li>
           ))}
         </ol>

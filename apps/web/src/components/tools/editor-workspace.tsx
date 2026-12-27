@@ -38,6 +38,13 @@ export interface EditorProps<Plan = Job> {
  * Cancel button, then the result. Each tool only supplies its editor, which decides what to do
  * and hands back a plan. Tools that don't start from a file (QR codes, recording) skip the drop zone.
  */
+/** Under the progress bar: where the file (or text) is while the job runs, and when it goes away */
+function workingNote(tool: Tool) {
+  if (tool.runsOn === "browser") return undefined
+  if (tool.slug === "share-link") return "Your file is going to our server. It is deleted when the link stops working."
+  return `Your ${tool.input === "text" ? "text" : "file"} is on our server for this job. It is deleted after 1 hour.`
+}
+
 export function EditorWorkspace<Plan>({
   tool,
   Editor,
@@ -48,7 +55,7 @@ export function EditorWorkspace<Plan>({
   Editor: React.ComponentType<EditorProps<Plan>>
   /** Turns the editor's plan into work to run */
   toJob: (plan: Plan) => Job
-  /** Tools that can take the result straight on (Jugaad Mode), or a function choosing them from the result */
+  /** Tools that can take the result straight on (a chain, or Keep going), or a function choosing them from the result */
   next?: string[] | ((result: ToolResult) => string[])
 }) {
   const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
@@ -90,8 +97,8 @@ export function EditorWorkspace<Plan>({
   }
   const showEditor = !panelShown && panelGone
 
-  // As the editor appears, its parts (file card, options, footer) rise in one after another: the
-  // tm-stagger rules in motion-tools.css run while data-staggering is set (calm mode: fades).
+  // As the editor appears, its parts (file card, options, footer) fade in, 30ms apart: the
+  // tm-stagger rules in motion-tools.css run while data-staggering is set.
   // Set before paint and cleared once they have landed, so parts added later don't wait.
   const editorKey = tool.multiple || !file ? `editor-${round}` : fileKey(file)
   const staggerBox = useRef<HTMLDivElement>(null)
@@ -99,7 +106,7 @@ export function EditorWorkspace<Plan>({
     const box = staggerBox.current
     if (!showEditor || !box) return
     box.setAttribute("data-staggering", "")
-    const timer = setTimeout(() => box.removeAttribute("data-staggering"), 1100)
+    const timer = setTimeout(() => box.removeAttribute("data-staggering"), 600)
     return () => {
       clearTimeout(timer)
       box.removeAttribute("data-staggering")
@@ -107,7 +114,7 @@ export function EditorWorkspace<Plan>({
   }, [showEditor, editorKey])
 
   return (
-    <div className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div className="rounded-2xl border bg-card">
       {takesFiles && (
         <DropOverlay
           tool={tool}
@@ -119,7 +126,7 @@ export function EditorWorkspace<Plan>({
 
       <AnimatePresence mode="wait" initial={false} onExitComplete={() => setPanelGone(true)}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label={working} progress={state.progress} onCancel={cancel} />
+          <WorkingPanel key="working" label={working} progress={state.progress} onCancel={cancel} category={tool.category} note={workingNote(tool)} plural={files.length > 1} />
         ) : state.status === "done" ? (
           <ResultPanel
             key="done"

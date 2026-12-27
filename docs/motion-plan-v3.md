@@ -58,6 +58,13 @@ Tools
 
 ## 4. Performance rules
 
+> **Superseded in part by v4 (27 December 2026).** "No new libraries" no longer holds: v4 adds three.js
+> for one scene (the landing hero), lazy and gated by device tier, with a frame governor and a rendered
+> still picture as the fallback and the calm-mode version (see [DESIGN.md](DESIGN.md), section 6). It
+> also adds self-hosted fonts and the poster images, which are downloaded files. The rest of this
+> section (animate only transform, opacity, clip-path and colour; pause loops off screen; hover effects
+> only with a mouse) still applies.
+
 Animate only `transform`, `opacity`, `clip-path` and colour. Do not animate `box-shadow`, `width`,
 `height` or blur on large areas. Loops pause when off screen. Hover-only effects need
 `(hover: hover) and (pointer: fine)`. There are no new libraries and no downloaded files.

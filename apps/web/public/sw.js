@@ -4,11 +4,12 @@
 // Rules, chosen so nobody is ever stuck on an old version:
 // - Pages: always ask the network first; use the saved copy only when offline.
 // - /_next/static files have the version in their name and never change: saved copy first.
-// - Engine files (/ffmpeg, /ort, /wasm) and icons: saved copy first, refreshed in the background.
+// - Engine files (/ffmpeg, /ort, /wasm), icons and the hero stills (/stage): saved copy first,
+//   refreshed in the background.
 // - Never touched: other websites (the Toolbox server, Hugging Face), share links (/s/...),
 //   anything that is not a plain GET, and partial (Range) requests for audio and video.
 
-const VERSION = "toolbox-v1"
+const VERSION = "toolbox-v2"
 const PAGES = `${VERSION}-pages`
 const STATIC = `${VERSION}-static`
 
@@ -33,7 +34,11 @@ self.addEventListener("activate", (event) => {
 })
 
 const isEngineFile = (path) =>
-  path.startsWith("/ffmpeg/") || path.startsWith("/ort/") || path.startsWith("/wasm/") || path.startsWith("/icons/")
+  path.startsWith("/ffmpeg/") ||
+  path.startsWith("/ort/") ||
+  path.startsWith("/wasm/") ||
+  path.startsWith("/icons/") ||
+  path.startsWith("/stage/")
 
 self.addEventListener("fetch", (event) => {
   const { request } = event
@@ -69,13 +74,22 @@ async function networkFirstPage(request) {
   }
 }
 
+// Every Web Worker starts from the same small script and learns which worker it is from the part of its
+// address after "#". A saved response remembers the address it was first fetched with, "#" part included,
+// and the browser gives that address to the worker: "Merge PDF" would then start the PDF viewer's worker
+// and wait forever. A response built here has no address, so the worker keeps the one it was asked for.
+function forWorker(request, response) {
+  if (request.destination !== "worker" || !response.ok) return response
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
+
 async function cacheFirst(request) {
   const cache = await caches.open(STATIC)
   const saved = await cache.match(request)
-  if (saved) return saved
+  if (saved) return forWorker(request, saved)
   const response = await fetch(request)
   if (response.ok && response.type === "basic") cache.put(request, response.clone()).catch(() => {})
-  return response
+  return forWorker(request, response)
 }
 
 async function staleWhileRevalidate(request, event) {

@@ -1,55 +1,38 @@
-"use client"
-
-import { useRef } from "react"
+import type { CSSProperties } from "react"
 import Link from "next/link"
-import { m, useScroll, useTransform } from "motion/react"
-import { categories } from "@/lib/tools"
-import { icons } from "@/lib/icons"
-import { SpringStagger } from "@/components/motion/spring-stagger"
+import { ArrowRight } from "lucide-react"
+import { LineHeading } from "@/components/landing/line-heading"
+import { LayerStack } from "@/components/stack/layer-stack"
+import { categoryStacks } from "@/components/stack/specs"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
-/**
- * The last screen: one poster question, growing to full size as it scrolls in, and the six kinds of
- * file as big paint blocks under it. The page ends on the same single decision it started with.
- * The blocks spring in one after another, each turning straight from a slight lean; with a mouse
- * a block lifts and leans when pointed at and its icon wiggles (calm mode: they fade in, and stay put).
- */
+/** The last screen ends on the first decision again: what kind of file is it? */
 export function Closing() {
-  const ref = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] })
-  const scale = useTransform(scrollYProgress, [0, 1], [0.82, 1])
-  const y = useTransform(scrollYProgress, [0, 1], [36, 0])
-
   return (
-    <section ref={ref} aria-labelledby="closing-title" className="overflow-hidden pt-16 pb-24 sm:pb-32">
-      <div className="container-page">
-        <m.h2
-          id="closing-title"
-          // reduced motion: full size and still, from the first paint (CSS beats the inline transform)
-          className="display origin-bottom text-center text-[clamp(3rem,13vw,11rem)] leading-[0.86] motion-reduce:transform-none!"
-          style={{ scale, y }}
-        >
-          What&apos;s your file?
-        </m.h2>
-
-        <SpringStagger as="ul" y={30} scale={1} rotate={4} gap={0.07} stiffness={240} damping={18} className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-          {categories.map((category, i) => {
-            const Icon = icons[category.icon]
-            return (
-              <li key={category.id}>
-                <Link
-                  href={`/category/${category.id}`}
-                  transitionTypes={["nav-forward"]}
-                  // lm-block: lifts and leans on hover (motion-landing.css), alternating left and right
-                  className="lm-block pressable chamak group flex h-full min-h-28 flex-col justify-between gap-6 rounded-[1.4rem] p-4 text-[#0a0b1a] ring-1 ring-black/10 sm:min-h-36 sm:p-5 dark:ring-0"
-                  style={{ background: `var(--fill-${category.id})`, "--lean": i % 2 === 0 ? "-2.5deg" : "2.5deg" } as React.CSSProperties}
-                >
-                  <Icon className="lm-block-icon size-7" aria-hidden="true" />
-                  <span className="title text-lg leading-tight sm:text-xl">{category.name}</span>
-                </Link>
-              </li>
-            )
-          })}
-        </SpringStagger>
+    <section
+      aria-labelledby="closing-title"
+      className="stk-on-fill overflow-x-clip bg-fill-pdf"
+      style={{ "--ground": "var(--fill-pdf)" } as CSSProperties}
+    >
+      <div className="container-page grid items-center gap-8 py-14 md:grid-cols-2 md:py-10 lg:gap-12">
+        <div className="flex flex-col items-start gap-8">
+          <LineHeading id="closing-title" lines={["What's your file?"]} look="h1" />
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <Link
+              href="/tools"
+              transitionTypes={["nav-forward"]}
+              className={cn(buttonVariants({ size: "xl" }), "group bg-on-fill text-white hover:bg-on-fill/85")}
+            >
+              Choose your file type
+              <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:duration-[var(--dur-2)] motion-safe:group-hover:translate-x-0.5" />
+            </Link>
+            <p className="type-prose">Free. No sign-up, ever.</p>
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-120">
+          <LayerStack spec={categoryStacks.pdf} size="panel" labels="none" arrival="view" />
+        </div>
       </div>
     </section>
   )

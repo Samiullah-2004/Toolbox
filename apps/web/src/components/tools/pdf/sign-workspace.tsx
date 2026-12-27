@@ -42,7 +42,7 @@ export function SignWorkspace({ tool }: { tool: Tool }) {
   }
 
   return (
-    <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div {...dismissOnEdit} className="rounded-2xl border bg-card">
       <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop a PDF to sign" description="It replaces the current file." />
 
       {state.status === "idle" && failure && (
@@ -50,7 +50,7 @@ export function SignWorkspace({ tool }: { tool: Tool }) {
       )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label="Adding your signature" progress={state.progress} onCancel={cancel} />
+          <WorkingPanel key="working" label="Adding your signature" progress={state.progress} onCancel={cancel} category={tool.category} />
         ) : state.status === "done" ? (
           <ResultPanel key="done" tool={tool} result={state.result} nextTools={["merge-pdf", "compress-pdf"]} onStartOver={startOver} />
         ) : !file ? (
@@ -251,14 +251,14 @@ function SignBoard({
                   aria-label={`Show page ${n}${pagesWithSignature.has(n) ? " (signed)" : ""}`}
                   aria-current={n === page ? "page" : undefined}
                   className={cn(
-                    "relative w-16 rounded-lg border-2 p-0.5 transition-all",
+                    "relative w-16 rounded-sm border-2 p-0.5 transition-[border-color,opacity] duration-[var(--dur-2)]",
                     n === page ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"
                   )}
                 >
                   <PdfPageThumb file={file} page={n} width={60} className="w-full" />
                   <span className="block text-center text-[0.7rem] tabular-nums">{n}</span>
                   {pagesWithSignature.has(n) && (
-                    <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-success text-white">
+                    <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
                       <PenLine className="size-2.5" aria-hidden="true" />
                     </span>
                   )}
@@ -489,7 +489,7 @@ function SignatureBox({
             aria-label="Remove this signature"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={onRemove}
-            className="absolute -top-3 -right-3 flex size-7 items-center justify-center rounded-full bg-destructive text-white shadow-md transition-transform hover:scale-110"
+            className="absolute -top-3 -right-3 flex size-7 items-center justify-center rounded-full bg-destructive text-background shadow-float transition-transform duration-[var(--dur-2)] motion-safe:hover:scale-105"
           >
             <Trash2 className="size-3.5" />
           </button>

@@ -1,9 +1,7 @@
 "use client"
 
 import { useRef } from "react"
-import { m } from "motion/react"
 import { Monitor, Moon, Sun } from "lucide-react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -12,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Segmented, type SegmentedOption } from "@/components/layout/segmented"
 import { switchTheme, useTheme, type Theme } from "@/lib/theme"
 
 const options: { value: Theme; label: string; icon: typeof Sun }[] = [
@@ -20,6 +19,10 @@ const options: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
 ]
 
+// Sun and moon share one spot. CSS picks the icon from the theme class, so it is right before
+// JavaScript loads. With animations on they turn and scale as they swap; in calm they only cross-fade.
+const swap = "absolute transition-[opacity,scale,rotate] duration-[var(--dur-3)] ease-[var(--ease-enter)]"
+
 export function ThemeToggle() {
   const { theme } = useTheme()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -27,16 +30,18 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={triggerRef} variant="ghost" size="icon" aria-label="Change theme" className="relative overflow-hidden">
-          {/* CSS picks and morphs the icon, so it is right even before JavaScript loads */}
-          <Sun className="absolute transition-all duration-500 ease-out dark:scale-0 dark:-rotate-90 dark:opacity-0" />
-          <Moon className="absolute scale-0 rotate-90 opacity-0 transition-all duration-500 ease-out dark:scale-100 dark:rotate-0 dark:opacity-100" />
+          <Sun aria-hidden="true" className={`${swap} dark:opacity-0 motion-safe:dark:scale-50 motion-safe:dark:-rotate-90`} />
+          <Moon
+            aria-hidden="true"
+            className={`${swap} opacity-0 motion-safe:scale-50 motion-safe:rotate-90 dark:opacity-100 motion-safe:dark:scale-100 motion-safe:dark:rotate-0`}
+          />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-36">
+      <DropdownMenuContent align="end" className="min-w-40">
         <DropdownMenuRadioGroup value={theme} onValueChange={(v) => switchTheme(v as Theme, triggerRef.current)}>
           {options.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value} className="py-1.5">
-              <Icon />
+            <DropdownMenuRadioItem key={value} value={value}>
+              <Icon aria-hidden="true" />
               {label}
             </DropdownMenuRadioItem>
           ))}
@@ -46,30 +51,25 @@ export function ThemeToggle() {
   )
 }
 
-/** Segmented version for the mobile menu, with a thumb that slides to the chosen option */
-export function ThemeSegmented() {
+const segmentedOptions: SegmentedOption<Theme>[] = options.map(({ value, label, icon: Icon }) => ({
+  value,
+  label,
+  icon: <Icon aria-hidden="true" className="size-4" />,
+}))
+
+/**
+ * Segmented version for the phone menu and the footer. The new theme still grows out of the option
+ * that was chosen. Pass `labelledBy` when a visible heading names it; otherwise it is called "Theme".
+ */
+export function ThemeSegmented({ labelledBy }: { labelledBy?: string } = {}) {
   const { theme } = useTheme()
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
-      {options.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={theme === value}
-          onClick={(e) => switchTheme(value, e.currentTarget)}
-          className={cn(
-            "relative isolate flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium text-muted-foreground transition-colors",
-            theme === value && "text-foreground"
-          )}
-        >
-          {theme === value && (
-            <m.span layoutId="theme-thumb" className="absolute inset-0 -z-10 rounded-lg bg-background shadow-sm" />
-          )}
-          <Icon className="size-4" />
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      options={segmentedOptions}
+      value={theme}
+      onChange={(value, origin) => switchTheme(value, origin)}
+      label="Theme"
+      labelledBy={labelledBy}
+    />
   )
 }

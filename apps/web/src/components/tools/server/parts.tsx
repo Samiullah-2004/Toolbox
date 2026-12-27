@@ -32,18 +32,18 @@ export function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, 
       <div className="space-y-2">
         <AnimatePresence initial={false}>
           {files.map((file) => (
-            <m.div key={fileKey(file)} layout="position" {...rowMotion} className="flex items-center gap-3 rounded-2xl border bg-background p-2">
-              <FileThumb file={file} className="size-12" />
+            <m.div key={fileKey(file)} layout="position" {...rowMotion} className="flex min-h-[72px] items-center gap-3 rounded-md border bg-card p-2">
+              <FileThumb file={file} className="size-14" tag={fileTypeLabel(file)} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{file.name}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-label truncate">{file.name}</p>
+                <p className="type-figures text-muted-foreground">
                   {fileTypeLabel(file)} &middot; {formatBytes(file.size)}
                 </p>
               </div>
               {tool.multiple ? (
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={`Remove ${file.name}`}
                   // by identity, not index: a row sliding out keeps its old index, so a quick second
                   // click must not remove the file that moved into its place
@@ -52,9 +52,9 @@ export function Files({ tool, files, setFiles, chooseFiles }: Pick<EditorProps, 
                   <X />
                 </Button>
               ) : (
-                <Button variant="outline" size="sm" onClick={chooseFiles}>
+                <Button variant="outline" size="sm" onClick={chooseFiles} className="max-sm:w-11 max-sm:px-0">
                   <RefreshCw />
-                  Replace
+                  <span className="max-sm:sr-only">Replace</span>
                 </Button>
               )}
             </m.div>

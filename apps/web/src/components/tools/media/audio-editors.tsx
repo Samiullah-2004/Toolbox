@@ -282,45 +282,48 @@ function AudioRow({
   // inner one while it is dragged, so the two never fight over the same transform
   return (
     <m.li layout="position" layoutDependency={layoutDependency} {...rowMotion} inert={leaving} className={cn("relative", isDragging && "z-10")}>
+      {/* the same print as Merge PDF's rows: on phones the actions sit under the name, so every
+          button keeps its 44px at 320px wide; a dragged row lifts and settles without bounce */}
       <div
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
         className={cn(
-          "relative flex items-center gap-2 rounded-2xl border bg-background p-2 transition-shadow sm:gap-3",
-          isDragging && "z-10 scale-[1.02] shadow-xl ring-2 ring-primary/40"
+          "relative grid min-h-[72px] grid-cols-[2.75rem_2.75rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 rounded-md border bg-card p-2 transition-[box-shadow,scale] duration-[var(--dur-3)] ease-[var(--ease-enter)] sm:grid-cols-[2.75rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3",
+          isDragging && "z-10 scale-[1.02] shadow-lift"
         )}
       >
         <button
           ref={setActivatorNodeRef}
           type="button"
           aria-label={`Drag to reorder ${file.name}`}
-          className="flex h-12 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
+          className="flex h-14 w-11 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[var(--dur-2)] hover:bg-hover hover:text-foreground active:cursor-grabbing max-sm:row-span-2"
           {...attributes}
           {...listeners}
         >
           <GripVertical className="size-4" />
         </button>
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
-          {index + 1}
-        </span>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+        <span className="relative flex size-11 items-center justify-center rounded-xs bg-paper text-muted-foreground shadow-print max-sm:row-span-2 sm:size-14">
           <Music className="size-5" aria-hidden="true" />
+          <span className="type-figures absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center rounded-xs bg-foreground text-background">
+            <span className="sr-only">Number </span>
+            {index + 1}
+          </span>
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{file.name}</p>
-          <p className="text-xs text-muted-foreground">
+        <div className="min-w-0 self-end sm:self-center">
+          <p className="type-label truncate">{file.name}</p>
+          <p className="type-figures text-muted-foreground">
             {length === null ? "" : `${formatTime(length, false)} · `}
             {formatBytes(file.size)}
           </p>
         </div>
-        <div className="flex shrink-0 items-center">
-          <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+        <div className="flex items-center max-sm:col-start-3">
+          <Button variant="ghost" size="icon" aria-label={`Move ${file.name} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
             <ArrowUp />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Move ${file.name} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+          <Button variant="ghost" size="icon" aria-label={`Move ${file.name} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
             <ArrowDown />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+          <Button variant="ghost" size="icon" aria-label={`Remove ${file.name}`} onClick={onRemove}>
             <X />
           </Button>
         </div>

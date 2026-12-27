@@ -1,5 +1,13 @@
 # Toolbox: Interaction and Motion Plan (HCI)
 
+> **v4 note (27 December 2026).** The v4 redesign ("Exploded view", see [DESIGN.md](DESIGN.md)) keeps the
+> principles, the Motion switch, the page transitions and the testing checklist of this plan, and
+> changes three things: section 3 now uses 3D (three.js for the hero, CSS 3D elsewhere); the mascot
+> (Mistri), the Box, truck-art colours and confetti are gone, so the parts of sections 1 and 5 that
+> describe them are history; and nothing bounces except a dragged stack being let go. Where this plan
+> and DESIGN.md disagree, DESIGN.md is current.
+
+
 This plan explains how Toolbox gives users feedback, guidance and a feeling of control through interaction and animation. Every animation has a job. If it does not help the user understand what is happening, it is not added.
 
 ## 1. Goals
@@ -31,10 +39,39 @@ This plan explains how Toolbox gives users feedback, guidance and a feeling of c
 | **CSS animations** (Tailwind + `tw-animate-css`) | First-paint animations (hero headline, page headers) run before JavaScript loads, so content never waits for code to appear. |
 | **View Transitions API** (built into browsers, used through React's `<ViewTransition>`) | Page changes: going deeper slides the new page in from the right, going back slides it in from the left, a category tile grows into its page header, and a tool's icon flies into its tool page. Also the circular reveal when switching dark and light mode. Older browsers simply switch pages instantly. |
 
+| **three.js** (v4, December 2026; one scene, the landing hero only) | Draws the example file as a real 3D exploded view: its layers as thin lit slabs that the visitor can pull apart and close. See "3D in v4" below. |
+| **CSS 3D transforms** (v4) | Every other stack on the site (category headers, the five-moves story, the tools grid, About, 404) is HTML turned in 3D with `perspective` and `transform-style: preserve-3d`, so it costs no extra download. |
+
 Deliberately **not** used:
 
 - **Smooth-scroll libraries** (like Lenis): they take over the scroll wheel, which breaks expected behavior and hurts accessibility.
-- **Heavy 3D or particle effects**: they slow down weak phones, which many of our users have.
+- **Particle effects, auto-rotating models and orbit controls**: they move without being asked and slow down weak phones, which many of our users have.
+
+### 3D in v4: why, how it is gated, and the calm fallback
+
+Earlier versions of this plan ruled 3D out. Version 4 uses it, for one reason: **the 3D picture is the
+explanation**. Each tool changes one part of a file (a page, the sound track, the background), and a
+file drawn as an exploded stack of its parts shows which part a tool changes before the visitor reads
+anything (recognition over recall). Thickness shows size, so compressing visibly thins a slab.
+
+How it is kept from hurting people on weak devices:
+
+- **One WebGL scene in the whole site**, loaded only after the page is idle and the hero is on screen
+  (a dynamic import, so three.js is not in the first download at all).
+- **Device tiers**: no WebGL2, data saver, a 2G connection or 2 GB of memory or less means three.js is
+  never downloaded. Touch screens, 4 GB of memory and small windows get a lighter version (lower pixel
+  ratio, smaller textures, no pointer light).
+- **A frame governor** measures frame times while the scene runs. If the slowest frames stay too slow it
+  lowers the resolution, then the material quality, and finally swaps to the still picture for the rest
+  of the visit.
+- **It renders only when something changes**, pauses when the tab is hidden or the hero is scrolled
+  away, and frees the GPU when the page is left.
+
+**Calm fallback.** With animations in calm mode (chosen by the person, or following a device that asks
+for less motion), the hero shows a still picture rendered from the same scene, so it looks finished
+rather than broken, and three.js is not downloaded. Tabs crossfade between stills. CSS 3D stacks are
+drawn in their resting state with no movement. Every 3D element has text next to it that says the same
+thing, so nothing depends on seeing the picture.
 
 ## 4. Motion rules
 

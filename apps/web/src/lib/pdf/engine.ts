@@ -37,7 +37,7 @@ function friendlyMessage(code: number, fileName?: string) {
     case PDF_ERROR.noPages:
       return "Choose at least one page."
     default:
-      return "Oops, the toolbox got stuck. Please try again."
+      return "The PDF engine stopped before it finished. Please try again."
   }
 }
 

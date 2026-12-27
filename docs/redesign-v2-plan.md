@@ -95,6 +95,13 @@ nobody touches it for 3 s while it is on screen, it plays one pass by itself as 
 
 ## 3. Motion system
 
+> **Superseded in v4 (27 December 2026).** The budget line below ("no WebGL") no longer holds. v4 adds
+> one three.js scene, the landing hero, loaded lazily with a dynamic import only after the page is idle
+> and the hero is on screen, and only on devices that pass a capability check (WebGL2, no data saver,
+> more than 2 GB of memory, not on 2G). A frame governor falls back to a rendered still picture if the
+> device is too slow, and calm mode always gets the still picture without downloading three.js. The
+> 97% press became 98%, and springs no longer overshoot. See [DESIGN.md](DESIGN.md), sections 5 and 6.
+
 - **Tokens:** ease-out `cubic-bezier(0.23,1,0.32,1)`, in-out `cubic-bezier(0.77,0,0.175,1)`; 160 ms
   press, 200 ms small, 350 ms large; springs for anything the user drags.
 - **Press feedback everywhere:** buttons, cards, rows and chips sink to 97 % when pressed. On phones

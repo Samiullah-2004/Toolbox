@@ -7,7 +7,8 @@ const flip = {
   initial: { y: "-65%", opacity: 0 },
   animate: { y: "0%", opacity: 1 },
   exit: { y: "65%", opacity: 0 },
-  transition: { type: "spring", stiffness: 520, damping: 34, opacity: { duration: 0.16 } },
+  // critically damped: each character lands in place without bouncing past it
+  transition: { type: "spring", visualDuration: 0.25, bounce: 0, opacity: { duration: 0.16 } },
 } as const
 
 /**

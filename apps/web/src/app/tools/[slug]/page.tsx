@@ -2,19 +2,16 @@ import { Suspense, ViewTransition } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ChevronDown, CloudUpload, Lightbulb, ListChecks, Lock } from "lucide-react"
+import { ArrowLeft, ChevronDown, CloudUpload, Hammer, Lightbulb, ListChecks, Lock } from "lucide-react"
 import { cn } from "cn"
-import { LiveMascot } from "@/components/brand/live-mascot"
 import { ChainBar } from "@/components/tools/chain-bar"
 import { RememberTool } from "@/components/tools/remember-tool"
 import { StepBar } from "@/components/tools/step-bar"
 import { ToolSessionProvider } from "@/components/tools/tool-session"
 import { ToolCard } from "@/components/tools/tool-card"
+import { ToolIcon } from "@/components/tools/tool-icon"
 import { ToolWorkspace } from "@/components/tools/tool-workspace"
 import { PageTransition } from "@/components/motion/page-transition"
-import { Stagger, StaggerItem } from "@/components/motion/reveal"
-import { icons } from "@/lib/icons"
-import { riseDelay } from "@/lib/motion"
 import {
   DAILY_SERVER_JOBS,
   fileNoun,
@@ -55,106 +52,103 @@ export default function ToolPage({ params }: PageProps<"/tools/[slug]">) {
 }
 
 /**
- * Step 3 of the flow: do the job. A short header, the three steps, the work area at full width,
- * and the help folded away below it (progressive disclosure).
+ * Step 3 of the flow: do the job. A compact header (back, privacy, the tool's name), the three steps,
+ * the work area at full width, and the help folded away below it (progressive disclosure).
  */
 async function ToolPageContent({ params }: { params: PageProps<"/tools/[slug]">["params"] }) {
   const { slug } = await params
   const tool = getTool(slug)
   if (!tool) notFound()
   const category = getCategory(tool.category)
-  const Glyph = icons[tool.icon]
-  const onDevice = tool.runsOn === "browser"
 
   return (
     <PageTransition>
       <RememberTool slug={tool.slug} />
-      <section aria-labelledby="tool-title" className="container-page max-w-5xl pt-4 pb-6 sm:pt-6 sm:pb-8">
-        <div
-          className="relative overflow-hidden rounded-[2rem] p-5 text-[#0a0b1a] ring-1 ring-black/10 sm:p-8 dark:ring-0"
-          style={{ background: `var(--fill-${category.id})` }}
-        >
-          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <Link
-              href={`/category/${category.id}`}
-              transitionTypes={["nav-back"]}
-              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0a0b1a]/10 pr-4 pl-3 transition-colors hover:bg-[#0a0b1a]/18"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {category.name}
-            </Link>
-          </div>
-
-          <div className="mt-6 flex items-start gap-4 sm:mt-8 sm:items-center sm:gap-6">
-            <ViewTransition name={`tool-icon-${tool.slug}`} share="morph" default="none">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[#0a0b1a] shadow-lg sm:size-20 sm:rounded-[1.4rem]">
-                <Glyph aria-hidden="true" className="size-7 sm:size-10" style={{ color: `var(--fill-${category.id})` }} />
-              </span>
-            </ViewTransition>
-            <div className="min-w-0">
-              <h1 id="tool-title" className="title rise text-[clamp(2rem,8vw,4rem)] leading-[0.95]" style={riseDelay(40)}>
-                {tool.name}
-              </h1>
-              <p className="rise mt-2 max-w-2xl text-base leading-snug font-medium text-[#0a0b1a]/80 sm:text-lg" style={riseDelay(90)}>
-                {tool.description}
-              </p>
-            </div>
-          </div>
-          <p className="rise mt-5 inline-flex items-center gap-2 rounded-full bg-white/65 px-3.5 py-1.5 text-sm font-semibold" style={riseDelay(140)}>
-            {onDevice ? <Lock className="size-4" aria-hidden="true" /> : <CloudUpload className="size-4" aria-hidden="true" />}
-            {onDevice
-              ? "Runs on your device. Your file is never uploaded."
-              : tool.slug === "share-link"
-                ? "Uses our server. Deleted when the link stops working."
-                : "Uses our server. Your file is deleted after 1 hour."}
-          </p>
+      <section aria-labelledby="tool-title" className="container-page max-w-5xl pt-3 pb-5 sm:pt-6 sm:pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <Link
+            href={`/category/${category.id}`}
+            transitionTypes={["nav-back"]}
+            className="type-label -ml-2 inline-flex min-h-11 items-center gap-2 rounded-sm px-2 text-muted-foreground transition-colors duration-[var(--dur-2)] hover:bg-hover hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span className="sr-only">Back to </span>
+            {category.name}
+          </Link>
+          <PrivacyNote tool={tool} className="max-sm:hidden" />
         </div>
+
+        <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 sm:mt-4 sm:gap-x-5">
+          <ViewTransition name={`tool-icon-${tool.slug}`} share="morph" default="none">
+            <ToolIcon icon={tool.icon} category={tool.category} size="lg" className="max-sm:size-11 max-sm:[&_svg]:size-5 sm:row-span-2" />
+          </ViewTransition>
+          <h1 id="tool-title" className="type-tool-h1 min-w-0 text-balance sm:self-end">
+            {tool.name}
+          </h1>
+          <p className="type-lead col-span-2 mt-2 sm:col-span-1 sm:col-start-2 sm:mt-1.5 sm:self-start">{tool.description}</p>
+        </div>
+        <PrivacyNote tool={tool} className="mt-3 sm:hidden" />
       </section>
 
       <ToolSessionProvider>
-        <div className="container-page max-w-5xl space-y-4 pb-14">
+        <div className="container-page max-w-5xl space-y-4 pb-14 sm:pb-20">
           {!tool.live && (
-            <div className="flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-3 pr-4 sm:gap-4">
-              <LiveMascot mood="working" className="w-16 shrink-0 sm:w-20" label="Mistri at work" />
+            <div className="flex items-start gap-3 rounded-md bg-warning/10 p-3 pr-4">
+              <Hammer className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
               <div>
-                <p className="font-semibold">Mistri is still building this tool</p>
-                <p className="text-sm text-muted-foreground">It arrives in Week {tool.week}. Please check back soon.</p>
+                <p className="type-label">This tool is still being built.</p>
+                <p className="text-[0.9375rem] text-muted-foreground">It arrives in Week {tool.week}. Please check back soon.</p>
               </div>
             </div>
           )}
           <ChainBar slug={tool.slug} />
-          <div className="rise" style={riseDelay(160)}>
-            <StepBar input={tool.input} />
-          </div>
-          <div className="rise" style={riseDelay(200)}>
-            <ToolWorkspace slug={tool.slug} />
-          </div>
+          <StepBar input={tool.input} />
+          <ToolWorkspace slug={tool.slug} />
           <Help tool={tool} />
         </div>
       </ToolSessionProvider>
 
       <section aria-labelledby="next-title" className="border-t">
         <div className="container-page max-w-5xl py-12 sm:py-16">
-          <h2 id="next-title" className="title text-2xl sm:text-3xl">
+          <h2 id="next-title" className="type-h2">
             You might need next
           </h2>
-          {/* the cards rise in one after another as they scroll into view (calm mode: they fade in) */}
-          <Stagger as="ul" gap={90} className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <ul className="hairline-grid mt-6 lg:grid-cols-3">
             {relatedTools(tool, 3).map((related) => (
-              <StaggerItem as="li" key={related.slug}>
+              <li key={related.slug}>
                 <ToolCard tool={related} />
-              </StaggerItem>
+              </li>
             ))}
-          </Stagger>
+          </ul>
         </div>
       </section>
     </PageTransition>
   )
 }
 
+/** Where the file goes, in the header: a green lock for the device, an ink-2 cloud for our server */
+function PrivacyNote({ tool, className }: { tool: Tool; className?: string }) {
+  const onDevice = tool.runsOn === "browser"
+  return (
+    <p className={cn("flex items-center gap-2 text-[0.9375rem] text-muted-foreground", className)}>
+      {onDevice ? (
+        <Lock className="size-4 shrink-0 text-success" aria-hidden="true" />
+      ) : (
+        <CloudUpload className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      )}
+      {onDevice
+        ? "Runs on your device. Never uploaded."
+        : tool.slug === "share-link"
+          ? "Uses our server. Deleted when the link stops working."
+          : "Uses our server. Deleted after 1 hour."}
+    </p>
+  )
+}
+
 /**
- * Help, folded away under the work area: open only what you need (one level of hiding). The sections
- * open smoothly like the FAQ (`faq` in globals.css) and their text fades up as they open (`tm-help`).
+ * Help, folded away under the work area: open only what you need (one level of hiding). Three native
+ * <details> in a ruled grid (three columns from 1024px). They open smoothly like the FAQ (`faq` in
+ * globals.css) and their text fades in (`tm-help`).
  */
 function Help({ tool }: { tool: Tool }) {
   const onDevice = tool.runsOn === "browser"
@@ -184,7 +178,7 @@ function Help({ tool }: { tool: Tool }) {
                 : "This tool needs our server. Your file is sent over a secure connection, used only for this job and deleted on its own after 1 hour."}
           </p>
           {tool.input === "files" && (
-            <p className="mt-2">
+            <p className="type-figures mt-2">
               Limit: {maxFileSizeMB(tool)} MB per file
               {hasPageLimit(tool) && `, ${SERVER_PAGE_LIMIT} pages`}.{!onDevice && ` Free: ${DAILY_SERVER_JOBS} server jobs a day.`}
             </p>
@@ -192,42 +186,52 @@ function Help({ tool }: { tool: Tool }) {
         </>
       ),
     },
-    { icon: Lightbulb, title: "Real-life example", body: <p>{tool.example}.</p> },
+    { icon: Lightbulb, title: "A real-life example", body: <p>{tool.example}.</p> },
   ]
   return (
-    <div className="grid gap-3 pt-2 lg:grid-cols-3">
+    <div className="hairline-grid mt-6 lg:grid-cols-3">
       {items.map(({ icon: Icon, title, body }) => (
-        <details key={title} className="faq tm-help group rounded-[1.25rem] border bg-card transition-colors open:bg-muted/40">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <details key={title} className="faq tm-help group bg-card">
+          <summary className="type-label flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-3 transition-colors duration-[var(--dur-2)] hover:bg-hover [&::-webkit-details-marker]:hidden">
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
             <span className="flex-1">{title}</span>
-            <ChevronDown className="size-4 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown
+              className="size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-[var(--dur-3)] group-open:rotate-180"
+              aria-hidden="true"
+            />
           </summary>
-          <div className="tm-help-body px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{body}</div>
+          <div className="tm-help-body px-4 pb-4 text-[0.9375rem] leading-relaxed text-muted-foreground">{body}</div>
         </details>
       ))}
     </div>
   )
 }
 
+/** While the tool streams in: the compact header, the step bar and a 280px tray, at their real sizes */
 function ToolPageSkeleton() {
-  // a band of light sweeps across the placeholders (calm mode: they gently pulse)
-  const block = "tm-skeleton rounded-lg"
+  const block = "tm-skeleton rounded-xs"
   return (
     <div role="status" aria-busy="true" aria-label="Loading tool">
-      <div className="container-page max-w-5xl pt-5 pb-6 sm:pt-8 sm:pb-8">
-        <div className={cn(block, "h-4 w-72")} />
-        <div className="mt-7 flex items-center gap-5">
-          <div className={cn(block, "size-14 rounded-2xl")} />
+      <div className="container-page max-w-5xl pt-3 pb-5 sm:pt-6 sm:pb-7">
+        <div className="flex min-h-11 items-center">
+          <div className={cn(block, "h-4 w-40")} />
+        </div>
+        <div className="mt-2 flex items-center gap-4 sm:mt-4 sm:gap-5">
+          <div className={cn(block, "size-11 shrink-0 sm:size-14")} />
           <div className="flex-1 space-y-3">
-            <div className={cn(block, "h-10 w-72 max-w-full")} />
-            <div className={cn(block, "h-5 w-full max-w-xl")} />
+            <div className={cn(block, "h-8 w-64 max-w-full sm:h-10")} />
+            <div className={cn(block, "h-5 w-full max-w-xl max-sm:hidden")} />
           </div>
         </div>
+        <div className={cn(block, "mt-3 h-5 w-full sm:hidden")} />
       </div>
       <div className="container-page max-w-5xl space-y-4 pb-14">
-        <div className={cn(block, "h-7 w-full max-w-md")} />
-        <div className={cn(block, "h-96 rounded-3xl")} />
+        <div className="flex min-h-11 items-center">
+          <div className={cn(block, "h-5 w-full max-w-md")} />
+        </div>
+        <div className="rounded-2xl border bg-card p-4 sm:p-6">
+          <div className={cn(block, "h-60 rounded-xl sm:h-[280px]")} />
+        </div>
       </div>
     </div>
   )

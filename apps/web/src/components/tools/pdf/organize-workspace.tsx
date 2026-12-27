@@ -14,7 +14,7 @@ import {
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { AnimatePresence, LayoutGroup, m } from "motion/react"
-import { RefreshCw, RotateCcw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowRight, RefreshCw, RotateCcw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { tileMotion, useLeaving, useSortingLayout } from "@/components/tools/list-motion"
@@ -62,7 +62,7 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
   }
 
   return (
-    <div {...dismissOnEdit} className="rounded-3xl border bg-card shadow-sm shadow-foreground/5">
+    <div {...dismissOnEdit} className="rounded-2xl border bg-card">
       <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop a PDF to organise" description="It replaces the current file." />
 
       {state.status === "idle" && failure && (
@@ -70,7 +70,7 @@ export function OrganizeWorkspace({ tool }: { tool: Tool }) {
       )}
       <AnimatePresence mode="wait" initial={false}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label="Putting your pages in order" progress={state.progress} onCancel={cancel} />
+          <WorkingPanel key="working" label="Putting your pages in order" progress={state.progress} onCancel={cancel} category={tool.category} />
         ) : state.status === "done" ? (
           <ResultPanel
             key="done"
@@ -234,7 +234,8 @@ function PageBoard({
           >
             <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
               <LayoutGroup>
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {/* one column below 400px, so each tile keeps three 44px buttons */}
+                <ul className="grid grid-cols-1 gap-3 min-[25rem]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
                   <AnimatePresence initial={false}>
                     {items.map((item, index) => (
                       <SortablePage
@@ -301,8 +302,8 @@ function SortablePage({
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
         className={cn(
-          "group relative h-full rounded-2xl border bg-background p-2 transition-shadow",
-          isDragging ? "z-10 shadow-xl ring-2 ring-primary/40" : "hover:shadow-md"
+          "group relative h-full rounded-md border bg-card p-2 transition-[box-shadow,scale] duration-[var(--dur-3)] ease-[var(--ease-enter)]",
+          isDragging ? "z-10 scale-[1.02] shadow-lift" : "hover:shadow-print"
         )}
       >
         <div
@@ -313,24 +314,30 @@ function SortablePage({
         >
           <PdfPageThumb file={file} page={item.page} rotate={item.rotate} width={150} frame={1.35} className="w-full" />
         </div>
-        <div className="mt-2 flex items-center justify-between gap-0.5">
-          <span className="pl-1 text-xs font-medium whitespace-nowrap tabular-nums">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-0.5">
+          <span className="type-figures pl-1 whitespace-nowrap">
             Page {item.page}
-            {moved && <span className="text-primary"> &rarr; {position}</span>}
+            {moved && (
+              <span className="text-foreground">
+                {" "}
+                <ArrowRight className="inline size-3.5 align-[-0.15em]" aria-hidden="true" />
+                <span className="sr-only">moved to </span> {position}
+              </span>
+            )}
           </span>
-          <span className="flex">
-            <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} left`} onClick={() => onRotate(-90)}>
+          <span className="-mr-1 ml-auto flex">
+            <Button variant="ghost" size="icon" aria-label={`Turn page ${item.page} left`} onClick={() => onRotate(-90)}>
               <RotateCcw />
             </Button>
-            <Button variant="ghost" size="icon-sm" className="size-7" aria-label={`Turn page ${item.page} right`} onClick={() => onRotate(90)}>
+            <Button variant="ghost" size="icon" aria-label={`Turn page ${item.page} right`} onClick={() => onRotate(90)}>
               <RotateCw />
             </Button>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label={`Remove page ${item.page}`}
               onClick={onRemove}
-              className="size-7 hover:bg-destructive/10 hover:text-destructive"
+              className="hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 />
             </Button>

@@ -4,14 +4,14 @@
 
 import { useCallback, useRef, useState } from "react"
 import { m } from "motion/react"
-import { Film, Info, Music, RefreshCw, TriangleAlert } from "lucide-react"
+import { Check, Film, Info, Music, RefreshCw, TriangleAlert } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import { FlipText } from "@/components/motion/flip-text"
 import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { formatBytes } from "@/lib/format"
 import { formatTime } from "@/lib/media/commands"
 import { probeMedia } from "@/lib/media/ffmpeg"
+import { fileTypeLabel } from "@/lib/tools"
 
 /**
  * Calls back with the length of a loaded <audio> or <video>. Recordings made in a browser (WebM)
@@ -86,7 +86,7 @@ export function MediaPreview({
 
   if (cantPlay) {
     return (
-      <p className="flex items-start gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+      <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-sm text-muted-foreground">
         <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
         Your browser can&apos;t show a preview of this file, but Toolbox can still work with it.
       </p>
@@ -106,13 +106,13 @@ export function MediaPreview({
     onError: giveUp,
   }
   return kind === "video" ? (
-    <video {...shared} playsInline className={cn("max-h-72 w-full rounded-xl bg-black", className)} />
+    <video {...shared} playsInline className={cn("max-h-72 w-full rounded-md bg-black", className)} />
   ) : (
     <audio {...shared} className={cn("w-full", className)} />
   )
 }
 
-/** The chosen file at the top of a tool: name, details and a way to pick another */
+/** The chosen file at the top of a tool, as a "print": name, details and a way to pick another */
 export function FileCard({
   file,
   kind,
@@ -126,20 +126,23 @@ export function FileCard({
 }) {
   const Icon = kind === "video" ? Film : Music
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-2.5 pr-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground">
-        <Icon className="size-5" aria-hidden="true" />
+    <div className="flex min-h-[72px] items-center gap-3 rounded-md border bg-card p-2 pr-2.5">
+      <span className="relative flex size-14 shrink-0 items-center justify-center rounded-xs bg-paper text-muted-foreground shadow-print">
+        <Icon className="size-6" aria-hidden="true" />
+        <span aria-hidden="true" className="type-figures absolute right-0.5 bottom-0.5 rounded-xs bg-card px-1 leading-4 text-muted-foreground">
+          {fileTypeLabel(file)}
+        </span>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{file.name}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-label truncate">{file.name}</p>
+        <p className="type-figures text-muted-foreground">
           {formatBytes(file.size)}
           {detail && <> &middot; {detail}</>}
         </p>
       </div>
-      <Button variant="outline" size="sm" onClick={onReplace}>
+      <Button variant="outline" size="sm" onClick={onReplace} className="max-sm:w-11 max-sm:px-0">
         <RefreshCw />
-        Replace
+        <span className="max-sm:sr-only">Replace</span>
       </Button>
     </div>
   )
@@ -154,9 +157,9 @@ export interface Choice<T extends string | number> {
 }
 
 /**
- * A row of big cards where exactly one is chosen. The highlight slides to the chosen card, a card
- * sinks a little when pressed and its icon square pops as it is chosen. Calm mode: the highlight and
- * colours change without the movement.
+ * A row of cards where exactly one is chosen: a radio group with one Tab stop and arrow keys.
+ * The chosen card gets a 2px ink ring that glides to it (the default spring, no overshoot) and a
+ * check in its corner. Calm mode: the ring simply moves, without the glide.
  */
 export function ChoiceCards<T extends string | number>({
   label,
@@ -196,56 +199,50 @@ export function ChoiceCards<T extends string | number>({
 
   return (
     <div>
-      <p id={`${name}-label`} className="mb-2 text-sm font-medium">
+      <p id={`${name}-label`} className="type-label mb-2">
         {label}
       </p>
       <div role="radiogroup" aria-labelledby={`${name}-label`} onKeyDown={onKeyDown} className={cn("grid gap-2", className)}>
         {choices.map((choice, i) => {
           const on = choice.value === value
           return (
-            <m.button
+            <button
               key={choice.value}
               type="button"
-              whileTap={choice.disabled ? undefined : { scale: 0.97 }}
-              transition={{ type: "spring", stiffness: 600, damping: 32 }}
               role="radio"
               aria-checked={on}
               tabIndex={i === index ? 0 : -1}
               disabled={choice.disabled}
               onClick={() => onChange(choice.value)}
               className={cn(
-                "relative isolate rounded-2xl border p-3 text-left outline-none transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50",
+                "relative isolate min-h-14 min-w-0 rounded-md border border-input bg-card p-3 pr-7 text-left transition-[background-color,border-color,scale] duration-[var(--dur-2)] ease-[var(--ease-ui)] hover:bg-hover active:duration-[var(--dur-1)] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
                 // with an icon: side by side on phones, stacked on bigger screens
-                choice.icon && "flex items-center gap-3 sm:flex-col sm:items-start sm:p-4",
-                on && "border-primary"
+                choice.icon && "flex items-center gap-3 sm:flex-col sm:items-start sm:p-4 sm:pr-8"
               )}
             >
               {on && (
                 <m.span
                   layoutId={`choice-${name}`}
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 -z-10 rounded-2xl bg-primary/[0.06]"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-px z-10 rounded-md shadow-[inset_0_0_0_2px_var(--foreground)]"
                 />
               )}
+              {on && <Check aria-hidden="true" strokeWidth={2.5} className="absolute top-2 right-2 size-4 text-foreground" />}
               {choice.icon && (
-                <m.span
-                  // pops when chosen (not on first show: initial={false})
-                  initial={false}
-                  animate={on ? { scale: [1, 1.18, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-                  transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+                <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+                    "flex size-10 shrink-0 items-center justify-center rounded-sm transition-colors duration-[var(--dur-2)]",
                     on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                   )}
                 >
                   <choice.icon className="size-5" aria-hidden="true" />
-                </m.span>
+                </span>
               )}
-              <span>
-                <span className="block text-sm font-semibold">{choice.title}</span>
-                {choice.text && <span className="block text-xs text-muted-foreground">{choice.text}</span>}
+              <span className="min-w-0">
+                <span className="block text-[0.9375rem] leading-snug font-semibold">{choice.title}</span>
+                {choice.text && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{choice.text}</span>}
               </span>
-            </m.button>
+            </button>
           )
         })}
       </div>
@@ -253,7 +250,10 @@ export function ChoiceCards<T extends string | number>({
   )
 }
 
-/** A labelled slider with its current value on the right; the value's digits roll as it changes (calm: cross-fade) */
+/**
+ * A labelled fader: a native range input drawn as a mixing-desk slider (tm-fader in motion-tools.css),
+ * with its current value in a mono box that updates straight away.
+ */
 export function SliderField({
   id,
   label,
@@ -275,14 +275,15 @@ export function SliderField({
   onChange: (value: number) => void
   hint?: string
 }) {
+  const fill = max > min ? Math.min(Math.max((value - min) / (max - min), 0), 1) : 0
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="type-label">
           {label}
         </label>
-        <output htmlFor={id} className="text-sm font-semibold tabular-nums">
-          <FlipText text={display} />
+        <output htmlFor={id} className="type-figures-lg shrink-0 rounded-xs bg-muted px-2 py-0.5 text-foreground">
+          {display}
         </output>
       </div>
       <input
@@ -293,29 +294,30 @@ export function SliderField({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-2 h-6 w-full cursor-pointer accent-primary"
+        className="tm-fader mt-1"
+        style={{ "--tm-fill": `${(fill * 100).toFixed(2)}%` } as React.CSSProperties}
       />
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
   )
 }
 
-/** A problem, shown inside a tool */
+/** A problem or a note, shown inside a tool */
 export function Notice({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "warning" | "error" }) {
   return (
     <p
       role={tone === "error" ? "alert" : undefined}
       className={cn(
-        "flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm",
-        tone === "error" ? "bg-destructive/10 text-destructive" : tone === "warning" ? "bg-warning/15 text-foreground" : "bg-muted text-muted-foreground"
+        "flex items-start gap-2.5 rounded-md px-3 py-2.5 text-[0.9375rem] leading-snug",
+        tone === "error" ? "bg-destructive/10 text-foreground" : tone === "warning" ? "bg-warning/10 text-foreground" : "bg-muted text-muted-foreground"
       )}
     >
       {tone === "info" ? (
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       ) : (
-        <TriangleAlert className={cn("mt-0.5 size-4 shrink-0", tone === "warning" && "text-warning")} aria-hidden="true" />
+        <TriangleAlert className={cn("mt-0.5 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-destructive")} aria-hidden="true" />
       )}
-      <span>{children}</span>
+      <span className="min-w-0">{children}</span>
     </p>
   )
 }
