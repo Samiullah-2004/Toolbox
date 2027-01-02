@@ -252,7 +252,7 @@ function RecorderEditor({ tool, onRun }: EditorProps) {
         />
         {!screenSupported && <Notice>Screen recording works on computers. On this device you can record your voice.</Notice>}
 
-        <div className="relative flex min-h-56 flex-col items-center justify-center overflow-hidden rounded-2xl border bg-muted/40 p-6 text-center">
+        <div className="relative flex min-h-56 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted/40 p-6 text-center">
           {showsScreen && (
             <video ref={livePreview} autoPlay muted playsInline className={cn("absolute inset-0 size-full object-contain opacity-0 transition-opacity", busy && "opacity-30")} />
           )}

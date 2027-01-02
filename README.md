@@ -3,7 +3,7 @@
 **Free PDF, Video, Audio and Image Tools**
 _Every file tool, in one box_
 
-Toolbox is a free, privacy-friendly website with 35 tools for fixing everyday files: merge and compress PDFs, convert iPhone videos and photos, turn a lecture into a WhatsApp voice note, copy text from scans, and more. It is built for students and everyday users in Pakistan.
+Toolbox is a free, privacy-friendly website with 40 tools for fixing everyday files: merge and compress PDFs, turn any picture into PNG, JPG, SVG or PDF, convert iPhone videos, turn a lecture into a WhatsApp voice note, copy text from scans, and more. It is built for students and everyday users in Pakistan.
 
 Everything is free, with no sign-up or login. Most tools run inside the browser, so files never leave the user's device. Heavier jobs like OCR run on a small Python server, and uploaded files are deleted after 1 hour.
 
@@ -15,7 +15,7 @@ Toolbox can be installed as an app, for free: the **Install app** button (in the
 
 ## Status
 
-Built in 8 weekly steps. All 35 tools work.
+Built in 8 weekly steps, then improved. All 40 tools work.
 
 | Week | Focus | Status |
 | --- | --- | --- |
@@ -25,16 +25,17 @@ Built in 8 weekly steps. All 35 tools work.
 | 4 | Image tools, QR codes, screen and voice recorder, Jugaad Mode, preview screens for server tools | Done |
 | 5 | Temporary Share Link, daily limits, usage numbers (Supabase Storage, Upstash Redis, with local fallbacks) | Done |
 | 6 | Python server: Compress PDF, OCR (Urdu and English), PDF to Word, PDF to Excel | Done |
-| 7 | Python server: Document Scanner, Auto-Redact, Document Type Detection, Noise Removal, Speech to Text, Subtitles, Translate Subtitles, Text to Speech | Done |
-| 8 | Deploy and launch (Vercel, Render, Docker) | Ready: see [docs/DEPLOY.md](docs/DEPLOY.md) |
+| 7 | Python server: Document Scanner, Auto-Redact, Document Type Detection, Noise Removal, Text to Speech. In the browser: Speech to Text, Subtitles, Translate Subtitles | Done |
+| 8 | Deploy and launch (Vercel, Render, Docker) | Done: see [docs/DEPLOY.md](docs/DEPLOY.md) |
+| 9 | Convert Image, Crop & Rotate Image, Images to PDF, PDF to Images, Watermark & Page Numbers; results can be renamed, compared, edited and changed | Done |
 
 ## Tech stack
 
 - **Frontend:** Next.js 16, TypeScript, Tailwind CSS, shadcn/ui
 - **Browser tools:** Rust/WebAssembly (lopdf), ffmpeg.wasm (@ffmpeg/core), pdf.js, pdf-lib, dnd-kit, signature_pad,
-  transformers.js + ONNX Runtime (background removal), heic-to, qrcode, MediaRecorder, Web Workers
+  transformers.js + ONNX Runtime (background removal, Whisper speech to text, OPUS-MT translation), heic-to, VTracer (pictures to SVG), libavif (AVIF), qrcode, MediaRecorder, Web Workers
 - **Backend:** Python, FastAPI, Tesseract (Urdu and English), PyMuPDF, pdf2docx, pdfplumber, openpyxl, OpenCV,
-  Whisper (faster-whisper), Argos Translate models (CTranslate2), noisereduce, edge-tts
+  noisereduce, edge-tts
 - **Data and hosting:** Supabase Storage (shared files), Upstash Redis (daily limits), Vercel (website),
   Render with Docker (server)
 
@@ -55,7 +56,9 @@ The server tools need the Python server running too: see [apps/api/README.md](ap
 
 Merge, Split and Reorder & Rotate run on a small Rust engine (`packages/pdf-wasm`) compiled to
 WebAssembly. It runs in a Web Worker inside the browser, so files are never uploaded and the page
-stays smooth. pdf.js draws the page previews, and pdf-lib stamps signatures for Sign PDF.
+stays smooth. pdf.js draws the page previews and the pictures of PDF to Images. pdf-lib stamps signatures,
+watermarks and page numbers, and builds the PDF for Images to PDF, where a normal JPG or PNG goes in
+without being squeezed a second time.
 
 ```
 Browser tab ──> Web Worker ──> pdf_wasm.wasm (Rust + lopdf)
@@ -64,6 +67,12 @@ Browser tab ──> Web Worker ──> pdf_wasm.wasm (Rust + lopdf)
 ```
 
 ## How the image tools work
+
+Convert Image opens PNG, JPG, WebP, AVIF, SVG, GIF, BMP, ICO and iPhone HEIC pictures and saves PNG, JPG, SVG,
+WebP, AVIF, ICO or BMP, with the result shown next to the original before it is saved. SVG is real shapes, traced
+by [VTracer](https://github.com/visioncortex/vtracer) (Rust, MIT or Apache-2.0). AVIF is written by
+[libavif](https://github.com/AOMediaCodec/libavif), packaged by [jSquash](https://github.com/jamsinclair/jSquash) (Apache-2.0).
+Both run as WebAssembly in a Web Worker and are copied to `public/codecs/` at build time.
 
 Pictures are resized and re-encoded in a Web Worker with `OffscreenCanvas`. "Under 100 KB" finds the
 best quality that fits, and makes the picture a little smaller only when it has to. Re-encoding also
@@ -74,6 +83,26 @@ Remove Background and Passport & CNIC Photo find the subject with the
 model (about 42 MB) downloads once from Hugging Face and the browser keeps it. Photos are never uploaded.
 RMBG-1.4 is free for non-commercial use, which suits this university project; a commercial version of
 Toolbox would need a licence from BRIA or a different model.
+
+## How the speech and subtitle tools work
+
+Speech to Text, Subtitles and Translate Subtitles run on the device, with models that download once from
+Hugging Face and stay in the browser. Recordings and subtitle files are never uploaded, and there is no
+daily limit.
+
+```
+Recording ──> ffmpeg.wasm (16 kHz sound) ──> cut at the pauses ──> Whisper in a Web Worker ──> text or SRT
+SRT or VTT ──> whole sentences ──> OPUS-MT in a Web Worker ──> shared back over the same lines and times
+```
+
+| Model | Used for | Download |
+| --- | --- | --- |
+| [whisper-base](https://huggingface.co/onnx-community/whisper-base) | Quick listening | 77 MB |
+| [whisper-small](https://huggingface.co/onnx-community/whisper-small) | Accurate listening, best for Urdu | 249 MB |
+| OPUS-MT, one for each direction (Urdu and Arabic to and from English) | Translation | 111 to 142 MB each |
+
+Each model is pinned to one exact version in `apps/web/src/lib/speech/models.ts`. A download that drops
+carries on from the last byte (`src/workers/model-fetch.ts`).
 
 ## Share links and daily limits
 
@@ -108,7 +137,7 @@ npm run dev
 
 Then open http://localhost:3000.
 
-`npm run dev` and `npm run build` first copy the big WebAssembly engines (ffmpeg and ONNX Runtime)
+`npm run dev` and `npm run build` first copy the big WebAssembly engines (ffmpeg, ONNX Runtime, VTracer and the AVIF encoder)
 from `node_modules` into `public/` (see `scripts/copy-engines.mjs`). They are not stored in git.
 
 The compiled engine (`apps/web/public/wasm/pdf_wasm.wasm`) is committed, so Rust is not needed to

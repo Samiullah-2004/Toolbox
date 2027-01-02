@@ -6,8 +6,7 @@ services:
     runtime: docker
     rootDir: apps/api
     dockerfilePath: ./Dockerfile
-    # free: every tool except Speech to Text and Subtitles. For those, choose Standard (2 GB) and add the
-    # Docker build argument WITH_SPEECH=1 (docs/DEPLOY.md)
+    # free: enough for every tool on the website (speech and translation run in the visitor's browser)
     plan: free
     region: frankfurt # next to the Upstash database (Frankfurt) and Supabase (Ireland)
     healthCheckPath: /health

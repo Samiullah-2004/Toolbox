@@ -1,9 +1,12 @@
 import {
+  ArrowRightLeft,
   AudioLines,
   AudioWaveform,
+  BookImage,
   Captions,
   Clapperboard,
   Combine,
+  Crop,
   Eraser,
   EyeOff,
   FileImage,
@@ -32,6 +35,7 @@ import {
   SlidersHorizontal,
   Speech,
   SquareUser,
+  Stamp,
   Table2,
   Volume2,
   VolumeX,
@@ -42,11 +46,14 @@ import {
 // Icons are referenced by name in data so tool objects stay serializable
 // between Server and Client Components.
 export const icons = {
+  ArrowRightLeft,
   AudioLines,
   AudioWaveform,
+  BookImage,
   Captions,
   Clapperboard,
   Combine,
+  Crop,
   Eraser,
   EyeOff,
   FileImage,
@@ -75,6 +82,7 @@ export const icons = {
   SlidersHorizontal,
   Speech,
   SquareUser,
+  Stamp,
   Table2,
   Volume2,
   VolumeX,

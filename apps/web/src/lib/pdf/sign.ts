@@ -23,7 +23,7 @@ export interface Placement {
  * not opening. Our Rust engine unlocks those, keeping pages, rotation and form fields,
  * and pdf-lib then works on the unlocked copy.
  */
-async function openForEditing(file: File, pageCount: number, signal: AbortSignal) {
+export async function openForEditing(file: File, pageCount: number, signal: AbortSignal) {
   const { PDFDocument } = await import("pdf-lib")
   // Ask pdf-lib whether the file is encrypted, rather than reading its error messages
   let peek

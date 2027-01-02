@@ -6,12 +6,13 @@ import {
   fileKey,
   FileDropzone,
   JobFailure,
-  ResultPanel,
+  KeptResult,
   useToolFiles,
   useToolJob,
   WorkingPanel,
   type ToolResult,
 } from "@/components/tools/workspace-parts"
+import { ResultPanel } from "@/components/tools/result-panel"
 import { useToolSession } from "@/components/tools/tool-session"
 import { DropOverlay } from "@/components/upload/drop-overlay"
 import { swapPreset } from "@/lib/motion"
@@ -21,7 +22,7 @@ import type { Tool } from "@/lib/tools"
 export interface Job {
   /** Shown while it runs: "Converting your video" */
   working: string
-  run: (signal: AbortSignal, onProgress: (fraction: number) => void) => Promise<ToolResult>
+  run: (signal: AbortSignal, onProgress: (fraction: number | null, label?: string) => void) => Promise<ToolResult>
 }
 
 export interface EditorProps<Plan = Job> {
@@ -33,11 +34,6 @@ export interface EditorProps<Plan = Job> {
   onRun: (plan: Plan) => void
 }
 
-/**
- * The shared frame of the tools: drop zone, then the tool's own editor, then progress with a
- * Cancel button, then the result. Each tool only supplies its editor, which decides what to do
- * and hands back a plan. Tools that don't start from a file (QR codes, recording) skip the drop zone.
- */
 /** Under the progress bar: where the file (or text) is while the job runs, and when it goes away */
 function workingNote(tool: Tool) {
   if (tool.runsOn === "browser") return undefined
@@ -45,6 +41,11 @@ function workingNote(tool: Tool) {
   return `Your ${tool.input === "text" ? "text" : "file"} is on our server for this job. It is deleted after 1 hour.`
 }
 
+/**
+ * The shared frame of the tools: drop zone, then the tool's own editor, then progress with a
+ * Cancel button, then the result. Each tool only supplies its editor, which decides what to do
+ * and hands back a plan. Tools that don't start from a file (QR codes, recording) skip the drop zone.
+ */
 export function EditorWorkspace<Plan>({
   tool,
   Editor,
@@ -62,7 +63,7 @@ export function EditorWorkspace<Plan>({
   const { setText } = useToolSession()
   // bumped by Start over, so a tool without a file (QR code, recorder) also starts with a fresh form
   const [round, setRound] = useState(0)
-  const { state, run, failure, retry, dismissFailure, dismissOnEdit, cancel, reset } = useToolJob()
+  const { state, run, failure, retry, dismissFailure, dismissOnEdit, cancel, changeResult, changeSettings, backToResult, reset } = useToolJob()
   const [working, setWorking] = useState("Working on your file")
   const editorBox = useRef<HTMLDivElement>(null)
   const takesFiles = tool.input === "files"
@@ -126,13 +127,16 @@ export function EditorWorkspace<Plan>({
 
       <AnimatePresence mode="wait" initial={false} onExitComplete={() => setPanelGone(true)}>
         {state.status === "working" ? (
-          <WorkingPanel key="working" label={working} progress={state.progress} onCancel={cancel} category={tool.category} note={workingNote(tool)} plural={files.length > 1} />
+          <WorkingPanel key="working" label={state.label ?? working} progress={state.progress} onCancel={cancel} category={tool.category} note={workingNote(tool)} plural={files.length > 1} />
         ) : state.status === "done" ? (
           <ResultPanel
             key="done"
             tool={tool}
             result={state.result}
             nextTools={state.result.type === "application/zip" ? [] : typeof next === "function" ? next(state.result) : next}
+            onChange={changeResult}
+            // a recording can't be made again with other settings, and a link is already sent
+            onSettings={tool.input === "record" || state.result.view?.kind === "link" ? undefined : changeSettings}
             onStartOver={startOver}
           />
         ) : !hasInput ? (
@@ -145,6 +149,7 @@ export function EditorWorkspace<Plan>({
       {/* Kept in place, only hidden, while a job runs. If the person cancels, every choice they made is still there. */}
       {hasInput && (
         <div ref={editorBox} hidden={!showEditor}>
+          {backToResult && !failure && <KeptResult onShow={backToResult} />}
           {state.status === "idle" && failure && <JobFailure message={failure} onRetry={retry} onDismiss={dismissFailure} />}
           {/* keyed by file, so choosing a different file starts with fresh settings */}
           <m.div

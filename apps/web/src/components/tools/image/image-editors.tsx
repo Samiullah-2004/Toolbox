@@ -3,143 +3,26 @@
 // The picture tools. Each is an "editor": it shows the pictures and the choices, then hands the
 // shell a job to run (see editor-workspace.tsx).
 
-import { useEffect, useRef, useState } from "react"
-import { AnimatePresence, LayoutGroup, m } from "motion/react"
-import { Link2, Link2Off, Plus, X } from "lucide-react"
-import { cn } from "cn"
+import { useState } from "react"
+import { Link2, Link2Off } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
-import { rowMotion } from "@/components/tools/list-motion"
+import { ColourField, NumberField, QuickPicks } from "@/components/tools/fields"
+import { baseName, convertAll, pictureCount, sizeText, useImageInfo } from "@/components/tools/image/picture-parts"
 import { ChoiceCards, Notice } from "@/components/tools/media/media-parts"
-import { ActionButton, fileKey, WorkspaceFooter } from "@/components/tools/workspace-parts"
-import { FileThumb } from "@/components/upload/file-thumb"
+import { Files, Shell } from "@/components/tools/server/parts"
+import { ActionButton } from "@/components/tools/workspace-parts"
 import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { outputName } from "@/lib/download"
 import { formatBytes } from "@/lib/format"
 import { composeCutout, findSubject } from "@/lib/image/cutout"
-import {
-  extensionFor,
-  ImageError,
-  processImage,
-  readImageInfo,
-  runBatch,
-  zipFiles,
-  typeOfImage,
-  type ImageInfo,
-  type ImageType,
-} from "@/lib/image/image"
+import { extensionFor, ImageError, processImage, readImageInfo, typeOfImage, type ImageType } from "@/lib/image/image"
 import type { Tool } from "@/lib/tools"
-
-function Shell({ tool, children, action }: { tool: Tool; children: React.ReactNode; action: React.ReactNode }) {
-  return (
-    <>
-      <div className="space-y-4 p-4 sm:p-6">{children}</div>
-      <WorkspaceFooter tool={tool}>{action}</WorkspaceFooter>
-    </>
-  )
-}
-
-/** Width and height of each picture, read once */
-function useImageInfo(files: File[]) {
-  const [infos, setInfos] = useState(() => new Map<File, ImageInfo | "error">())
-  // pictures already being read, so each one is read only once
-  const started = useRef(new WeakSet<File>())
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  useEffect(() => {
-    for (const file of files) {
-      if (started.current.has(file)) continue
-      started.current.add(file)
-      readImageInfo(file)
-        .then((info) => mounted.current && setInfos((map) => new Map(map).set(file, info)))
-        .catch(() => mounted.current && setInfos((map) => new Map(map).set(file, "error")))
-    }
-  }, [files])
-  return (file: File) => infos.get(file) ?? null
-}
-
-/**
- * The chosen pictures, with a way to remove one or add more. A new picture's row rises in, a removed
- * one slides out and the rest glide up (calm mode: fades only). Long batches skip the gliding.
- */
-function ImageList({
-  files,
-  setFiles,
-  chooseFiles,
-  detail,
-  multiple,
-}: {
-  files: File[]
-  setFiles: EditorProps["setFiles"]
-  chooseFiles: () => void
-  detail: (file: File) => string
-  multiple: boolean
-}) {
-  const total = files.reduce((sum, file) => sum + file.size, 0)
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">
-          {files.length} {files.length === 1 ? "picture" : "pictures"}
-          <span className="text-muted-foreground"> &middot; {formatBytes(total)}</span>
-        </p>
-        <Button variant="outline" size="sm" onClick={chooseFiles}>
-          <Plus />
-          {multiple ? "Add more" : "Replace"}
-        </Button>
-      </div>
-      <LayoutGroup>
-        {/* layoutScroll: the list scrolls, so Motion allows for the scroll when it measures the rows */}
-        <m.ul layoutScroll className="max-h-80 space-y-2 overflow-y-auto">
-          <AnimatePresence initial={false}>
-            {files.map((file) => (
-              <m.li
-                key={fileKey(file)}
-                layout={files.length <= 40 ? "position" : false}
-                {...rowMotion}
-                className="flex items-center gap-3 rounded-2xl border bg-background p-2"
-              >
-                <FileThumb file={file} className="size-12" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{file.name}</p>
-                  <p className="text-xs text-muted-foreground">{detail(file)}</p>
-                </div>
-                {multiple && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Remove ${file.name}`}
-                    // by identity, not index: a row that is sliding out keeps its old index, so a
-                    // quick second click must not remove the file that moved into its place
-                    onClick={() => setFiles((current) => current.filter((f) => fileKey(f) !== fileKey(file)))}
-                  >
-                    <X />
-                  </Button>
-                )}
-              </m.li>
-            ))}
-          </AnimatePresence>
-        </m.ul>
-      </LayoutGroup>
-    </div>
-  )
-}
-
-const base = (name: string) => name.replace(/\.[^.]+$/, "") || "picture"
-
-/** "4 pictures, 6.2 MB became 410 KB." */
-function savedText(count: number, before: number, after: number) {
-  return `${count === 1 ? "Your picture" : `${count} pictures`}: ${formatBytes(before)} became ${formatBytes(after)}.`
-}
 
 /* ---------- HEIC to JPG ---------- */
 
-function HeicEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps) {
+function HeicEditor(props: EditorProps) {
+  const { tool, files, onRun } = props
   const [quality, setQuality] = useState(0.92)
 
   const run = () =>
@@ -147,31 +30,18 @@ function HeicEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps) 
       working: files.length === 1 ? "Converting your photo" : `Converting ${files.length} photos`,
       run: async (signal, onProgress) => {
         const { heicTo } = await import("heic-to/next")
-        const converted: { bytes: Uint8Array; name: string }[] = []
-        const failed: string[] = []
-        for (const [i, file] of files.entries()) {
-          signal.throwIfAborted()
-          try {
-            const blob = await heicTo({ blob: file, type: "image/jpeg", quality })
-            converted.push({ bytes: new Uint8Array(await blob.arrayBuffer()), name: `${base(file.name)}.jpg` })
-          } catch {
-            failed.push(file.name) // one bad photo shouldn't stop the others
-          }
-          onProgress((i + 1) / files.length)
-        }
-        if (converted.length === 0) {
-          throw new ImageError(
-            files.length === 1
-              ? `"${files[0].name}" couldn't be read. It may be damaged, or not a real HEIC photo.`
-              : "None of these photos could be read. They may be damaged, or not real HEIC photos."
-          )
-        }
-        const note = failed.length ? ` ${failed.length} couldn't be read and ${failed.length === 1 ? "was" : "were"} skipped: ${failed.join(", ")}.` : ""
-        if (converted.length === 1) {
-          const [only] = converted
-          return { bytes: only.bytes, fileName: only.name, type: "image/jpeg", summary: `Saved as JPG, ${formatBytes(only.bytes.length)}.${note}` }
-        }
-        return { bytes: await zipFiles(converted), fileName: "Photos (JPG).zip", type: "application/zip", summary: `${converted.length} photos saved as JPG, packed in one ZIP file.${note}` }
+        return convertAll(
+          files,
+          async (file) => {
+            const blob = await heicTo({ blob: file, type: "image/jpeg", quality }).catch(() => {
+              throw new ImageError(`"${file.name}" couldn't be read. It may be damaged, or not a real HEIC photo.`)
+            })
+            return { bytes: new Uint8Array(await blob.arrayBuffer()), name: `${baseName(file.name)}.jpg`, type: "image/jpeg", summary: `Saved as JPG, ${formatBytes(blob.size)}.` }
+          },
+          { fileName: "Photos (JPG).zip", summary: (count) => `${count} photos saved as JPG, packed in one ZIP file.` },
+          signal,
+          onProgress
+        )
       },
     })
 
@@ -184,7 +54,7 @@ function HeicEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps) 
         </ActionButton>
       }
     >
-      <ImageList files={files} setFiles={setFiles} chooseFiles={chooseFiles} multiple detail={(file) => formatBytes(file.size)} />
+      <Files {...props} />
       <ChoiceCards
         name="heic-quality"
         label="Quality"
@@ -211,7 +81,8 @@ const sizeTargets = [
   { value: 500, title: "500 KB", text: "Good for sharing" },
 ]
 
-function CompressEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps) {
+function CompressEditor(props: EditorProps) {
+  const { tool, files, onRun } = props
   const infoOf = useImageInfo(files)
   const [targetKB, setTargetKB] = useState(100)
   const [format, setFormat] = useState<ImageType>("image/jpeg")
@@ -222,35 +93,37 @@ function CompressEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorPro
     onRun({
       working: files.length === 1 ? `Shrinking to ${targetKB} KB` : `Shrinking ${files.length} pictures`,
       run: async (signal, onProgress) => {
-        let missed = 0
-        const batch = await runBatch(
+        let [missed, before] = [0, 0]
+        const result = await convertAll(
           files,
-          async (file, signal) => {
+          async (file) => {
             // a picture that already fits is kept as it is: shrinking it again only loses quality
             if (file.size <= targetKB * 1024) {
-              return { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name }
+              await readImageInfo(file) // stops here if it isn't really a picture
+              before += file.size
+              return { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name, type: typeOfImage(file), summary: "Your picture was small enough already." }
             }
-            const result = await processImage(file, { type: format, targetBytes: targetKB * 1024 }, signal)
-            if (!result.fits) missed++
-            return { bytes: result.bytes, name: `${base(file.name)}.${extensionFor[format]}` }
+            const done = await processImage(file, { type: format, targetBytes: targetKB * 1024 }, signal)
+            before += file.size
+            if (!done.fits) missed++
+            return {
+              bytes: done.bytes,
+              name: outputName(file.name, `${targetKB} KB`, extensionFor[format]),
+              type: format,
+              summary: `Your picture: ${formatBytes(file.size)} became ${formatBytes(done.bytes.length)}.`,
+            }
+          },
+          {
+            fileName: `Pictures (under ${targetKB} KB).zip`,
+            summary: (count, after) => `${pictureCount(count)}: ${formatBytes(before)} became ${formatBytes(after)}.`,
           },
           signal,
           onProgress
         )
-        const before = files.reduce((sum, file) => sum + file.size, 0)
-        const after = batch.all.reduce((sum, item) => sum + item.bytes.length, 0)
         const note = missed
           ? ` ${missed === 1 ? "One picture" : `${missed} pictures`} couldn't get under ${targetKB} KB, so ${missed === 1 ? "it is" : "they are"} as small as possible.`
           : ""
-        if (batch.single) {
-          return {
-            bytes: batch.single.bytes,
-            fileName: outputName(files[0].name, `${targetKB} KB`, batch.single.name.split(".").pop()),
-            type: batch.single.name.endsWith(".png") ? "image/png" : format,
-            summary: savedText(1, before, after) + note,
-          }
-        }
-        return { bytes: batch.zip!, fileName: `Pictures (under ${targetKB} KB).zip`, type: "application/zip", summary: savedText(files.length, before, after) + note }
+        return { ...result, summary: result.summary + note }
       },
     })
 
@@ -259,40 +132,17 @@ function CompressEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorPro
       tool={tool}
       action={
         <ActionButton
-          ready={files.length > 0 && targetKB >= 5 && !alreadySmall}
+          ready={!alreadySmall}
           onClick={run}
-          hint={targetKB < 5 ? "Choose at least 5 KB" : alreadySmall ? `Already under ${targetKB} KB` : undefined}
+          hint={alreadySmall ? `Already under ${targetKB} KB` : undefined}
         >
           {tool.actionLabel}
         </ActionButton>
       }
     >
-      <ImageList
-        files={files}
-        setFiles={setFiles}
-        chooseFiles={chooseFiles}
-        multiple
-        detail={(file) => {
-          const info = infoOf(file)
-          const size = info && info !== "error" ? ` · ${info.width} × ${info.height}` : ""
-          return `${formatBytes(file.size)}${size}${file.size <= targetKB * 1024 ? " · already small enough" : ""}`
-        }}
-      />
+      <Files {...props} detail={(file) => [sizeText(infoOf(file)), file.size <= targetKB * 1024 && "already small enough"].filter(Boolean).join(" · ") || null} />
       <ChoiceCards name="compress-target" label="Make each picture smaller than" value={targetKB} onChange={setTargetKB} className="grid-cols-2 sm:grid-cols-5" choices={sizeTargets} />
-      <div className="max-w-xs">
-        <label htmlFor="target-kb" className="text-sm font-medium">
-          Or type your own limit, in KB
-        </label>
-        <input
-          id="target-kb"
-          type="number"
-          min={5}
-          inputMode="numeric"
-          value={targetKB || ""}
-          onChange={(event) => setTargetKB(Math.floor(Number(event.target.value)))}
-          className="mt-1 h-11 w-full rounded-xl border bg-background px-3 text-base outline-none transition focus:border-primary/60 focus:ring-4 focus:ring-primary/15 sm:text-sm"
-        />
-      </div>
+      <NumberField label="Or type your own limit" unit="KB" value={targetKB} min={5} max={50000} onChange={setTargetKB} className="max-w-xs" />
       <ChoiceCards
         name="compress-format"
         label="Save as"
@@ -327,39 +177,21 @@ const sizePresets = [
   { label: "Email (1024 wide)", width: 1024, height: 1024, mode: "fit" as const },
 ]
 
-function NumberField({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (value: number) => void }) {
-  return (
-    <div className="flex-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <div className="relative mt-1">
-        <input
-          id={id}
-          type="number"
-          min={1}
-          max={10000}
-          inputMode="numeric"
-          value={value || ""}
-          onChange={(event) => onChange(Math.min(10000, Math.max(0, Math.floor(Number(event.target.value)))))}
-          className="h-11 w-full rounded-xl border bg-background pr-9 pl-3 text-base tabular-nums outline-none transition focus:border-primary/60 focus:ring-4 focus:ring-primary/15 sm:text-sm"
-        />
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">px</span>
-      </div>
-    </div>
-  )
-}
+const shares = [25, 50, 75]
+const part = (length: number, percent: number) => Math.max(1, Math.round((length * percent) / 100))
 
-function ResizeEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps) {
+function ResizeEditor(props: EditorProps) {
+  const { tool, files, onRun } = props
   const infoOf = useImageInfo(files)
   const first = infoOf(files[0])
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
   const [linked, setLinked] = useState(true)
   const [mode, setMode] = useState<ResizeMode>("fit")
   // start from the first picture's own size, halved
-  const width = size?.width ?? (first && first !== "error" ? Math.round(first.width / 2) : 0)
-  const height = size?.height ?? (first && first !== "error" ? Math.round(first.height / 2) : 0)
-  const ratio = first && first !== "error" ? first.width / first.height : 1
+  const original = first === "error" ? null : first
+  const width = size?.width ?? (original ? part(original.width, 50) : 0)
+  const height = size?.height ?? (original ? part(original.height, 50) : 0)
+  const ratio = original ? original.width / original.height : 1
 
   const setWidth = (value: number) => setSize({ width: value, height: linked ? Math.max(1, Math.round(value / ratio)) : height })
   const setHeight = (value: number) => setSize({ width: linked ? Math.max(1, Math.round(value * ratio)) : width, height: value })
@@ -367,27 +199,23 @@ function ResizeEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps
   const run = () =>
     onRun({
       working: files.length === 1 ? "Resizing your picture" : `Resizing ${files.length} pictures`,
-      run: async (signal, onProgress) => {
-        const batch = await runBatch(
+      run: (signal, onProgress) =>
+        convertAll(
           files,
-          async (file, signal) => {
+          async (file) => {
             const type = typeOfImage(file)
             const result = await processImage(file, { type, quality: 0.92, resize: { width, height, mode, enlarge: mode !== "fit" } }, signal)
-            return { bytes: result.bytes, name: `${base(file.name)} (${result.width}x${result.height}).${extensionFor[type]}` }
+            return {
+              bytes: result.bytes,
+              name: `${baseName(file.name)} (${result.width}x${result.height}).${extensionFor[type]}`,
+              type,
+              summary: `Now ${result.width} × ${result.height} pixels, ${formatBytes(result.bytes.length)}.`,
+            }
           },
+          { fileName: "Pictures (resized).zip", summary: (count) => `${pictureCount(count)} resized, packed in one ZIP file.` },
           signal,
           onProgress
-        )
-        if (batch.single) {
-          return {
-            bytes: batch.single.bytes,
-            fileName: batch.single.name,
-            type: typeOfImage(files[0]),
-            summary: `Resized, ${formatBytes(batch.single.bytes.length)}.`,
-          }
-        }
-        return { bytes: batch.zip!, fileName: "Pictures (resized).zip", type: "application/zip", summary: `${files.length} pictures resized, packed in one ZIP file.` }
-      },
+        ),
     })
 
   const modeText: Record<ResizeMode, string> = {
@@ -405,51 +233,36 @@ function ResizeEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps
         </ActionButton>
       }
     >
-      <ImageList
-        files={files}
-        setFiles={setFiles}
-        chooseFiles={chooseFiles}
-        multiple
-        detail={(file) => {
-          const info = infoOf(file)
-          return `${formatBytes(file.size)}${info && info !== "error" ? ` · ${info.width} × ${info.height} px` : info === "error" ? " · can't be read" : ""}`
+      <Files {...props} detail={(file) => sizeText(infoOf(file))} />
+      <QuickPicks
+        label="Quick sizes"
+        value={sizePresets.find((preset) => width === preset.width && height === preset.height && mode === preset.mode)?.label ?? null}
+        onPick={(label) => {
+          const preset = sizePresets.find((p) => p.label === label)!
+          setSize({ width: preset.width, height: preset.height })
+          setMode(preset.mode)
+          setLinked(preset.mode === "fit")
         }}
+        picks={sizePresets.map((preset) => ({ value: preset.label, title: preset.label, detail: `${preset.width} × ${preset.height}` }))}
       />
-      <div>
-        <p className="text-sm font-medium">Quick sizes</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {sizePresets.map((preset) => {
-            const on = width === preset.width && height === preset.height && mode === preset.mode
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setSize({ width: preset.width, height: preset.height })
-                  setMode(preset.mode)
-                  setLinked(preset.mode === "fit")
-                }}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm outline-none transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/40",
-                  on && "border-primary bg-primary/[0.06] font-medium"
-                )}
-              >
-                {preset.label}
-                <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
-                  {preset.width}×{preset.height}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      {original && (
+        <QuickPicks
+          label="Or a part of its own size"
+          value={mode === "fit" ? (shares.find((share) => width === part(original.width, share) && height === part(original.height, share)) ?? null) : null}
+          onPick={(share) => {
+            setSize({ width: part(original.width, share), height: part(original.height, share) })
+            setMode("fit")
+            setLinked(true)
+          }}
+          picks={shares.map((share) => ({ value: share, title: `${share}%` }))}
+        />
+      )}
       <div className="flex items-end gap-2">
-        <NumberField id="resize-width" label="Width" value={width} onChange={setWidth} />
+        <NumberField label="Width" unit="px" value={width} onChange={setWidth} />
         <Button
           variant="outline"
           size="icon"
-          className="mb-0.5 size-10 shrink-0"
+          className="shrink-0"
           aria-pressed={linked}
           aria-label={linked ? "Width and height are linked. Unlink them" : "Width and height are separate. Link them"}
           title={linked ? "Keeping the shape" : "Not keeping the shape"}
@@ -457,7 +270,7 @@ function ResizeEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps
         >
           {linked ? <Link2 /> : <Link2Off />}
         </Button>
-        <NumberField id="resize-height" label="Height" value={height} onChange={setHeight} />
+        <NumberField label="Height" unit="px" value={height} onChange={setHeight} />
       </div>
       <ChoiceCards
         name="resize-mode"
@@ -479,26 +292,17 @@ function ResizeEditor({ tool, files, setFiles, chooseFiles, onRun }: EditorProps
 /* ---------- Remove Background ---------- */
 
 const backgrounds = [
-  { value: "none", title: "See-through", text: "PNG with no background" },
-  { value: "#ffffff", title: "White", text: "For products and forms" },
-  { value: "#1e2433", title: "Dark", text: "For profile pictures" },
-  { value: "custom", title: "Any colour", text: "Pick your own" },
+  { value: "#ffffff", name: "White" },
+  { value: "#1e2433", name: "Dark" },
+  { value: "#dce9f5", name: "Light blue" },
+  { value: "#e7e7e7", name: "Light grey" },
 ]
 
-function Checkerboard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-xl border bg-[conic-gradient(var(--color-muted)_25%,transparent_0_50%,var(--color-muted)_0_75%,transparent_0)] bg-[length:20px_20px]">
-      {children}
-    </div>
-  )
-}
-
-function RemoveBackgroundEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
+function RemoveBackgroundEditor(props: EditorProps) {
+  const { tool, files, onRun } = props
   const file = files[0]
-  const [choice, setChoice] = useState("none")
-  const [custom, setCustom] = useState("#2f9e7a")
+  const [background, setBackground] = useState<string | null>(null)
   const previewRef = useObjectUrlRef<HTMLImageElement>(file)
-  const background = choice === "none" ? null : choice === "custom" ? custom : choice
 
   const run = () =>
     onRun({
@@ -529,26 +333,13 @@ function RemoveBackgroundEditor({ tool, files, chooseFiles, onRun }: EditorProps
         </ActionButton>
       }
     >
-      <ImageList files={files} setFiles={() => {}} chooseFiles={chooseFiles} multiple={false} detail={(f) => formatBytes(f.size)} />
-      <Checkerboard>
+      <Files {...props} />
+      {/* the colour shows around the photo, so a pick can be judged before the work starts */}
+      <div className="tm-checker rounded-md border p-4 transition-colors duration-[var(--dur-3)]" style={background ? { background } : undefined}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a local photo preview */}
-        <img ref={previewRef} alt="Your photo" className="mx-auto max-h-72 object-contain" />
-      </Checkerboard>
-      <ChoiceCards name="cutout-background" label="New background" value={choice} onChange={setChoice} className="grid-cols-2 sm:grid-cols-4" choices={backgrounds} />
-      {choice === "custom" && (
-        <div className="flex items-center gap-3">
-          <label htmlFor="cutout-colour" className="text-sm font-medium">
-            Background colour
-          </label>
-          <input
-            id="cutout-colour"
-            type="color"
-            value={custom}
-            onChange={(event) => setCustom(event.target.value)}
-            className="h-10 w-16 cursor-pointer rounded-lg border bg-background p-1"
-          />
-        </div>
-      )}
+        <img ref={previewRef} alt="Your photo" className="mx-auto max-h-72 max-w-full object-contain" />
+      </div>
+      <ColourField label="New background" value={background} onChange={setBackground} colours={backgrounds} none="See-through" />
       <Notice>
         A small AI model finds the subject, right here on your device. The first time, it downloads once (about 42 MB), so use Wi-Fi
         if you can. After that it is quick.
@@ -560,14 +351,14 @@ function RemoveBackgroundEditor({ tool, files, chooseFiles, onRun }: EditorProps
 /* ---------- Exports, one per tool page ---------- */
 
 export const HeicToJpgWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={HeicEditor} toJob={asJob} next={["remove-background", "passport-photo", "compress-image", "resize-image"]} />
+  <EditorWorkspace tool={tool} Editor={HeicEditor} toJob={asJob} next={["crop-image", "images-to-pdf", "remove-background", "passport-photo", "compress-image"]} />
 )
 export const CompressImageWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={CompressEditor} toJob={asJob} next={["resize-image", "remove-background", "passport-photo"]} />
+  <EditorWorkspace tool={tool} Editor={CompressEditor} toJob={asJob} next={["images-to-pdf", "resize-image", "crop-image", "convert-image"]} />
 )
 export const ResizeImageWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={ResizeEditor} toJob={asJob} next={["compress-image", "remove-background", "passport-photo"]} />
+  <EditorWorkspace tool={tool} Editor={ResizeEditor} toJob={asJob} next={["compress-image", "crop-image", "convert-image", "images-to-pdf"]} />
 )
 export const RemoveBackgroundWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={RemoveBackgroundEditor} toJob={asJob} next={["passport-photo", "compress-image", "resize-image"]} />
+  <EditorWorkspace tool={tool} Editor={RemoveBackgroundEditor} toJob={asJob} next={["crop-image", "passport-photo", "convert-image", "compress-image"]} />
 )

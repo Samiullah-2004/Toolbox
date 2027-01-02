@@ -5,7 +5,7 @@ Toolbox is two parts:
 | Part | Where | What it costs |
 | --- | --- | --- |
 | Website (`apps/web`) | [Vercel](https://vercel.com), Hobby plan | Free |
-| Server (`apps/api`) | [Render](https://render.com), Docker web service | Free plan runs every tool except speech; Standard (2 GB) for speech |
+| Server (`apps/api`) | [Render](https://render.com), Docker web service | Free plan |
 | Share Link files | [Supabase](https://supabase.com) Storage | Free plan (1 GB) |
 | Daily limits, usage numbers | [Upstash](https://upstash.com) Redis | Free plan |
 
@@ -38,13 +38,10 @@ No tables are needed: each shared file is stored next to a small file with its n
 
 ### Speech and translation models
 
-- **Speech to Text and Subtitles** need the Whisper model and about 1.5 GB of memory. Add a build
-  argument `WITH_SPEECH=1` in Render (Settings > Docker) on a plan with at least 2 GB.
-- **Translate Subtitles** needs the four Argos models, which must be downloaded in a browser (see
-  `apps/api/README.md`). Put them on a Render disk mounted at `/app/models`, or build the image on your
-  computer with the models copied in.
-
-Without these models the three tools say so politely; every other tool works.
+Nothing to set up: Speech to Text, Subtitles and Translate Subtitles run in the visitor's browser, which
+downloads the models from Hugging Face. The server still has its own versions of these jobs
+(`/transcribe`, `/subtitles`, `/translate-subtitles`), which the website doesn't use. They answer "isn't
+set up" unless you add the models described in `apps/api/README.md`.
 
 ### More than one server
 

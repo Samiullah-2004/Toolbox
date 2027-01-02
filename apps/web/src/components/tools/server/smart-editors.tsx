@@ -1,7 +1,7 @@
 "use client"
 
 // Week 7 tools on the Toolbox server: Document Scanner, Auto-Redact, Document Type Detection,
-// Noise Removal, Speech to Text, Subtitles, Translate Subtitles and Text to Speech.
+// Noise Removal and Text to Speech.
 
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Move } from "lucide-react"
@@ -17,11 +17,10 @@ import { useObjectUrlRef } from "@/hooks/use-object-url-ref"
 import { outputName } from "@/lib/download"
 import { formatBytes } from "@/lib/format"
 import { askServer, callServer, ServerError } from "@/lib/server"
-import { documentPhrase, readSrt } from "@/lib/text"
+import { documentPhrase } from "@/lib/text"
 import type { Tool } from "@/lib/tools"
 
 type Point = [number, number]
-const SRT = "application/x-subrip"
 
 /* ---------- Document Scanner ---------- */
 
@@ -281,16 +280,16 @@ function RedactEditor(props: EditorProps) {
       ) : (
         <>
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">What to hide</legend>
+            <legend className="type-label mb-2">What to hide</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {KINDS.map((kind) => {
                 const mine = items.filter((item) => item.kind === kind.id)
                 return (
                   <label
                     key={kind.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm transition-colors hover:border-foreground/25 has-[:checked]:border-primary has-[:checked]:bg-primary/[0.06]"
+                    className="flex cursor-pointer items-start gap-3 rounded-md border bg-card p-3 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--dur-2)] hover:bg-hover has-checked:border-foreground has-checked:shadow-[inset_0_0_0_1px_var(--foreground)]"
                   >
-                    <input type="checkbox" checked={chosen.has(kind.id)} onChange={() => toggle(kind.id)} className="mt-0.5 size-4 accent-primary" />
+                    <input type="checkbox" checked={chosen.has(kind.id)} onChange={() => toggle(kind.id)} className="mt-0.5 size-5 shrink-0 accent-primary" />
                     <span>
                       <span className="block font-semibold">
                         {kind.label} <span className="font-normal text-muted-foreground">({mine.length} found)</span>
@@ -413,145 +412,6 @@ function NoiseEditor(props: EditorProps) {
   )
 }
 
-/* ---------- Speech to Text and Subtitles ---------- */
-
-const languageChoices = [
-  { value: "auto" as const, title: "Find it for me", text: "Also mixed Urdu and English" },
-  { value: "urdu" as const, title: "Urdu" },
-  { value: "english" as const, title: "English" },
-]
-
-function SpeechToTextEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [language, setLanguage] = useState<"auto" | "urdu" | "english">("auto")
-  const [times, setTimes] = useState(true)
-
-  const run = () =>
-    onRun({
-      working: "Listening and writing",
-      run: async (signal, onProgress) => {
-        const reply = await callServer("/transcribe", { file, language, times: String(times) }, signal, onProgress)
-        const { text, language: heard, seconds } = JSON.parse(new TextDecoder().decode(reply.bytes)) as { text: string; language: string; seconds: number }
-        const languageName = { ur: "Urdu", en: "English" }[heard] ?? "speech"
-        return {
-          bytes: new TextEncoder().encode(text),
-          fileName: outputName(file.name, "transcript", "txt"),
-          type: "text/plain",
-          summary: `${Math.round(seconds / 60) || "Under 1"} ${seconds >= 90 ? "minutes" : "minute"} of ${languageName} written down. Check names before you use them.`,
-          view: { kind: "text", text },
-        }
-      },
-    })
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <ServerStatus />
-      <Files {...props} />
-      <ChoiceCards name="stt-language" label="Spoken language" value={language} onChange={setLanguage} className="grid-cols-3" choices={languageChoices} />
-      <ChoiceCards
-        name="stt-times"
-        label="Times"
-        value={times ? "yes" : "no"}
-        onChange={(value) => setTimes(value === "yes")}
-        className="sm:grid-cols-2"
-        choices={[
-          { value: "yes", title: "With times", text: "[00:03] at the start of each line" },
-          { value: "no", title: "Just the words", text: "Easy to copy into notes" },
-        ]}
-      />
-      <Notice>A 10-minute recording takes a few minutes to write down. Recordings up to 15 minutes are accepted.</Notice>
-    </Shell>
-  )
-}
-
-function SubtitlesEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [language, setLanguage] = useState<"auto" | "urdu" | "english">("auto")
-  const [length, setLength] = useState<"short" | "normal">("short")
-
-  const run = () =>
-    onRun({
-      working: "Writing the subtitles",
-      run: async (signal, onProgress) => {
-        const reply = await callServer("/subtitles", { file, language, length }, signal, onProgress)
-        const text = new TextDecoder().decode(reply.bytes)
-        return {
-          bytes: reply.bytes,
-          fileName: outputName(file.name, "subtitles", "srt"),
-          type: SRT,
-          summary: `${reply.header("X-Cues")} subtitles with their timing, as an SRT file for YouTube, VLC and most video apps.`,
-          view: { kind: "cues", cues: readSrt(text) },
-        }
-      },
-    })
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <ServerStatus />
-      <Files {...props} />
-      <ChoiceCards name="subtitle-language" label="Spoken language" value={language} onChange={setLanguage} className="grid-cols-3" choices={languageChoices} />
-      <ChoiceCards
-        name="subtitle-length"
-        label="Line length"
-        value={length}
-        onChange={setLength}
-        className="sm:grid-cols-2"
-        choices={[
-          { value: "short", title: "Short lines", text: "Easy to read on phones" },
-          { value: "normal", title: "Normal lines", text: "For laptops and TVs" },
-        ]}
-      />
-    </Shell>
-  )
-}
-
-/* ---------- Translate Subtitles ---------- */
-
-function TranslateEditor(props: EditorProps) {
-  const { tool, files, onRun } = props
-  const file = files[0]
-  const [target, setTarget] = useState<"urdu" | "english" | "arabic">("urdu")
-
-  const run = () =>
-    onRun({
-      working: "Translating",
-      run: async (signal, onProgress) => {
-        const reply = await callServer("/translate-subtitles", { file, target }, signal, onProgress)
-        const text = new TextDecoder().decode(reply.bytes)
-        const from = { ur: "Urdu", en: "English", ar: "Arabic" }[reply.header("X-From") ?? ""] ?? "the original language"
-        return {
-          bytes: reply.bytes,
-          fileName: outputName(file.name, target, "srt"),
-          type: SRT,
-          summary: `${reply.header("X-Cues")} lines translated from ${from}, with the same timing. Machine translation: read it through before sharing.`,
-          view: { kind: "cues", cues: readSrt(text) },
-        }
-      },
-    })
-
-  return (
-    <Shell tool={tool} action={<ActionButton ready onClick={run}>{tool.actionLabel}</ActionButton>}>
-      <ServerStatus />
-      <Files {...props} />
-      <ChoiceCards
-        name="translate-to"
-        label="Translate into"
-        value={target}
-        onChange={setTarget}
-        className="grid-cols-3"
-        choices={[
-          { value: "urdu", title: "Urdu" },
-          { value: "english", title: "English" },
-          { value: "arabic", title: "Arabic" },
-        ]}
-      />
-      <Notice>The language of your file is found on its own. Translation runs on Toolbox&apos;s own server.</Notice>
-    </Shell>
-  )
-}
-
 /* ---------- Text to Speech ---------- */
 
 function TextToSpeechEditor({ tool, onRun }: EditorProps) {
@@ -591,7 +451,7 @@ function TextToSpeechEditor({ tool, onRun }: EditorProps) {
     >
       <ServerStatus />
       <div>
-        <label htmlFor="tts-text" className="text-sm font-medium">
+        <label htmlFor="tts-text" className="type-label">
           {tool.textLabel}
         </label>
         <Textarea
@@ -600,7 +460,7 @@ function TextToSpeechEditor({ tool, onRun }: EditorProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={tool.textPlaceholder}
-          className="mt-1 min-h-32 resize-y rounded-xl text-base"
+          className="mt-1.5 min-h-32 resize-y"
         />
         <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{text.length} of 5000 characters</p>
       </div>
@@ -636,11 +496,6 @@ export const DetectWorkspace = ({ tool }: { tool: Tool }) => (
 export const NoiseWorkspace = ({ tool }: { tool: Tool }) => (
   <EditorWorkspace tool={tool} Editor={NoiseEditor} toJob={asJob} next={["trim-audio", "whatsapp-voice-note", "speech-to-text"]} />
 )
-export const SpeechToTextWorkspace = ({ tool }: { tool: Tool }) => <EditorWorkspace tool={tool} Editor={SpeechToTextEditor} toJob={asJob} />
-export const SubtitlesWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={SubtitlesEditor} toJob={asJob} next={["translate-subtitles"]} />
-)
-export const TranslateWorkspace = ({ tool }: { tool: Tool }) => <EditorWorkspace tool={tool} Editor={TranslateEditor} toJob={asJob} />
 export const TextToSpeechWorkspace = ({ tool }: { tool: Tool }) => (
   <EditorWorkspace tool={tool} Editor={TextToSpeechEditor} toJob={asJob} next={["whatsapp-voice-note", "trim-audio", "audio-effects"]} />
 )

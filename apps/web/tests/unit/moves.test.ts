@@ -17,7 +17,7 @@ describe("the five moves", () => {
     for (const slug of [...moves.flatMap((m) => m.tools), ...untouchedTools]) expect(getTool(slug), slug).toBeDefined()
   })
 
-  it("covers all 35 tools exactly once, counting the two that leave the file as it is", () => {
+  it("covers all 40 tools exactly once, counting the two that leave the file as it is", () => {
     const listed = [...moves.flatMap((m) => m.tools), ...untouchedTools]
     expect(listed).toHaveLength(tools.length)
     expect(new Set(listed).size).toBe(listed.length)

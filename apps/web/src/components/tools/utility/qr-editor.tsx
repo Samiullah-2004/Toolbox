@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, m } from "motion/react"
-import { cn } from "cn"
 import { Textarea } from "@/components/ui/textarea"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
+import { ColourField, TextField } from "@/components/tools/fields"
 import { ChoiceCards, Notice } from "@/components/tools/media/media-parts"
 import { useToolSession } from "@/components/tools/tool-session"
 import { ActionButton, WorkspaceFooter } from "@/components/tools/workspace-parts"
@@ -14,10 +14,19 @@ import type { Tool } from "@/lib/tools"
 type Kind = "text" | "whatsapp" | "wifi"
 type Security = "WPA" | "WEP" | "nopass"
 
-const inks = ["#1e2433", "#000000", "#b4471b", "#0f6b5c", "#3b2a8c"]
+const inks = [
+  { value: "#1e2433", name: "Dark blue" },
+  { value: "#000000", name: "Black" },
+  { value: "#b4471b", name: "Rust" },
+  { value: "#0f6b5c", name: "Green" },
+  { value: "#3b2a8c", name: "Purple" },
+]
 
-const field =
-  "mt-1 h-11 w-full rounded-xl border bg-background px-3 text-base outline-none transition focus:border-primary/60 focus:ring-4 focus:ring-primary/15 sm:text-sm"
+const missing: Record<Kind, string> = {
+  text: "Type a link or some text first",
+  whatsapp: "Type the WhatsApp number first",
+  wifi: "Type the network name first",
+}
 
 /** Wi-Fi codes need \ ; , : and " to be escaped */
 const wifiEscape = (value: string) => value.replace(/([\\;,:"])/g, "\\$1")
@@ -47,7 +56,7 @@ function QrEditor({ tool, onRun }: EditorProps) {
   const [network, setNetwork] = useState("")
   const [password, setPassword] = useState("")
   const [security, setSecurity] = useState<Security>("WPA")
-  const [ink, setInk] = useState(inks[0])
+  const [ink, setInk] = useState(inks[0].value)
   const [size, setSize] = useState(512)
   const [format, setFormat] = useState<"png" | "svg">("png")
   const [preview, setPreview] = useState<{ url: string; error: false } | { error: true } | null>(null)
@@ -117,7 +126,7 @@ function QrEditor({ tool, onRun }: EditorProps) {
 
           {kind === "text" && (
             <div>
-              <label htmlFor="qr-text" className="text-sm font-medium">
+              <label htmlFor="qr-text" className="type-label">
                 {tool.textLabel}
               </label>
               <Textarea
@@ -125,45 +134,29 @@ function QrEditor({ tool, onRun }: EditorProps) {
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder={tool.textPlaceholder}
-                className="mt-1 min-h-28 resize-y rounded-xl text-base"
+                className="mt-1.5 min-h-28 resize-y"
               />
             </div>
           )}
           {kind === "whatsapp" && (
             <>
-              <div>
-                <label htmlFor="qr-phone" className="text-sm font-medium">
-                  WhatsApp number
-                </label>
-                <input id="qr-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0300 1234567" className={field} />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {number.length >= 10 ? `Opens a chat with +${number}` : "Pakistani numbers can start with 0; we add +92 for you."}
-                </p>
-              </div>
-              <div>
-                <label htmlFor="qr-message" className="text-sm font-medium">
-                  First message <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <input id="qr-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Assalam o Alaikum, I saw your card" className={field} />
-              </div>
+              <TextField
+                label="WhatsApp number"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={phone}
+                onChange={setPhone}
+                placeholder="0300 1234567"
+                hint={number.length >= 10 ? `Opens a chat with +${number}` : "Pakistani numbers can start with 0; we add +92 for you."}
+              />
+              <TextField label="First message (optional)" value={message} onChange={setMessage} placeholder="Hello, I saw your card" />
             </>
           )}
           {kind === "wifi" && (
             <>
-              <div>
-                <label htmlFor="qr-network" className="text-sm font-medium">
-                  Network name
-                </label>
-                <input id="qr-network" autoComplete="off" value={network} onChange={(e) => setNetwork(e.target.value)} placeholder="Home-WiFi" className={field} />
-              </div>
-              {security !== "nopass" && (
-                <div>
-                  <label htmlFor="qr-password" className="text-sm font-medium">
-                    Wi-Fi password
-                  </label>
-                  <input id="qr-password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
-                </div>
-              )}
+              <TextField label="Network name" autoComplete="off" value={network} onChange={setNetwork} placeholder="Home-WiFi" />
+              {security !== "nopass" && <TextField label="Wi-Fi password" autoComplete="off" value={password} onChange={setPassword} />}
               <ChoiceCards
                 name="qr-security"
                 label="Security"
@@ -181,29 +174,8 @@ function QrEditor({ tool, onRun }: EditorProps) {
           )}
 
           <div>
-            <p className="text-sm font-medium">Colour</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Colour">
-              {inks.map((colour) => (
-                <button
-                  key={colour}
-                  type="button"
-                  role="radio"
-                  aria-checked={ink === colour}
-                  aria-label={colour}
-                  onClick={() => setInk(colour)}
-                  className={cn(
-                    "size-9 rounded-full border-2 outline-none transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/40",
-                    ink === colour ? "border-primary ring-2 ring-primary/30" : "border-transparent"
-                  )}
-                  style={{ background: colour }}
-                />
-              ))}
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                <input type="color" value={ink} onChange={(e) => setInk(e.target.value)} className="h-9 w-12 cursor-pointer rounded-lg border bg-background p-1" aria-label="Pick any colour" />
-                Any colour
-              </label>
-            </div>
-            {tooLight && <p className="mt-2 text-xs text-warning">This colour is light. Phones may not be able to read the code; a darker colour is safer.</p>}
+            <ColourField label="Colour" value={ink} onChange={(value) => value && setInk(value)} colours={inks} />
+            {tooLight && <p className="mt-2 text-sm text-warning">This colour is light. Phones may not be able to read the code; a darker colour is safer.</p>}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -240,7 +212,7 @@ function QrEditor({ tool, onRun }: EditorProps) {
           <p className="sr-only" aria-live="polite">
             {shown?.error ? "That is too much for one QR code. Use a shorter link or text." : ""}
           </p>
-          <div className="relative mx-auto flex aspect-square w-full max-w-60 items-center justify-center overflow-hidden rounded-2xl border bg-white p-3">
+          <div className="relative mx-auto flex aspect-square w-full max-w-60 items-center justify-center overflow-hidden rounded-md border bg-white p-3">
             <AnimatePresence initial={false}>
               {shown && !shown.error ? (
                 <m.div
@@ -276,11 +248,11 @@ function QrEditor({ tool, onRun }: EditorProps) {
               )}
             </AnimatePresence>
           </div>
-          <p className="mt-2 text-center text-xs text-muted-foreground">Test it with your phone camera before printing.</p>
+          <p className="mt-2 text-center text-sm text-muted-foreground">Test it with your phone camera before printing.</p>
         </div>
       </div>
       <WorkspaceFooter tool={tool}>
-        <ActionButton ready={ready} onClick={run} hint={!content ? "Type a link or some text first" : shown?.error ? "Make the text shorter" : undefined}>
+        <ActionButton ready={ready} onClick={run} hint={!content ? missing[kind] : shown?.error ? "Make the text shorter" : undefined}>
           {format === "svg" ? "Make SVG" : tool.actionLabel}
         </ActionButton>
       </WorkspaceFooter>

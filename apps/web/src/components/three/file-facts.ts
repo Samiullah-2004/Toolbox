@@ -158,7 +158,7 @@ async function readMedia(file: File, video: boolean): Promise<MediaFacts> {
 }
 
 function shapeFor(kind: FileKind | null, width?: number, height?: number) {
-  if (kind === "image" || kind === "heic") {
+  if (kind === "image" || kind === "heic" || kind === "picture") {
     if (!width || !height) return { shape: "photo" as const, ...SHAPE_SIZE.photo }
     const aspect = Math.min(1.8, Math.max(0.6, width / height))
     // Landscape keeps the photo width; portrait keeps the page height, so every file reads as a print
@@ -179,7 +179,7 @@ export async function readFileFacts(file: File): Promise<FileFacts> {
   let durationSec: number | undefined
   let thumbnail: Thumbnail | null = null
 
-  if (kind === "image") ({ width, height, thumbnail } = await readImage(file))
+  if (kind === "image" || kind === "picture") ({ width, height, thumbnail } = await readImage(file))
   else if (kind === "video") {
     const media = await readMedia(file, true)
     ;({ width, height, durationSec } = media)

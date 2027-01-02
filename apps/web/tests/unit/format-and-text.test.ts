@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { outputName } from "@/lib/download"
 import { formatBytes, whenText } from "@/lib/format"
 import { formatTime, parseTime, compressSettings } from "@/lib/media/commands"
-import { documentPhrase, fileKindLabel, readSrt } from "@/lib/text"
+import { documentPhrase, fileKindLabel } from "@/lib/text"
 
 describe("formatBytes: sizes people can read", () => {
   it.each([
@@ -79,25 +79,6 @@ describe("compressSettings: fitting a video into a size", () => {
 
   it("copes with a video of no length", () => {
     expect(Number.isFinite(compressSettings(1024 * 1024, 0).videoBits)).toBe(true)
-  })
-})
-
-describe("readSrt: subtitles shown on the page", () => {
-  const srt = "1\n00:00:01,000 --> 00:00:03,500\nHello class\n\n2\n00:00:04,000 --> 00:00:06,000\nTwo lines\nof text\n"
-
-  it("reads each subtitle with its times", () => {
-    expect(readSrt(srt)).toEqual([
-      { start: "00:00:01", end: "00:00:03", text: "Hello class" },
-      { start: "00:00:04", end: "00:00:06", text: "Two lines\nof text" },
-    ])
-  })
-
-  it("reads Windows line endings too", () => {
-    expect(readSrt(srt.replace(/\n/g, "\r\n"))).toHaveLength(2)
-  })
-
-  it("gives nothing for something that isn't subtitles", () => {
-    expect(readSrt("just some words")).toEqual([])
   })
 })
 

@@ -241,7 +241,7 @@ function PassportEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
               }}
               onPointerUp={() => (drag.current = null)}
               onPointerCancel={() => (drag.current = null)}
-              className="relative w-full cursor-grab touch-none overflow-hidden rounded-lg bg-muted shadow-md outline-none ring-offset-2 ring-offset-card select-none focus-visible:ring-4 focus-visible:ring-ring/50 active:cursor-grabbing"
+              className="relative w-full cursor-grab touch-none overflow-hidden rounded-sm bg-muted shadow-print outline-none ring-offset-2 ring-offset-card select-none focus-visible:ring-4 focus-visible:ring-ring/50 active:cursor-grabbing"
               style={{ aspectRatio: `${size.widthMm} / ${size.heightMm}` }}
             >
               {info && frameWidth > 0 && (
@@ -272,14 +272,14 @@ function PassportEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
                   <line key={line} x1="0" x2="100" y1={line * 100} y2={line * 100} stroke="white" strokeOpacity="0.8" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="2 2" />
                 ))}
               </svg>
-              <span className="pointer-events-none absolute right-1 rounded bg-black/50 px-1 text-[0.6rem] text-white" style={{ top: `calc(${size.crown * 100}% - 1.1rem)` }}>
+              <span className="pointer-events-none absolute right-1 rounded-xs bg-black/60 px-1 text-xs text-white" style={{ top: `calc(${size.crown * 100}% - 1.25rem)` }}>
                 Top of head
               </span>
-              <span className="pointer-events-none absolute right-1 rounded bg-black/50 px-1 text-[0.6rem] text-white" style={{ top: `calc(${size.chin * 100}% + 0.2rem)` }}>
+              <span className="pointer-events-none absolute right-1 rounded-xs bg-black/60 px-1 text-xs text-white" style={{ top: `calc(${size.chin * 100}% + 0.2rem)` }}>
                 Chin
               </span>
             </div>
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
               <Move className="size-3.5" aria-hidden="true" />
               Drag the photo to place your face in the oval
             </p>
@@ -341,5 +341,5 @@ function PassportEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
 }
 
 export const PassportPhotoWorkspace = ({ tool }: { tool: Tool }) => (
-  <EditorWorkspace tool={tool} Editor={PassportEditor} toJob={asJob} next={["compress-image", "resize-image"]} />
+  <EditorWorkspace tool={tool} Editor={PassportEditor} toJob={asJob} next={["compress-image", "images-to-pdf", "resize-image"]} />
 )

@@ -17,8 +17,8 @@ import {
 const file = (name: string, type = "") => new File(["x"], name, { type })
 
 describe("the tool list is consistent", () => {
-  it("has 35 tools with unique slugs, all working", () => {
-    expect(tools).toHaveLength(35)
+  it("has 40 tools with unique slugs, all working", () => {
+    expect(tools).toHaveLength(40)
     expect(new Set(tools.map((t) => t.slug)).size).toBe(tools.length)
     expect(tools.every((t) => t.live)).toBe(true)
   })
@@ -56,6 +56,9 @@ describe("recognising files", () => {
     ["form.pdf", "", "pdf"],
     ["IMG_0001.HEIC", "", "heic"],
     ["photo.jpg", "image/jpeg", "image"],
+    ["logo.svg", "image/svg+xml", "picture"],
+    ["old.bmp", "", "picture"],
+    ["new.avif", "image/avif", "picture"],
     ["clip.mov", "video/quicktime", "video"],
     ["voice.ogg", "audio/ogg", "audio"],
     ["talk.srt", "", "subtitle"],

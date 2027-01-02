@@ -15,7 +15,7 @@ import { getTool } from "@/lib/tools"
 
 /**
  * "Every tool does one of five things": the five verbs, each with its tools and the media idea
- * behind it (recognition over recall: learn five verbs, not 35 names).
+ * behind it (recognition over recall: learn five verbs, not 40 names).
  *
  * Three layouts, chosen by CSS alone so nothing waits for JavaScript and nothing shifts:
  * - full motion, 1024px and wider: a sticky drawing on the left plays the move of the row in the

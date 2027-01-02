@@ -64,10 +64,91 @@ impl PdfError {
     }
 }
 
+/// lopdf only reads the lock settings (`/Encrypt`) when they are an object of their own. Some
+/// programs write them straight into the trailer, which is just as valid, and lopdf then finds no
+/// pages at all. This adds the settings as an object at the end, the way PDF files are updated.
+fn with_separate_lock(bytes: &[u8], document: &Document) -> Vec<u8> {
+    let number = document.max_id + 1;
+    let mut out = bytes.to_vec();
+    out.push(b'\n');
+    let object_at = out.len();
+    out.extend_from_slice(format!("{number} 0 obj\n").as_bytes());
+    let mut trailer = Dictionary::new();
+    for key in [b"Root".as_slice(), b"Info", b"ID"] {
+        if let Ok(value) = document.trailer.get(key) {
+            trailer.set(key, value.clone());
+        }
+    }
+    trailer.set("Size", i64::from(number) + 1);
+    trailer.set("Prev", document.xref_start as i64);
+    trailer.set("Encrypt", Object::Reference((number, 0)));
+    if let Ok(lock) = document.trailer.get(b"Encrypt") {
+        write_plain(&mut out, lock);
+    }
+    let xref_at = out.len() + "\nendobj\n".len();
+    out.extend_from_slice(format!("\nendobj\nxref\n{number} 1\n{object_at:010} 00000 n \ntrailer\n").as_bytes());
+    write_plain(&mut out, &Object::Dictionary(trailer));
+    out.extend_from_slice(format!("\nstartxref\n{xref_at}\n%%EOF\n").as_bytes());
+    out
+}
+
+/// Writes the simple kinds of object found in a trailer. Strings go in as hex, so any byte is safe.
+fn write_plain(out: &mut Vec<u8>, object: &Object) {
+    match object {
+        Object::Boolean(value) => out.extend_from_slice(value.to_string().as_bytes()),
+        Object::Integer(value) => out.extend_from_slice(value.to_string().as_bytes()),
+        Object::Real(value) => out.extend_from_slice(value.to_string().as_bytes()),
+        Object::Reference((number, generation)) => out.extend_from_slice(format!("{number} {generation} R").as_bytes()),
+        Object::Name(name) => write_name(out, name),
+        Object::String(text, _) => {
+            out.push(b'<');
+            for byte in text {
+                out.extend_from_slice(format!("{byte:02X}").as_bytes());
+            }
+            out.push(b'>');
+        }
+        Object::Array(items) => {
+            out.push(b'[');
+            for item in items {
+                write_plain(out, item);
+                out.push(b' ');
+            }
+            out.push(b']');
+        }
+        Object::Dictionary(entries) => {
+            out.extend_from_slice(b"<<");
+            for (key, value) in entries.iter() {
+                write_name(out, key);
+                out.push(b' ');
+                write_plain(out, value);
+            }
+            out.extend_from_slice(b">>");
+        }
+        _ => out.extend_from_slice(b"null"),
+    }
+}
+
+fn write_name(out: &mut Vec<u8>, name: &[u8]) {
+    out.push(b'/');
+    for &byte in name {
+        if byte.is_ascii_alphanumeric() || b"-_.+".contains(&byte) {
+            out.push(byte);
+        } else {
+            out.extend_from_slice(format!("#{byte:02X}").as_bytes());
+        }
+    }
+}
+
 /// Opens a PDF. Files with only an owner password (e.g. "no printing" bank statements) are
 /// decrypted automatically; files that really need a password are reported as `Encrypted`.
 fn load(bytes: &[u8], doc: u32) -> Result<Document, PdfError> {
     match Document::load_mem(bytes) {
+        Ok(document) if matches!(document.trailer.get(b"Encrypt"), Ok(Object::Dictionary(_))) => {
+            match Document::load_mem(&with_separate_lock(bytes, &document)) {
+                Ok(unlocked) if unlocked.trailer.get(b"Encrypt").is_err() && !unlocked.get_pages().is_empty() => Ok(unlocked),
+                _ => Err(PdfError::Encrypted { doc }),
+            }
+        }
         Ok(document) if document.is_encrypted() => Err(PdfError::Encrypted { doc }),
         Ok(document) => Ok(document),
         Err(lopdf::Error::Decryption(_)) => Err(PdfError::Encrypted { doc }),
@@ -603,6 +684,36 @@ mod tests {
         let out = Document::load_mem(&result).unwrap();
         assert!(!out.trailer.has(b"Encrypt"), "the result should be a normal, unlocked PDF");
         assert_eq!(describe(&result)[1].0, "Doc E page 2");
+    }
+
+    /// Moves the lock settings from their own object into the trailer, as MuPDF writes them
+    fn lock_in_trailer(mut doc: Document) -> Vec<u8> {
+        let id = doc.trailer.get(b"Encrypt").and_then(Object::as_reference).unwrap();
+        let lock = doc.objects.remove(&id).unwrap();
+        doc.trailer.set("Encrypt", lock);
+        save(doc)
+    }
+
+    #[test]
+    fn opens_files_with_the_lock_written_in_the_trailer() {
+        for (user_password, opens) in [("", true), ("user", false)] {
+            let mut doc = sample_doc("T", 2);
+            let state = EncryptionState::try_from(EncryptionVersion::V2 {
+                document: &doc,
+                owner_password: "owner-secret",
+                user_password,
+                key_length: 128,
+                permissions: Permissions::PRINTABLE,
+            })
+            .unwrap();
+            doc.encrypt(&state).unwrap();
+            let result = assemble(&[&lock_in_trailer(doc)], &all_pages(0, 2));
+            if opens {
+                assert_eq!(describe(&result.unwrap())[1].0, "Doc T page 2");
+            } else {
+                assert_eq!(result, Err(PdfError::Encrypted { doc: 0 }));
+            }
+        }
     }
 
     #[test]

@@ -24,7 +24,7 @@ export function ServerStatus() {
   const status = useServerStatus()
   if (status !== "offline") return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-warning/15 px-3 py-2.5 text-sm">
       <span>The Toolbox server isn&apos;t answering right now, so this tool can&apos;t work. Your file is still here.</span>
       <Button variant="outline" size="sm" onClick={recheckServer}>
         <RefreshCw />

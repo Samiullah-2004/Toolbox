@@ -2,8 +2,10 @@
 
 The Python server for the tools that need more power than a browser has:
 **Temporary Share Link** and the daily limits (Week 5), **Compress PDF**, **OCR (Urdu and English)**, **PDF to Word** and **PDF to Excel** (Week 6), and
-**Document Scanner**, **Auto-Redact**, **Document Type Detection**, **Noise Removal**, **Speech to Text**,
-**Subtitles**, **Translate Subtitles** and **Text to Speech** (Week 7).
+**Document Scanner**, **Auto-Redact**, **Document Type Detection**, **Noise Removal** and **Text to Speech** (Week 7).
+
+It also has its own versions of **Speech to Text**, **Subtitles** and **Translate Subtitles**. The website
+runs those three in the visitor's browser instead, so the models for them below are optional.
 
 Files are handled in memory, or in a temporary folder that is removed straight away. Nothing is stored,
 except a Temporary Share Link's file, which is deleted when its link stops working.
@@ -21,10 +23,10 @@ cd apps/api
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt   # macOS/Linux: .venv/bin/python
 .venv/Scripts/python scripts/get_tessdata.py
-.venv/Scripts/python scripts/get_models.py     # Whisper (about 480 MB); prints the translation model links
+.venv/Scripts/python scripts/get_models.py     # optional: Whisper (about 480 MB); prints the translation model links
 ```
 
-Translate Subtitles needs four Argos translation models. Their site refuses scripted downloads, so
+The server's Translate Subtitles needs four Argos translation models. Their site refuses scripted downloads, so
 open the links that `get_models.py` prints in a browser, save the files into `apps/api/models/downloads`,
 and run `get_models.py` again to install them.
 

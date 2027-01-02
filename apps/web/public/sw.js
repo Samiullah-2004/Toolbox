@@ -4,12 +4,12 @@
 // Rules, chosen so nobody is ever stuck on an old version:
 // - Pages: always ask the network first; use the saved copy only when offline.
 // - /_next/static files have the version in their name and never change: saved copy first.
-// - Engine files (/ffmpeg, /ort, /wasm), icons and the hero stills (/stage): saved copy first,
+// - Engine files (/ffmpeg, /ort, /codecs, /wasm), icons and the hero stills (/stage): saved copy first,
 //   refreshed in the background.
 // - Never touched: other websites (the Toolbox server, Hugging Face), share links (/s/...),
 //   anything that is not a plain GET, and partial (Range) requests for audio and video.
 
-const VERSION = "toolbox-v2"
+const VERSION = "toolbox-v3"
 const PAGES = `${VERSION}-pages`
 const STATIC = `${VERSION}-static`
 
@@ -28,7 +28,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => !key.startsWith(VERSION)).map((key) => caches.delete(key))))
+      // only our own old copies: the speech and cut-out models people downloaded are kept in other caches
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("toolbox-") && !key.startsWith(VERSION)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   )
 })
@@ -36,6 +37,7 @@ self.addEventListener("activate", (event) => {
 const isEngineFile = (path) =>
   path.startsWith("/ffmpeg/") ||
   path.startsWith("/ort/") ||
+  path.startsWith("/codecs/") ||
   path.startsWith("/wasm/") ||
   path.startsWith("/icons/") ||
   path.startsWith("/stage/")

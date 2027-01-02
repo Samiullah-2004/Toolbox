@@ -214,7 +214,7 @@ function TrimAudioEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
         end={end}
         onRange={(nextStart, nextEnd) => setRange({ start: nextStart, end: nextEnd })}
         background={wave && wave !== "failed" ? <WaveformPicture peaks={wave.peaks} /> : undefined}
-        hint="Drag the orange handles over the wave, or click one and use the arrow keys."
+        hint="Drag the handles over the wave, or click one and use the arrow keys."
       />
       {wave === null && <p className="text-xs text-muted-foreground">Drawing the sound wave...</p>}
       {wave === "failed" && <Notice>The sound wave can&apos;t be drawn for this file, but you can still choose the part with the handles.</Notice>}

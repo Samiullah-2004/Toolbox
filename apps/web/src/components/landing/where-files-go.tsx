@@ -17,7 +17,7 @@ const columns: { runsOn: RunsOn; title: string; text: string; spec: StackSpec }[
   {
     runsOn: "server",
     title: "On our server",
-    text: "Heavier jobs, like reading text from scans or turning speech into text, run on our server. The file is deleted after 1 hour, or when its share link ends.",
+    text: "Heavier jobs, like reading text from scans or turning a PDF into a Word file, run on our server. The file is deleted after 1 hour, or when its share link ends.",
     spec: serverStack,
   },
 ]

@@ -14,7 +14,7 @@ Every file is a stack of parts. A PDF is pages, and one scanned page is usually 
 A video is pictures, a sound track, subtitles and a facts label. A photo is a person in front of a
 background.
 
-Every one of the 35 tools does one of five things to those parts: **takes one apart, lifts one
+Every one of the 40 tools does one of five things to those parts: **takes one apart, lifts one
 out, squeezes it, puts parts together, or re-makes one**. Toolbox shows this in the visual language
 engineers invented for things made of parts: the **exploded-view drawing**. That gives the site its
 whole vocabulary:
@@ -36,7 +36,7 @@ picture of the file shows the part that will change.
 2. **Colour means "the layer being changed".** Everything else is graphite, ink and paper. At most one
    layer in a drawing carries its category colour.
 3. **Only measured numbers.** Example files are captioned "Example file". The user's own file shows
-   only facts actually read from it. Counts on the site (35 tools, 22 on your device, 13 on our server,
+   only facts actually read from it. Counts on the site (40 tools, 30 on your device, 10 on our server,
    the tools per file type) are computed from `src/lib/tools.ts`, never typed in.
 4. **Phantom = possible.** Dash-double-dot outlines (`stroke-dasharray: 12 3 1.5 3 1.5 3`, 1.5px) mean
    "what this file can become", and each one is a link to the tool that makes it.

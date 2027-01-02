@@ -64,7 +64,7 @@ export function HeroFileButton({ className }: { className?: string }) {
 
 const INTRO_DONE = "toolbox-stack-intro"
 const LINK_NOUN: Record<CategoryId, string> = { pdf: "PDF", video: "video", audio: "audio", image: "image", speech: "speech", utility: "utility" }
-const KIND_CATEGORY: Partial<Record<FileKind, CategoryId>> = { pdf: "pdf", image: "image", heic: "image", video: "video", audio: "audio", subtitle: "speech" }
+const KIND_CATEGORY: Partial<Record<FileKind, CategoryId>> = { pdf: "pdf", image: "image", heic: "image", picture: "image", video: "video", audio: "audio", subtitle: "speech" }
 
 function subscribeWide(cb: () => void) {
   const mql = window.matchMedia("(min-width: 1024px)")

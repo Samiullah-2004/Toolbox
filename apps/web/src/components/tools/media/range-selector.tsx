@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { cn } from "cn"
+import { fieldClass } from "@/components/tools/fields"
 import { formatTime, parseTime } from "@/lib/media/commands"
 
 type Handle = "start" | "end"
@@ -99,20 +100,20 @@ export function RangeSelector({
       "absolute inset-y-0 z-10 flex w-(--grip) cursor-ew-resize touch-none items-center justify-center bg-primary text-primary-foreground outline-none transition-[box-shadow,scale] focus-visible:ring-4 focus-visible:ring-ring/50",
       // an invisible grab area around the handle, so a finger doesn't have to land on the thin bar itself
       "before:absolute before:inset-y-0 before:-inset-x-2.5 before:content-['']",
-      handle === "start" ? "-translate-x-full rounded-l-lg" : "rounded-r-lg",
+      handle === "start" ? "-translate-x-full rounded-l-sm" : "rounded-r-sm",
       dragging === handle && "scale-y-105 shadow-lg"
     )
 
   return (
     <div className={cn("select-none", timelineInset, className)}>
       <div
-        className="relative h-20 overflow-visible rounded-xl bg-muted"
+        className="relative h-20 overflow-visible rounded-md bg-muted"
         onPointerDown={(event) => {
           // clicking the timeline (not a handle) jumps the player there
           if (event.target === event.currentTarget || (event.target as HTMLElement).dataset.track) onSeek?.(timeAt(event.clientX, event.currentTarget))
         }}
       >
-        <div className="absolute inset-0 overflow-hidden rounded-xl" data-track="true">
+        <div className="absolute inset-0 overflow-hidden rounded-md" data-track="true">
           {children}
           {/* dim what is left out */}
           <div className="pointer-events-none absolute inset-y-0 left-0 bg-background/70" style={{ width: percent(start) }} />
@@ -132,7 +133,7 @@ export function RangeSelector({
           <span className="h-6 w-0.5 rounded-full bg-primary-foreground/80" aria-hidden="true" />
         </div>
       </div>
-      <div className="mt-1.5 flex justify-between px-1 text-[0.7rem] text-muted-foreground tabular-nums">
+      <div className="mt-1.5 flex justify-between px-1 type-figures text-muted-foreground">
         <span>0:00</span>
         <span>{formatTime(duration, false)}</span>
       </div>
@@ -167,7 +168,7 @@ export function TimeField({
 
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="type-label">
         {label}
       </label>
       <input
@@ -178,7 +179,7 @@ export function TimeField({
         onBlur={commit}
         onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
         aria-invalid={invalid}
-        className="mt-1 h-11 w-full rounded-xl border bg-background px-3 text-base tabular-nums outline-none transition focus:border-primary/60 focus:ring-4 focus:ring-primary/15 aria-invalid:border-destructive sm:text-sm"
+        className={cn(fieldClass, "mt-1.5 tabular-nums")}
       />
     </div>
   )

@@ -113,25 +113,6 @@ export function typeOfImage(file: File): ImageType {
   return "image/jpeg"
 }
 
-/**
- * Runs one picture after another, and packs the results in a ZIP when there are several.
- * `each` returns the bytes and the name for one picture.
- */
-export async function runBatch(
-  files: File[],
-  each: (file: File, signal: AbortSignal) => Promise<{ bytes: Uint8Array; name: string }>,
-  signal: AbortSignal,
-  onProgress: (fraction: number) => void
-) {
-  const done: { bytes: Uint8Array; name: string }[] = []
-  for (const [i, file] of files.entries()) {
-    done.push(await each(file, signal))
-    onProgress((i + 1) / files.length)
-  }
-  if (done.length === 1) return { single: done[0], all: done }
-  return { zip: await zipFiles(done), all: done }
-}
-
 /** Packs files in one ZIP. Two files with the same name are kept apart: "photo.jpg", "photo (2).jpg". */
 export async function zipFiles(files: { bytes: Uint8Array; name: string }[]) {
   const { zipSync } = await import("fflate")

@@ -72,7 +72,7 @@ export function ClipSelector({
 
       {duration === null ? (
         <div className={timelineInset}>
-          <Skeleton className="h-20 rounded-xl" role="status" aria-busy="true" aria-label="Reading the length" />
+          <Skeleton className="h-20 rounded-md" role="status" aria-busy="true" aria-label="Reading the length" />
         </div>
       ) : (
         <>
@@ -109,7 +109,7 @@ export function ClipSelector({
           </div>
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {formatTime(end - start)} chosen of {formatTime(duration, false)}.{" "}
-            {hint ?? "Drag the orange handles, or click one and use the arrow keys."}
+            {hint ?? "Drag the handles, or click one and use the arrow keys."}
           </p>
           {maxLength && end - start >= maxLength - 0.05 && <Notice>The longest part allowed here is {maxLength} seconds.</Notice>}
         </>

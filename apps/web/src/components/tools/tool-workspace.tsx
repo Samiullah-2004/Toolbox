@@ -37,6 +37,21 @@ const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "sign-pdf": dynamic(() => import("@/components/tools/pdf/sign-workspace").then((mod) => mod.SignWorkspace), {
     loading: WorkspaceLoading,
   }),
+  "images-to-pdf": dynamic(() => import("@/components/tools/pdf/images-to-pdf").then((mod) => mod.ImagesToPdfWorkspace), {
+    loading: WorkspaceLoading,
+  }),
+  "pdf-to-images": dynamic(() => import("@/components/tools/pdf/pdf-to-images").then((mod) => mod.PdfToImagesWorkspace), {
+    loading: WorkspaceLoading,
+  }),
+  "watermark-pdf": dynamic(() => import("@/components/tools/pdf/watermark-workspace").then((mod) => mod.WatermarkWorkspace), {
+    loading: WorkspaceLoading,
+  }),
+  "convert-image": dynamic(() => import("@/components/tools/image/convert-editor").then((mod) => mod.ConvertImageWorkspace), {
+    loading: WorkspaceLoading,
+  }),
+  "crop-image": dynamic(() => import("@/components/tools/image/crop-editor").then((mod) => mod.CropImageWorkspace), {
+    loading: WorkspaceLoading,
+  }),
   "convert-video": dynamic(() => import("@/components/tools/media/video-editors").then((mod) => mod.ConvertVideoWorkspace), {
     loading: WorkspaceLoading,
   }),
@@ -115,13 +130,13 @@ const workspaces: Record<string, React.ComponentType<{ tool: Tool }>> = {
   "noise-removal": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.NoiseWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "speech-to-text": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.SpeechToTextWorkspace), {
+  "speech-to-text": dynamic(() => import("@/components/tools/speech/speech-editors").then((mod) => mod.SpeechToTextWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "subtitles": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.SubtitlesWorkspace), {
+  "subtitles": dynamic(() => import("@/components/tools/speech/speech-editors").then((mod) => mod.SubtitlesWorkspace), {
     loading: WorkspaceLoading,
   }),
-  "translate-subtitles": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.TranslateWorkspace), {
+  "translate-subtitles": dynamic(() => import("@/components/tools/speech/speech-editors").then((mod) => mod.TranslateWorkspace), {
     loading: WorkspaceLoading,
   }),
   "text-to-speech": dynamic(() => import("@/components/tools/server/smart-editors").then((mod) => mod.TextToSpeechWorkspace), {

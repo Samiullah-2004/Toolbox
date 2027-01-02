@@ -44,3 +44,4 @@ next-env.d.ts
 # engines copied here from node_modules (scripts/copy-engines.mjs)
 /public/ffmpeg
 /public/ort
+/public/codecs

@@ -5,6 +5,7 @@
 
 import { useState } from "react"
 import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
+import { ToggleField } from "@/components/tools/fields"
 import { ChoiceCards, Notice } from "@/components/tools/media/media-parts"
 import { Files, Shell } from "@/components/tools/server/parts"
 import { ServerStatus } from "@/components/tools/server/server-editors"
@@ -57,13 +58,7 @@ function ShareLinkEditor(props: EditorProps) {
           { value: "7d", title: "7 days" },
         ]}
       />
-      <label className="flex cursor-pointer items-center gap-3 rounded-2xl border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/[0.06]">
-        <input type="checkbox" checked={once} onChange={(event) => setOnce(event.target.checked)} className="size-4 accent-primary" />
-        <span>
-          <span className="block font-semibold">Only one download</span>
-          <span className="block text-xs text-muted-foreground">The link stops working after it is used once</span>
-        </span>
-      </label>
+      <ToggleField label="Only one download" hint="The link stops working after it is used once" checked={once} onChange={setOnce} />
       <Notice>
         Your file is kept on the Toolbox server until the link stops working, then deleted. Anyone you send the
         link to can download it, so only share it with people you trust.

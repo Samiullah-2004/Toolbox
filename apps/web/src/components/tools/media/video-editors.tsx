@@ -5,6 +5,7 @@
 
 import { useRef, useState } from "react"
 import { ClipSelector } from "@/components/tools/media/clip-selector"
+import { NumberField } from "@/components/tools/fields"
 import { ChoiceCards, durationText, FileCard, MediaPreview, Notice } from "@/components/tools/media/media-parts"
 import { MediaWorkspace, type EditorProps } from "@/components/tools/media/media-shell"
 import { ActionButton, WorkspaceFooter } from "@/components/tools/workspace-parts"
@@ -139,21 +140,7 @@ function CompressEditor({ tool, files, chooseFiles, onRun }: EditorProps) {
       <FileCard file={file} kind="video" detail={durationText(duration)} onReplace={chooseFiles} />
       <MediaPreview file={file} kind="video" onDuration={setDuration} />
       <ChoiceCards name="compress-size" label="Target size" value={targetMB} onChange={setTargetMB} className="grid-cols-2 sm:grid-cols-4" choices={sizePresets} />
-      <div className="max-w-xs">
-        <label htmlFor="target-mb" className="text-sm font-medium">
-          Or type your own size, in MB
-        </label>
-        <input
-          id="target-mb"
-          type="number"
-          min={1}
-          max={Math.max(1, Math.floor(file.size / MB))}
-          inputMode="numeric"
-          value={targetMB || ""}
-          onChange={(event) => setTargetMB(Math.floor(Number(event.target.value)))}
-          className="mt-1 h-11 w-full rounded-xl border bg-background px-3 text-base outline-none transition focus:border-primary/60 focus:ring-4 focus:ring-primary/15 sm:text-sm"
-        />
-      </div>
+      <NumberField label="Or type your own size" unit="MB" value={targetMB} max={Math.max(1, Math.floor(file.size / MB))} onChange={setTargetMB} className="max-w-xs" />
       {alreadySmaller ? (
         <Notice tone="warning">
           This video is {formatBytes(file.size)} already. Choose a size that is clearly smaller than that.

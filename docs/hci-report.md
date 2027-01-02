@@ -5,9 +5,9 @@ This report shows how Toolbox applies each part of the course: users and require
 principles, interaction design, evaluation and accessibility. It sits next to the
 [interaction and motion plan](hci-interaction-plan.md), which covers animation and feedback in detail.
 
-Toolbox is a free website with 35 tools for everyday files (PDF, video, audio, images and speech),
-made for students and ordinary users in Pakistan. There is no sign-up and no login. 22 tools run
-inside the browser, so the file never leaves the device; 13 need the Toolbox server.
+Toolbox is a free website with 40 tools for everyday files (PDF, video, audio, images and speech),
+made for students and ordinary users in Pakistan. There is no sign-up and no login. 30 tools run
+inside the browser, so the file never leaves the device; 10 need the Toolbox server.
 
 ---
 
@@ -50,7 +50,7 @@ sign up, and upload every file to unknown servers.
 
 | Quality | Requirement | How Toolbox meets it |
 | --- | --- | --- |
-| Privacy | Files stay private | 22 tools never upload; server tools keep nothing (Share Link keeps a file only until its link expires) |
+| Privacy | Files stay private | 30 tools never upload; server tools keep nothing (Share Link keeps a file only until its link expires) |
 | Usability | A first-time user finishes a task without help | One drop zone, one main button, "How to use" steps on every tool |
 | Accessibility | Usable with a keyboard and a screen reader; WCAG 2.2 AA | See section 9 |
 | Performance | Pages appear quickly on cheap phones | Static pages, heavy engines loaded only on their own tool page |
@@ -143,7 +143,7 @@ Without the chain the same work needs three uploads and two downloads; the chain
 | Constraints | File types filtered in the picker; disabled buttons until ready, with the reason shown under them |
 | Feedback | Toasts for quick checks, a progress bar with percentage, a result panel, a lasting error panel |
 | Fitts's law | Large drop zones; 56 px main buttons; on phones the main action button sticks to the bottom of the screen, under the thumb; whole category and tool cards are one big link; small text links get an invisible 24 px+ tap area; all controls at least 24 px (checked automatically) |
-| Hick-Hyman law | 3 links in the header (Tools, About, Privacy); the Tools page shows 6 file types, not 35 tools; a category shows 3–11 tools; each tool page has one main action |
+| Hick-Hyman law | 3 links in the header (Tools, About, Privacy); the Tools page shows 6 file types, not 40 tools; a category shows 3–14 tools; each tool page has one main action |
 | Gestalt (proximity, similarity, figure-ground) | Labels next to fields; one style per kind of button; dialogs and panels stand out from the page |
 | Consistency | Every tool uses the same frame, footer, buttons and wording |
 | Visibility and discoverability | Search everywhere (a field-like button in the header that shows its shortcut, Ctrl K); the landing page draws an example file of each type as an exploded 3D stack of its parts, so a visitor sees which part each tool changes before uploading anything; "How to use" on every tool; next tools offered after each result |
@@ -236,7 +236,7 @@ with *Try again*, which repeats the job with the same settings, and a close butt
 | Threat | Protection |
 | --- | --- |
 | Clickjacking (the site inside another site's frame) | `X-Frame-Options: DENY` and `frame-ancestors 'none'` on the website and the server |
-| Loading or sending data to unknown sites | Content Security Policy: scripts only from Toolbox; connections only to Toolbox's server and Hugging Face (the cut-out model) |
+| Loading or sending data to unknown sites | Content Security Policy: scripts only from Toolbox; connections only to Toolbox's server and Hugging Face (the AI models for cut-outs, speech and translation) |
 | A shared file that is a web page with a script | Always downloaded, never shown; the server's pages run no scripts (`sandbox`) |
 | Huge uploads filling the server | Size checked before reading (413); uploads that hide their size refused (411) |
 | "Decompression bombs" (a tiny file that becomes a gigantic picture or page) | Pictures over 60 megapixels and pages bigger than about A2 refused before decoding |
@@ -258,7 +258,7 @@ rated with the course's scale and fixed the same day.
 | 1 | Visibility of system status | Live "How to use" steps, size bars, progress with Cancel | Progress bar had no number, so a slow model download (minutes) looked stuck; downloads gave no confirmation | Medium | Fixed: percentage shown; "Saved as ... Look in your Downloads folder" |
 | 2 | Match with the real world | "2 MB, most online forms", "CNIC", "WhatsApp voice note" | None | – | – |
 | 3 | User control and freedom | Cancel, Replace, Remove, Start over | Start over threw away an unsaved result without asking | Medium | Fixed: asks first, offers *Download first* |
-| 4 | Consistency and standards | One shared frame for all 35 tools | Share Link's footer said "deleted after 1 hour" (it keeps the file until the link expires) | Low | Fixed |
+| 4 | Consistency and standards | One shared frame for all 40 tools | Share Link's footer said "deleted after 1 hour" (it keeps the file until the link expires) | Low | Fixed |
 | 5 | Error prevention | Type and size checked before any upload | Empty (0-byte) files were accepted and failed later; disabled buttons didn't say why | Medium | Fixed: empty files refused with advice; the reason shown under the button |
 | 6 | Recognition rather than recall | Cards, icons, example searches | None | – | – |
 | 7 | Flexibility and efficiency | Search shortcuts, Chains, keyboard-movable controls | None | – | – |

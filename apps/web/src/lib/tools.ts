@@ -2,7 +2,7 @@ import type { IconName } from "@/lib/icons"
 
 export type CategoryId = "pdf" | "video" | "audio" | "image" | "speech" | "utility"
 export type RunsOn = "browser" | "server"
-export type FileKind = "pdf" | "image" | "heic" | "video" | "audio" | "subtitle" | "any"
+export type FileKind = "pdf" | "image" | "heic" | "picture" | "video" | "audio" | "subtitle" | "any"
 export type InputMode = "files" | "text" | "record"
 
 export interface Category {
@@ -24,6 +24,8 @@ export interface Tool {
   icon: IconName
   input: InputMode
   kinds?: FileKind[]
+  /** Words for tools that take many kinds of picture, where listing the kinds would read badly */
+  accepts?: { noun: string; formats: string[] }
   multiple?: boolean
   /** Most files the tool takes at once (the server refuses more) */
   maxFiles?: number
@@ -67,7 +69,7 @@ export const categories: Category[] = [
     id: "image",
     shortName: "Image",
     name: "Image",
-    description: "Convert, compress, resize and make passport photos.",
+    description: "Convert, crop, compress and resize pictures, and make passport photos.",
     icon: "Image",
   },
   {
@@ -85,6 +87,9 @@ export const categories: Category[] = [
     icon: "Wrench",
   },
 ]
+
+/** What the picture tools open, in the words people know */
+const anyPicture = { noun: "picture", formats: ["JPG", "PNG", "WebP", "HEIC", "SVG", "GIF", "BMP", "AVIF", "ICO"] }
 
 export const tools: Tool[] = [
   // PDF & Documents
@@ -269,6 +274,57 @@ export const tools: Tool[] = [
     step: "See the type we found, like CNIC, invoice or transcript.",
     keywords: ["classify", "identify", "what is this", "invoice", "transcript"],
     week: 7,
+    live: true,
+  },
+  {
+    slug: "images-to-pdf",
+    name: "Images to PDF",
+    description: "Put photos and scans into one PDF, each on its own page.",
+    example: "Photos of your assignment become one PDF",
+    category: "pdf",
+    runsOn: "browser",
+    icon: "BookImage",
+    input: "files",
+    kinds: ["image", "heic", "picture"],
+    accepts: anyPicture,
+    multiple: true,
+    actionLabel: "Make PDF",
+    step: "Put the pictures in order, then choose the page size and margin.",
+    keywords: ["jpg to pdf", "png to pdf", "photo", "picture", "scan", "assignment", "combine", "heic to pdf"],
+    week: 9,
+    live: true,
+    popular: true,
+  },
+  {
+    slug: "pdf-to-images",
+    name: "PDF to Images",
+    description: "Save the pages of a PDF as JPG, PNG or WebP pictures.",
+    example: "Send one page as a picture on WhatsApp",
+    category: "pdf",
+    runsOn: "browser",
+    icon: "Images",
+    input: "files",
+    kinds: ["pdf"],
+    actionLabel: "Make pictures",
+    step: "Pick the pages, the picture format and how sharp they should be.",
+    keywords: ["pdf to jpg", "pdf to png", "convert", "picture", "photo", "screenshot", "page"],
+    week: 9,
+    live: true,
+  },
+  {
+    slug: "watermark-pdf",
+    name: "Watermark & Page Numbers",
+    description: "Write your name or a word across every page, and number the pages.",
+    example: "Put your roll number on every page of an assignment",
+    category: "pdf",
+    runsOn: "browser",
+    icon: "Stamp",
+    input: "files",
+    kinds: ["pdf"],
+    actionLabel: "Add to PDF",
+    step: "Type the words, choose where they go, and check them on the page.",
+    keywords: ["watermark", "stamp", "page numbers", "number pages", "confidential", "draft", "roll number", "name", "footer"],
+    week: 9,
     live: true,
   },
 
@@ -480,12 +536,12 @@ export const tools: Tool[] = [
     description: "Write down everything said in an audio or video file.",
     example: "Turn a lecture recording into notes",
     category: "speech",
-    runsOn: "server",
+    runsOn: "browser",
     icon: "Speech",
     input: "files",
     kinds: ["audio", "video"],
     actionLabel: "Transcribe",
-    step: "Choose the spoken language, or let us detect it.",
+    step: "Choose the spoken language, or let Toolbox find it.",
     keywords: ["transcribe", "transcription", "notes", "whisper", "dictation", "urdu"],
     week: 7,
     live: true,
@@ -497,12 +553,12 @@ export const tools: Tool[] = [
     description: "Create a subtitle file with the right timing for your video.",
     example: "Add subtitles to a YouTube video",
     category: "speech",
-    runsOn: "server",
+    runsOn: "browser",
     icon: "Captions",
     input: "files",
     kinds: ["video", "audio"],
     actionLabel: "Make subtitles",
-    step: "Check the lines and fix any word you want.",
+    step: "Choose the spoken language and how long the lines are.",
     keywords: ["srt", "captions", "vtt", "subtitle generator"],
     week: 7,
     live: true,
@@ -513,7 +569,7 @@ export const tools: Tool[] = [
     description: "Translate a subtitle file into another language and keep the timing.",
     example: "English subtitles to Urdu",
     category: "speech",
-    runsOn: "server",
+    runsOn: "browser",
     icon: "Languages",
     input: "files",
     kinds: ["subtitle"],
@@ -542,6 +598,42 @@ export const tools: Tool[] = [
   },
 
   // Image
+  {
+    slug: "convert-image",
+    name: "Convert Image",
+    description: "Turn any picture into PNG, JPG, SVG, WebP, AVIF, ICO or BMP, and see the result before you save.",
+    example: "Turn a logo into an SVG that stays sharp on a banner",
+    category: "image",
+    runsOn: "browser",
+    icon: "ArrowRightLeft",
+    input: "files",
+    kinds: ["image", "heic", "picture"],
+    accepts: anyPicture,
+    multiple: true,
+    actionLabel: "Convert",
+    step: "Pick the new format. Change the quality or size and watch the picture and its file size.",
+    keywords: ["png", "jpg", "jpeg", "svg", "webp", "avif", "ico", "bmp", "gif", "heic", "vector", "vectorize", "trace", "logo", "favicon", "icon", "format", "change"],
+    week: 9,
+    live: true,
+    popular: true,
+  },
+  {
+    slug: "crop-image",
+    name: "Crop & Rotate Image",
+    description: "Cut a picture to the part you want, turn it, flip it or make it straight.",
+    example: "A round profile picture from a group photo",
+    category: "image",
+    runsOn: "browser",
+    icon: "Crop",
+    input: "files",
+    kinds: ["image", "heic", "picture"],
+    accepts: anyPicture,
+    actionLabel: "Crop image",
+    step: "Pick a shape and drag the corners. Turn or straighten the picture if it needs it.",
+    keywords: ["cut", "trim", "square", "circle", "round", "rotate", "turn", "flip", "mirror", "straighten", "instagram", "profile picture", "dp"],
+    week: 9,
+    live: true,
+  },
   {
     slug: "heic-to-jpg",
     name: "HEIC to JPG",
@@ -680,7 +772,7 @@ export const tools: Tool[] = [
   },
 ]
 
-/** Platform features that sit alongside the 35 tools, for the 45-feature total */
+/** Platform features that sit alongside the tools */
 export const PLATFORM_FEATURE_COUNT = 10
 
 export function getTool(slug: string) {
@@ -729,6 +821,14 @@ const kindDetails: Record<
     extensions: ["heic", "heif"],
     mimeTypes: ["image/heic", "image/heif"],
   },
+  // Pictures only the newer tools open (Convert Image, Crop, Images to PDF); the others keep to `image`
+  picture: {
+    noun: "picture",
+    formats: ["SVG", "GIF", "BMP", "AVIF", "ICO"],
+    accept: ".svg,.gif,.bmp,.avif,.ico,.jfif,image/svg+xml,image/gif,image/bmp,image/avif,image/x-icon",
+    extensions: ["svg", "gif", "bmp", "avif", "ico", "jfif"],
+    mimeTypes: ["image/svg+xml", "image/gif", "image/bmp", "image/avif", "image/x-icon", "image/vnd.microsoft.icon"],
+  },
   video: {
     noun: "video",
     formats: ["MP4", "MOV", "MKV", "WebM", "AVI"],
@@ -763,10 +863,10 @@ export function detectKind(file: File): FileKind | null {
   if (file.type.startsWith("audio/")) return "audio"
   if (file.type.startsWith("video/")) return "video"
   const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
-  for (const kind of ["pdf", "heic", "image", "video", "audio", "subtitle"] as const) {
+  for (const kind of ["pdf", "heic", "image", "picture", "video", "audio", "subtitle"] as const) {
     if (kindDetails[kind].extensions.includes(ext)) return kind
   }
-  for (const kind of ["pdf", "heic", "image", "subtitle"] as const) {
+  for (const kind of ["pdf", "heic", "image", "picture", "subtitle"] as const) {
     if (kindDetails[kind].mimeTypes.includes(file.type)) return kind
   }
   return null
@@ -785,7 +885,7 @@ export function fileTypeLabel(file: File) {
 export function kindFromMime(mime: string): FileKind | null {
   if (mime.startsWith("audio/")) return "audio"
   if (mime.startsWith("video/")) return "video"
-  for (const kind of ["pdf", "heic", "image", "subtitle"] as const) {
+  for (const kind of ["pdf", "heic", "image", "picture", "subtitle"] as const) {
     if (kindDetails[kind].mimeTypes.includes(mime)) return kind
   }
   return null
@@ -809,6 +909,7 @@ export function acceptAttribute(tool: Tool) {
  * or the kinds for several ("Audio or video").
  */
 export function acceptLabel(tool: Tool) {
+  if (tool.accepts) return listWithOr(tool.accepts.formats)
   const kinds = tool.kinds ?? []
   if (kinds.length === 0 || kinds.includes("any")) return "Any file"
   if (kinds.length === 1) return listWithOr(kindDetails[kinds[0]].formats)
@@ -819,6 +920,7 @@ export function acceptLabel(tool: Tool) {
 /** The file noun for sentences: "Choose your PDF files", "Choose your audio or video file", "Choose your file" */
 export function fileNoun(tool: Tool, plural = !!tool.multiple) {
   const kinds = (tool.kinds ?? []).filter((k) => k !== "any")
+  if (tool.accepts) return tool.accepts.noun + (plural ? "s" : "")
   const word = plural ? "files" : "file"
   return kinds.length ? `${listWithOr(kinds.map((k) => kindDetails[k].noun))} ${word}` : word
 }

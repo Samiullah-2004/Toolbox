@@ -22,7 +22,7 @@ const points = [
   {
     icon: CloudUpload,
     title: `${serverCount} tools use our server`,
-    text: "Jobs like reading text from photos and speech to text need more power. The file is sent over a secure (HTTPS) connection and used only for your job.",
+    text: "Jobs like reading text from photos and turning a PDF into a Word file need more power. The file is sent over a secure (HTTPS) connection and used only for your job.",
   },
   {
     icon: Timer,
@@ -81,9 +81,10 @@ export default function PrivacyPage() {
               with the link can download it. Each person can make 5 links a day.
             </p>
             <p className="mt-3">
-              <span className="font-semibold text-foreground">The cut-out model.</span> Remove Background and Passport
-              &amp; CNIC Photo use a small AI model. The first time, your browser downloads it from Hugging Face (about
-              42 MB) and keeps it. Only the model travels; your photo stays on your device.
+              <span className="font-semibold text-foreground">AI models.</span> Remove Background, Passport &amp; CNIC Photo,
+              Speech to Text, Subtitles and Translate Subtitles use AI models. The first time, your browser downloads the
+              one it needs from Hugging Face (42 to 250 MB) and keeps it. Only the model travels; your photo, recording or
+              subtitle file stays on your device.
             </p>
             <p className="mt-3">
               <span className="font-semibold text-foreground">Text to Speech.</span> The natural voices are

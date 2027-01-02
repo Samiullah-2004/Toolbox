@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import { Captions, Clapperboard, File, FileImage, FileMusic, FileText } from "lucide-react"
 import { cn } from "cn"
 import { detectKind, type FileKind } from "@/lib/tools"
@@ -9,6 +9,7 @@ const kindIcons: Record<FileKind, typeof File> = {
   pdf: FileText,
   image: FileImage,
   heic: FileImage,
+  picture: FileImage,
   video: Clapperboard,
   audio: FileMusic,
   subtitle: Captions,
@@ -21,6 +22,8 @@ const kindIcons: Record<FileKind, typeof File> = {
  */
 export function FileThumb({ file, className, tag }: { file: File; className?: string; tag?: React.ReactNode }) {
   const kind = detectKind(file)
+  // a picture this browser can't show (HEIC, or a damaged file) gets the icon instead
+  const [broken, setBroken] = useState<File | null>(null)
 
   // React 19 ref cleanup releases the object URL when the file changes or leaves the page
   const attachPreview = useCallback(
@@ -36,9 +39,9 @@ export function FileThumb({ file, className, tag }: { file: File; className?: st
   const Icon = kindIcons[kind ?? "any"]
   return (
     <span className={cn("relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-paper text-muted-foreground shadow-print", className)}>
-      {kind === "image" ? (
+      {(kind === "image" || kind === "picture") && broken !== file ? (
         // eslint-disable-next-line @next/next/no-img-element -- local blob preview, not an optimizable asset
-        <img ref={attachPreview} alt="" className="size-full object-cover" />
+        <img ref={attachPreview} onError={() => setBroken(file)} alt="" className="size-full object-cover" />
       ) : (
         <Icon className="size-5" aria-hidden="true" />
       )}

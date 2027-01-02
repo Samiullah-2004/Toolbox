@@ -1,115 +1,26 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AnimatePresence, m } from "motion/react"
-import { ChevronLeft, ChevronRight, Move, PenLine, Plus, RefreshCw, Trash2, TriangleAlert } from "lucide-react"
+import { m } from "motion/react"
+import { Move, PenLine, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { asJob, EditorWorkspace, type EditorProps } from "@/components/tools/editor-workspace"
+import { PageStepper } from "@/components/tools/page-stepper"
 import { PdfPageThumb } from "@/components/tools/pdf/pdf-page-thumb"
+import { pagesText, PdfCard, WhenRead } from "@/components/tools/pdf/pdf-parts"
 import { SignatureDialog, type Signature } from "@/components/tools/pdf/signature-dialog"
 import { Skeleton } from "@/components/tools/tool-skeleton"
-import {
-  ActionButton,
-  FileDropzone,
-  fileKey,
-  JobFailure,
-  ResultPanel,
-  useToolFiles,
-  useToolJob,
-  WorkingPanel,
-  WorkspaceFooter,
-} from "@/components/tools/workspace-parts"
-import { DropOverlay } from "@/components/upload/drop-overlay"
-import { pdfProblem, usePdfInfo } from "@/hooks/use-pdf-info"
+import { Shell } from "@/components/tools/server/parts"
+import { ActionButton } from "@/components/tools/workspace-parts"
 import { outputName } from "@/lib/download"
-import { swapPreset } from "@/lib/motion"
 import { isRenderCancelled, openPdf, renderPage } from "@/lib/pdf/pdfjs"
 import { stampSignatures, type Placement } from "@/lib/pdf/sign"
 import type { Tool } from "@/lib/tools"
 
-/** Sign PDF: draw a signature and place it anywhere on any page */
-export function SignWorkspace({ tool }: { tool: Tool }) {
-  const { files, setFiles, dragging, fileInput, chooseFiles } = useToolFiles(tool)
-  const { state, run, failure, retry, dismissFailure, dismissOnEdit, cancel, reset } = useToolJob()
-  const infoOf = usePdfInfo(files)
+function SignBoard({ tool, files, chooseFiles, onRun, pageCount }: EditorProps & { pageCount: number }) {
   const file = files[0]
-  const info = file ? infoOf(file) : null
-
-  const startOver = () => {
-    reset()
-    setFiles([])
-  }
-
-  return (
-    <div {...dismissOnEdit} className="rounded-2xl border bg-card">
-      <DropOverlay tool={tool} active={dragging && state.status === "idle"} title="Drop a PDF to sign" description="It replaces the current file." />
-
-      {state.status === "idle" && failure && (
-        <JobFailure message={failure} onRetry={retry} onDismiss={dismissFailure} />
-      )}
-      <AnimatePresence mode="wait" initial={false}>
-        {state.status === "working" ? (
-          <WorkingPanel key="working" label="Adding your signature" progress={state.progress} onCancel={cancel} category={tool.category} />
-        ) : state.status === "done" ? (
-          <ResultPanel key="done" tool={tool} result={state.result} nextTools={["merge-pdf", "compress-pdf"]} onStartOver={startOver} />
-        ) : !file ? (
-          <m.div key="empty" {...swapPreset} className="p-4 sm:p-6">
-            <FileDropzone tool={tool} onChoose={chooseFiles} />
-          </m.div>
-        ) : info?.status === "ready" ? (
-          <SignBoard
-            key={fileKey(file)}
-            tool={tool}
-            file={file}
-            pageCount={info.pages}
-            onReplace={chooseFiles}
-            onApply={(signature, placements) =>
-              run(async (signal) => {
-                const bytes = await stampSignatures(file, signature.url, placements, signal)
-                const pages = new Set(placements.map((p) => p.page)).size
-                return {
-                  bytes,
-                  fileName: outputName(file.name, "signed"),
-                  summary: `Signed in ${placements.length} ${placements.length === 1 ? "place" : "places"} on ${pages} ${pages === 1 ? "page" : "pages"}.`,
-                }
-              })
-            }
-          />
-        ) : (
-          <m.div key="reading" {...swapPreset} className="p-4 sm:p-6">
-            {info?.status === "error" ? (
-              <p className="flex items-center gap-2 rounded-xl bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-                {pdfProblem(info)}
-                <Button variant="outline" size="sm" className="ml-auto" onClick={chooseFiles}>
-                  Choose another
-                </Button>
-              </p>
-            ) : (
-              <Skeleton className="h-96 rounded-2xl" role="status" aria-busy="true" aria-label="Reading the PDF" />
-            )}
-          </m.div>
-        )}
-      </AnimatePresence>
-      {fileInput}
-    </div>
-  )
-}
-
-function SignBoard({
-  tool,
-  file,
-  pageCount,
-  onReplace,
-  onApply,
-}: {
-  tool: Tool
-  file: File
-  pageCount: number
-  onReplace: () => void
-  onApply: (signature: Signature, placements: Placement[]) => void
-}) {
   const [page, setPage] = useState(1)
   const [signature, setSignature] = useState<Signature | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -122,7 +33,7 @@ function SignBoard({
 
   const placeOnPage = (sig: Signature) => {
     const w = 0.32
-    const h = (w * (sig.height / sig.width)) * pageAspect
+    const h = w * (sig.height / sig.width) * pageAspect
     const placement = { id: crypto.randomUUID(), page, x: (1 - w) / 2, y: Math.min(0.78, 1 - h - 0.04), w, h }
     setPlacements((current) => [...current, placement])
     setSelected(placement.id)
@@ -149,39 +60,47 @@ function SignBoard({
     )
   }
 
-  const update = (id: string, next: Partial<Placement>) =>
-    setPlacements((current) => current.map((p) => (p.id === id ? { ...p, ...next } : p)))
+  const update = (id: string, next: Partial<Placement>) => setPlacements((current) => current.map((p) => (p.id === id ? { ...p, ...next } : p)))
   const remove = (id: string) => {
     setPlacements((current) => current.filter((p) => p.id !== id))
     setSelected(null)
   }
 
+  const apply = (signature: Signature) =>
+    onRun({
+      working: "Adding your signature",
+      run: async (signal) => ({
+        bytes: await stampSignatures(file, signature.url, placements, signal),
+        fileName: outputName(file.name, "signed"),
+        summary: `Signed in ${places} on ${pagesText(pagesWithSignature.size)}.`,
+      }),
+    })
+
+  const places = `${placements.length} ${placements.length === 1 ? "place" : "places"}`
   const onThisPage = placements.filter((p) => p.page === page)
   const pagesWithSignature = new Set(placements.map((p) => p.page))
 
   return (
-    <m.div key="board" {...swapPreset}>
-      <div className="space-y-4 p-4 sm:p-6">
-        <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-2.5 pr-3">
-          <PdfPageThumb file={file} page={1} width={40} className="w-10 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{file.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {pageCount} {pageCount === 1 ? "page" : "pages"}
-              {placements.length > 0 && ` · signed in ${placements.length} ${placements.length === 1 ? "place" : "places"}`}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onReplace}>
-            <RefreshCw />
-            Replace
-          </Button>
-        </div>
+    <>
+      <Shell
+        tool={tool}
+        action={
+          <ActionButton
+            ready={!!signature && placements.length > 0}
+            onClick={() => signature && apply(signature)}
+            hint={!signature ? "Create your signature first" : placements.length === 0 ? "Put your signature on a page" : undefined}
+          >
+            {tool.actionLabel}
+          </ActionButton>
+        }
+      >
+        <PdfCard file={file} detail={`${pagesText(pageCount)}${placements.length ? ` · signed in ${places}` : ""}`} onReplace={chooseFiles} />
 
         {/* signature controls */}
         <div className="flex flex-wrap items-center gap-2">
           {signature ? (
             <>
-              <span className="flex h-11 items-center rounded-xl border bg-white px-3">
+              <span className="flex h-11 items-center rounded-sm border bg-white px-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL */}
                 <img src={signature.url} alt="Your signature" className="h-7 w-auto" />
               </span>
@@ -202,24 +121,7 @@ function SignBoard({
           )}
         </div>
 
-        {/* page navigation */}
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="outline" size="icon" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            <ChevronLeft />
-          </Button>
-          <p className="text-sm font-medium tabular-nums" aria-live="polite">
-            Page {page} of {pageCount}
-          </p>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Next page"
-            disabled={page === pageCount}
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
+        <PageStepper page={page} count={pageCount} onPage={setPage} />
 
         <PageCanvas
           file={file}
@@ -267,24 +169,17 @@ function SignBoard({
             ))}
           </ul>
         )}
-      </div>
-
-      <WorkspaceFooter tool={tool}>
-        <ActionButton
-          ready={!!signature && placements.length > 0}
-          onClick={() => {
-            if (!signature) return
-            onApply(signature, placements)
-          }}
-        >
-          {tool.actionLabel}
-        </ActionButton>
-      </WorkspaceFooter>
+      </Shell>
 
       <SignatureDialog open={dialogOpen} onOpenChange={setDialogOpen} onDone={onSignatureReady} />
-    </m.div>
+    </>
   )
 }
+
+const SignEditor = (props: EditorProps) => <WhenRead {...props}>{(pageCount) => <SignBoard {...props} pageCount={pageCount} />}</WhenRead>
+
+/** Sign PDF: draw a signature and place it anywhere on any page */
+export const SignWorkspace = ({ tool }: { tool: Tool }) => <EditorWorkspace tool={tool} Editor={SignEditor} toJob={asJob} next={["merge-pdf", "compress-pdf"]} />
 
 /** One page, big, with the signatures on it that can be dragged, resized and nudged */
 function PageCanvas({
@@ -350,7 +245,7 @@ function PageCanvas({
   }, [file, page, onAspect])
 
   return (
-    <div ref={frameRef} className="flex justify-center rounded-2xl bg-muted/50 p-3 sm:p-5">
+    <div ref={frameRef} className="flex justify-center rounded-md bg-muted p-3 sm:p-5">
       <div className="relative" onPointerDown={(e) => e.target === e.currentTarget && onSelect(null)}>
         <canvas
           ref={canvasRef}

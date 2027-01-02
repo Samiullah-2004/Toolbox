@@ -155,7 +155,7 @@ export function SignatureDialog({
           <canvas
             ref={attachPad}
             aria-label="Signature drawing area"
-            className="h-52 w-full touch-none rounded-2xl border-2 border-dashed bg-white"
+            className="h-52 w-full touch-none rounded-md border-2 border-dashed bg-white"
           />
           {/* the line people sign on */}
           <div aria-hidden="true" className="pointer-events-none absolute right-8 bottom-12 left-8 border-b border-slate-300" />
